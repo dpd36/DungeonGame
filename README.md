@@ -29,13 +29,31 @@
 
 
 ## Features
-- Procedural Chunk-Based Level Generation  
-   - What it does: Generates connected side-scrolling level chunks using simple cellular automata or template stitching to create platforms, walls, vertical drops, and an exit door at the far right.  
-   - Who or what uses it: The game world / player — provides fresh layouts every run; used by the rendering and camera systems.
-
 - Player Real-Time Movement & Platforming  
    - What it does: Handles run, sprint, variable jump height, dash (with brief invulnerability), coyote time, and jump buffering for responsive controls.  
    - Who or what uses it: The player character — core input and physics system that makes the game feel good to control.
+
+   - User Story 1: As a player I would like precise real-time movement including running, variable-height jumping, dashing, and basic physics so that I can fluidly navigate the dungeon, perform satisfying platforming, and feel in full control during runs. 
+      - Acceptance Criteria:
+         - The player can move left/right at consistent speeds with acceleration/deceleration for smooth feel.
+         - Jumping supports variable height (hold longer = higher jump) with gravity applied realistically.
+         - Dash mechanic provides short burst of speed + brief invulnerability frame (e.g., 0.3–0.5s).
+         - Coyote time (0.1–0.2s grace period after leaving ground) and jump buffering (input forgiveness ~0.15s) prevent frustrating missed jumps.
+         - Player sprite flips direction correctly and plays run/idle/jump/dash animations (placeholder frames OK).
+         - No clipping through solid tiles; player stops cleanly at walls/floors/ceilings.
+         
+   - User Story 2: As a game developer I would like a modular player state machine and input handling system so that I can easily add new movement abilities (e.g., double-jump, wall-slide) later without rewriting core code.
+      - Acceptance Criteria:
+         - Player uses a finite state machine (e.g., Grounded, Jumping, Dashing, Falling) with clear transitions.
+         - Input is polled/processed in a dedicated InputHandler class, supporting rebinding in future.
+         - Movement/physics use velocity + acceleration vectors with fixed timestep to avoid frame-rate dependency.
+         - Debug mode (ImGui or key toggle) displays current state, velocity, and on-ground status.
+         - All movement code is unit-testable (e.g., mock input to test jump height, dash distance).
+         - Adding a new ability (e.g., double-jump flag) requires minimal changes (e.g., one new state/transition).
+
+- Procedural Chunk-Based Level Generation  
+   - What it does: Generates connected side-scrolling level chunks using simple cellular automata or template stitching to create platforms, walls, vertical drops, and an exit door at the far right.  
+   - Who or what uses it: The game world / player — provides fresh layouts every run; used by the rendering and camera systems.
 
 - Basic Melee Combat & Enemy AI  
    - What it does: Implements simple sword attacks (with combos), collision-based damage, and basic enemy behaviors (patrol + attack when in range).  
