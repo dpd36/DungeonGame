@@ -29,7 +29,7 @@
 
 
 ## Features
-- Player Real-Time Movement & Platforming  
+- ### Player Real-Time Movement & Platforming  
    - What it does: Handles run, sprint, variable jump height, dash (with brief invulnerability), coyote time, and jump buffering for responsive controls.  
    - Who or what uses it: The player character — core input and physics system that makes the game feel good to control.
 
@@ -51,18 +51,18 @@
          - All movement code is unit-testable (e.g., mock input to test jump height, dash distance).
          - Adding a new ability (e.g., double-jump flag) requires minimal changes (e.g., one new state/transition).
 
-- Procedural Chunk-Based Level Generation  
+- ### Procedural Chunk-Based Level Generation  
    - What it does: Generates connected side-scrolling level chunks using simple cellular automata or template stitching to create platforms, walls, vertical drops, and an exit door at the far right.  
    - Who or what uses it: The game world / player — provides fresh layouts every run; used by the rendering and camera systems.
 
-- Basic Melee Combat & Enemy AI  
+- ### Basic Melee Combat & Enemy AI  
    - What it does: Implements simple sword attacks (with combos), collision-based damage, and basic enemy behaviors (patrol + attack when in range).  
    - Who or what uses it: Player and enemies — enables core combat loop and risk/reward in exploration.
 
-- Tile-Based Rendering & Scrolling Camera  
+- ### Tile-Based Rendering & Scrolling Camera  
    - What it does: Renders a tile map from generated data with parallax background layers and a camera that follows the player smoothly.  
    - Who or what uses it: The visual engine — makes the dungeon feel alive and side-scrolling.
 
-- Simple Permadeath & Score Tracking  
+- ### Simple Permadeath & Score Tracking  
    - What it does: Tracks player depth, kills, and basic score; on death, reset to main menu with high-score display.  
    - Who or what uses it: Player and leaderboard — provides roguelite replay motivation and end-of-run feedback.
