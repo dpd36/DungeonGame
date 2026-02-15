@@ -29,7 +29,7 @@
 
 
 ## Features
-- ### Player Real-Time Movement & Platforming  
+- Player Real-Time Movement & Platforming  
    - What it does: Handles run, sprint, variable jump height, dash (with brief invulnerability), coyote time, and jump buffering for responsive controls.  
    - Who or what uses it: The player character — core input and physics system that makes the game feel good to control.
 
@@ -51,18 +51,65 @@
          - All movement code is unit-testable (e.g., mock input to test jump height, dash distance).
          - Adding a new ability (e.g., double-jump flag) requires minimal changes (e.g., one new state/transition).
 
-- ### Procedural Chunk-Based Level Generation  
-   - What it does: Generates connected side-scrolling level chunks using simple cellular automata or template stitching to create platforms, walls, vertical drops, and an exit door at the far right.  
-   - Who or what uses it: The game world / player — provides fresh layouts every run; used by the rendering and camera systems.
 
-- ### Basic Melee Combat & Enemy AI  
+- Basic Melee Combat & Enemy AI  
    - What it does: Implements simple sword attacks (with combos), collision-based damage, and basic enemy behaviors (patrol + attack when in range).  
    - Who or what uses it: Player and enemies — enables core combat loop and risk/reward in exploration.
 
-- ### Tile-Based Rendering & Scrolling Camera  
+   - User Story 3: As a player, I want to perform melee attacks against enemies so that I can defeat them, survive longer, and progress further into the dungeon.
+      - Acceptance Criteria:
+         - Pressing the attack key triggers a melee attack animation and hitbox in the direction the player is facing.
+         - Enemies take damage when inside the attack hitbox and lose health correctly.
+         - Enemies are defeated and removed when their health reaches zero.
+         - The player cannot spam attacks infinitely; a cooldown or timing system limits attack frequency.
+         - Attacks only affect enemies within range and do not deal damage through walls or from unrealistic distances.
+
+   - User Story 4: As a player, I want attacks to chain into combos, enemies to react to hits, and combat to include visual feedback and loot, so that fighting feels satisfying, responsive, and rewarding.
+      - Acceptance Criteria
+         - The player can perform attack combos, chaining at least 2–3 hits in sequence, with combos resetting if timed out.
+         - Enemies respond to attacks with knockback and cannot pass through walls or floors.
+         - Enemies can deal damage to the player, and the player receives clear visual feedback when hit.
+         - Hit effects appear at the point of impact and disappear cleanly after a short duration.
+         - Enemies die properly when health reaches zero, are removed from active gameplay, and optionally drop loot.
+
+
+- Procedural Chunk-Based Level Generation  
+   - What it does: Generates connected side-scrolling level chunks using simple cellular automata or template stitching to create platforms, walls, vertical drops, and an exit door at the far right.  
+   - Who or what uses it: The game world / player — provides fresh layouts every run; used by the rendering and camera systems.
+
+   - User Story 5: As a player, I want each dungeon run to generate unique platforming chunks so that every playthrough feels fresh, unpredictable, and re-playable.
+      - Acceptance Criteria
+         - Level is composed of multiple horizontal “chunks” stitched together.
+         - Each chunk contains platforms, walls, gaps, and hazards in varied arrangements.
+         - No impossible jumps or unavoidable death pits are generated.
+         - Chunks connect seamlessly with no gaps or overlaps.
+         - A guaranteed path exists from the start to the exit.
+         - Level generation completes in < 1 second on a typical machine.
+         - Seed-based generation allows reproducible layouts for debugging.
+
+   - User Story 6: As a game developer, I want a modular level generation pipeline so that we can easily add new chunk types, biomes, hazards, and difficulty scaling without rewriting core generation code.
+      - Acceptance Criteria
+         - Level generation is split into clear stages (e.g., seed → chunk selection → chunk generation → stitching → validation).
+         - Adding a new chunk type requires only adding a new template or generator class.
+         - Difficulty scaling (e.g., more gaps, more verticality) can be adjusted via config values.
+         - Level generator exposes debug info (seed, chunk list, failure reasons).
+         - Generator can run in “preview mode” to print or visualize chunk layouts.
+         - No hard‑coded tile values; uses data‑driven configuration.
+
+
+- Tile-Based Rendering & Scrolling Camera  
    - What it does: Renders a tile map from generated data with parallax background layers and a camera that follows the player smoothly.  
    - Who or what uses it: The visual engine — makes the dungeon feel alive and side-scrolling.
 
-- ### Simple Permadeath & Score Tracking  
+   - User Story 7: As a player, I would like the camera to smoothly follow my character so that gameplay feels fluid and immersive.
+
+   - User Story 8: 
+
+
+- Simple Permadeath & Score Tracking  
    - What it does: Tracks player depth, kills, and basic score; on death, reset to main menu with high-score display.  
    - Who or what uses it: Player and leaderboard — provides roguelite replay motivation and end-of-run feedback.
+
+   - User Story 9: 
+
+   - User Story 10: 
