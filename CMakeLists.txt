@@ -6,5 +6,7 @@ set(CMAKE_CXX_STANDARD 17)
 find_package(SDL2 REQUIRED)
 include_directories(${SDL2_INCLUDE_DIRS})
 
-add_executable(dungeon_game main.cpp)
+add_executable(dungeon_game main.cpp
+    Player/Player.cpp
+    )
 target_link_libraries(dungeon_game ${SDL2_LIBRARIES})
