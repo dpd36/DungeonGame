@@ -1,1 +1,0 @@
-/usr/bin/c++ -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/dungeon_game.dir/main.cpp.o -o dungeon_game   -L/usr/local/Cellar/sdl2/2.32.10/lib  -Wl,-rpath,/usr/local/Cellar/sdl2/2.32.10/lib /usr/local/Cellar/sdl2/2.32.10/lib/libSDL2.dylib

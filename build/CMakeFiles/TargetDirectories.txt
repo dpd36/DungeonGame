@@ -1,3 +1,0 @@
-/Users/jaydencastruita/Desktop/dungeongame/build/CMakeFiles/dungeon_game.dir
-/Users/jaydencastruita/Desktop/dungeongame/build/CMakeFiles/edit_cache.dir
-/Users/jaydencastruita/Desktop/dungeongame/build/CMakeFiles/rebuild_cache.dir
