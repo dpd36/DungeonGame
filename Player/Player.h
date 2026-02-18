@@ -33,12 +33,14 @@ private:
     bool onGround    = false;
     bool facingRight = true;
 
-    // Tunable constants (feel free to experiment)
-    static constexpr float MAX_RUN_SPEED  = 220.0f;   // pixels per second
+    // Tunable constants for movement
+    static constexpr float MAX_RUN_SPEED  = 350.0f;   // pixels per second
+    // added acceleration and friction for smoother movement
+    static constexpr float ACCELERATION = 1500.0f;  // how fast we speed up
+    static constexpr float FRICTION     = 1250.0f;  // how fast we slow down
     static constexpr float GRAVITY        = 1200.0f;
     static constexpr float JUMP_FORCE     = -420.0f;
-    static constexpr float MAX_FALL_SPEED = 600.0f;
-
+    static constexpr float MAX_FALL_SPEED = 800.0f;
     // Placeholders for future tasks (coyote, buffer, dash)
     float coyoteTimer     = 0.0f;
     float jumpBufferTimer = 0.0f;
