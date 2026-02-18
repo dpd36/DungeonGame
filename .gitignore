@@ -58,3 +58,5 @@ SDL2_mixer.dll
 *.user
 *.userprefs
 *.suo
+
+.vscode/
