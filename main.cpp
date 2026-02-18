@@ -2,59 +2,91 @@
 #include <iostream>
 #include "Player/Player.h"
 
-int main(int argc, char* argv[]) {
-    SDL_Init(SDL_INIT_VIDEO);
-    
+int main(int argc, char* argv[])
+{
+    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+        std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
+        return 1;
+    }
+
     SDL_Window* window = SDL_CreateWindow(
         "Dungeon Game",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
         800, 600,
-        SDL_WINDOW_SHOWN
+        SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE   // ← added resizable
     );
-    
-    SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    
+
+    if (!window) {
+        std::cerr << "SDL_CreateWindow failed: " << SDL_GetError() << "\n";
+        SDL_Quit();
+        return 1;
+    }
+
+    SDL_Renderer* renderer = SDL_CreateRenderer(
+        window, -1,
+        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
+    );
+
+    if (!renderer) {
+        std::cerr << "SDL_CreateRenderer failed: " << SDL_GetError() << "\n";
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
+
+    // treat rendering as if window is always 800×600
+    // → SDL automatically scales + adds letterbox/pillarbox if needed
+    SDL_RenderSetLogicalSize(renderer, 800, 600);
+
+    // smooth scaling instead of pixelated
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "2");   // 0 = nearest, 1 = linear, 2 = best/anisotropic
+
     Player player(400.0f, 300.0f);
-    
+
     Uint32 lastTime = SDL_GetTicks();
     bool running = true;
     SDL_Event event;
-    
-    while (running) {
+
+    while (running)
+    {
         Uint32 currentTime = SDL_GetTicks();
         float deltaTime = (currentTime - lastTime) / 1000.0f;
         lastTime = currentTime;
         if (deltaTime > 0.1f) deltaTime = 0.1f;
-        
-        while (SDL_PollEvent(&event)) {
+
+        while (SDL_PollEvent(&event))
+        {
             if (event.type == SDL_QUIT) {
                 running = false;
             }
         }
-        
-        // Only one call — all input and physics now inside Player
+
         player.Update(deltaTime);
-        
+
+        // Simple ground collision (consider moving this into Player later)
         if (player.GetY() >= 550) {
             player.SetY(550);
             player.SetVelocityY(0.0f);
             player.SetOnGround(true);
         }
-        
+
+        // Rendering now happens in logical 800×600 coordinates
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
-        
+
+        // Ground — drawn in logical coordinates (still goes to bottom)
         SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
         SDL_Rect ground = {0, 570, 800, 30};
         SDL_RenderFillRect(renderer, &ground);
-        
+
         player.Render(renderer);
-        
+
         SDL_RenderPresent(renderer);
-        SDL_Delay(16);
+
+        SDL_Delay(16);  // consider removing if using vsync
     }
-    
+
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
