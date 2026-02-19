@@ -8,3 +8,11 @@ void JumpController::Update(float dt, bool isGrounded, bool jumpPressed, bool ju
     TickTimers(dt);
     wasJumpHeld = jumpHeld;
 }
+
+void JumpController::ResetCoyoteIfGrounded(bool isGrounded){
+    if (isGrounded) coyoteTimer = COYOTE_TIME;
+}
+
+void JumpController::BufferJump(bool jumpPressed){
+    if (jumpPressed) jumpBufferTimer = JUMP_BUFFER;
+}
