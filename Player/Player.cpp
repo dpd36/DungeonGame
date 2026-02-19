@@ -8,21 +8,76 @@ Player::Player(float startX, float startY)
 void Player::Update(float deltaTime)
 {
     const Uint8* keys = SDL_GetKeyboardState(NULL);
-
-    // Horizontal movement
+    
     float moveInput = 0.0f;
     if (keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A]) moveInput -= 1.0f;
     if (keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D]) moveInput += 1.0f;
 
+    // Hold-to-Sprint Timer Logic
+
     if (moveInput != 0.0f)
     {
-        facingRight = (moveInput > 0);
-        velocityX = moveInput * MAX_RUN_SPEED;
+        moveHoldTimer += deltaTime;
+        // "While we keep holding the button, a timer counts up."
     }
     else
     {
-        velocityX = 0.0f;
+        moveHoldTimer = 0.0f;
+        // "If we stop holding the button, the timer resets."
     }
+
+    // Sprint activates after holding long enough
+    bool sprint = (moveHoldTimer >= SPRINT_DELAY);
+    // "If we held the button for 1.5 seconds, we run faster."
+
+    
+     // If sprinting, max speed becomes bigger (like switching from jogging to sprinting)
+    float maxSpeed = sprint ? (MAX_RUN_SPEED * SPRINT_MULTIPLIER) : MAX_RUN_SPEED;
+    float targetSpeed = moveInput * maxSpeed; // target speed depends on whether sprint is on
+
+
+
+    if (moveInput != 0.0f)
+    {
+        facingRight = (moveInput > 0);
+        //velocityX = moveInput * MAX_RUN_SPEED;
+    // Difference between where we are and where we want to be
+    float speedDiff = targetSpeed - velocityX;
+
+    // Maximum change this frame
+    float accelAmount = ACCELERATION * deltaTime; // how much speed can change THIS frame
+    
+
+    // Move velocity toward target smoothly
+    if (speedDiff > accelAmount)
+        speedDiff = accelAmount;
+    else if (speedDiff < -accelAmount)
+        speedDiff = -accelAmount;
+
+    velocityX += speedDiff;
+
+    
+    // "We don't teleport to full speed.
+    // We slowly push the speed closer to the goal."
+
+    }
+    else
+    {
+    // No input → apply friction to slow down
+    float frictionAmount = FRICTION * deltaTime;  // how much speed can reduce THIS frame
+        if (velocityX > 0.0f)
+        {
+            velocityX -= frictionAmount;
+            if (velocityX < 0.0f) velocityX = 0.0f;
+        }
+        else if (velocityX < 0.0f)
+        {
+            velocityX += frictionAmount;
+            if (velocityX > 0.0f) velocityX = 0.0f;
+        }
+    }  
+
+
 
     // Jump input
     if (keys[SDL_SCANCODE_SPACE] && onGround)
