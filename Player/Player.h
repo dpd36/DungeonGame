@@ -3,6 +3,7 @@
 
 #include <SDL2/SDL.h>
 #include "JumpController.h"
+#include <string>  // for state name logging
 
 class Player {
 public:
@@ -22,6 +23,7 @@ public:
 
     bool IsOnGround() const { return onGround; }
 
+    std::string GetCurrentStateName() const;
 private:
     
     JumpController jump;
@@ -58,6 +60,17 @@ private:
     float jumpBufferTimer = 0.0f;
     bool  isDashing       = false;
     float dashTimer       = 0.0f;
+
+    // Finite State Machine
+    enum class PlayerState {
+        Grounded,
+        Jumping,
+        Falling,
+        Dashing,
+        // Future: WallSliding, DoubleJumping, etc.
+    };
+
+    PlayerState currentState = PlayerState::Grounded;
 };
 
 #endif // PLAYER_H
