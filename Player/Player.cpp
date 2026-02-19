@@ -1,4 +1,5 @@
 #include "Player.h"
+#include <iostream>  // for state logging (temporary)
 
 Player::Player(float startX, float startY)
     : positionX(startX), positionY(startY), onGround(false)
@@ -6,6 +7,18 @@ Player::Player(float startX, float startY)
 }
 
 void Player::Update(float deltaTime)
+
+std::string Player::GetCurrentStateName() const
+{
+    switch (currentState) {
+        case PlayerState::Grounded: return "Grounded";
+        case PlayerState::Jumping:  return "Jumping";
+        case PlayerState::Falling:  return "Falling";
+        case PlayerState::Dashing:  return "Dashing";
+        default:                    return "Unknown";
+    }
+}
+
 {
     const Uint8* keys = SDL_GetKeyboardState(NULL);
 
