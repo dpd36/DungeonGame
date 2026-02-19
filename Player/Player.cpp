@@ -8,14 +8,33 @@ Player::Player(float startX, float startY)
 void Player::Update(float deltaTime)
 {
     const Uint8* keys = SDL_GetKeyboardState(NULL);
-
-    // Horizontal movement
+    
     float moveInput = 0.0f;
     if (keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A]) moveInput -= 1.0f;
     if (keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D]) moveInput += 1.0f;
+
+    // Hold-to-Sprint Timer Logic
+
+    if (moveInput != 0.0f)
+    {
+        moveHoldTimer += deltaTime;
+        // "While we keep holding the button, a timer counts up."
+    }
+    else
+    {
+        moveHoldTimer = 0.0f;
+        // "If we stop holding the button, the timer resets."
+    }
+
+    // Sprint activates after holding long enough
+    bool sprint = (moveHoldTimer >= SPRINT_DELAY);
+    // "If we held the button for 1.5 seconds, we run faster."
+
     
-    // If sprinting, max speed becomes bigger (like switching from jogging to sprinting)
-     float targetSpeed = moveInput * MAX_RUN_SPEED; // target speed depends on whether sprint is on
+     // If sprinting, max speed becomes bigger (like switching from jogging to sprinting)
+    float maxSpeed = sprint ? (MAX_RUN_SPEED * SPRINT_MULTIPLIER) : MAX_RUN_SPEED;
+    float targetSpeed = moveInput * maxSpeed; // target speed depends on whether sprint is on
+
 
 
     if (moveInput != 0.0f)
