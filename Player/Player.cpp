@@ -4,9 +4,49 @@
 Player::Player(float startX, float startY)
     : positionX(startX), positionY(startY), onGround(false)
 {
+    // Initial state
+    currentState = PlayerState::Grounded;
+    OnEnterState(currentState);
 }
 
 void Player::Update(float deltaTime)
+{
+    const Uint8* keys = SDL_GetKeyboardState(NULL);
+
+    // Update timers (shared across states)
+    if (onGround) {
+        coyoteTimer = 0.15f;
+    } else if (coyoteTimer > 0.0f) {
+        coyoteTimer -= deltaTime;
+    }
+    if (jumpBufferTimer > 0.0f) {
+        jumpBufferTimer -= deltaTime;
+    }
+
+    // Delegate to current state
+    switch (currentState) {
+        case PlayerState::Grounded: UpdateGrounded(deltaTime); break;
+        case PlayerState::Jumping:  UpdateJumping(deltaTime);  break;
+        case PlayerState::Falling:  UpdateFalling(deltaTime);  break;
+        case PlayerState::Dashing:  UpdateDashing(deltaTime);  break;
+    }
+
+    // Apply position update (common to all states)
+    positionX += velocityX * deltaTime;
+    positionY += velocityY * deltaTime;
+}
+
+void Player::ChangeState(PlayerState newState)
+{
+    if (newState == currentState) return;
+
+    OnExitState(currentState);
+    currentState = newState;
+    OnEnterState(currentState);
+
+    // Temporary debug log — remove or comment out later
+    std::cout << "Player state changed to: " << GetCurrentStateName() << std::endl;
+}
 
 std::string Player::GetCurrentStateName() const
 {
