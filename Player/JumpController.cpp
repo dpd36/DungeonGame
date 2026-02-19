@@ -28,3 +28,21 @@ void JumpController::TryConsumeJump(bool isGrounded, float jumpForce, float& vel
         coyoteTimer = 0.0f;
     }
 }
+
+void JumpController::ApplyVariableJumpCut(bool jumpHeld, float& velocityY)
+{
+    const bool releasedThisFrame = (wasJumpHeld && !jumpHeld);
+
+    if (releasedThisFrame && velocityY < 0.0f)
+    {
+        velocityY *= JUMP_CUT_MULT;
+    }
+}
+
+void JumpController::TickTimers(float dt){
+    if (coyoteTimer > 0.0f)     coyoteTimer     -= dt;
+    if (jumpBufferTimer > 0.0f) jumpBufferTimer -= dt;
+
+    if (coyoteTimer < 0.0f)     coyoteTimer     = 0.0f;
+    if (jumpBufferTimer < 0.0f) jumpBufferTimer = 0.0f;
+}
