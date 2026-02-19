@@ -42,6 +42,9 @@ CTestTestfile.cmake
 
 # VS Code local settings ──────────────────────────
 .vscode/
+dungeon
+*.out
+*.exe
 
 # Windows OS junk ─────────────────────────────────
 Thumbs.db
