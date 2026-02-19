@@ -88,6 +88,19 @@ private:
     };
 
     PlayerState currentState = PlayerState::Grounded;
+
+    // State transition helper
+    void ChangeState(PlayerState newState);
+
+    // State-specific enter/exit (can be empty for now)
+    void OnEnterState(PlayerState state);
+    void OnExitState(PlayerState state);
+
+    // State-specific update (called from main Update)
+    void UpdateGrounded(float dt);
+    void UpdateJumping(float dt);
+    void UpdateFalling(float dt);
+    void UpdateDashing(float dt);
 };
 
 #endif // PLAYER_H
