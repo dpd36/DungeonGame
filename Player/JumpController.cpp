@@ -16,3 +16,15 @@ void JumpController::ResetCoyoteIfGrounded(bool isGrounded){
 void JumpController::BufferJump(bool jumpPressed){
     if (jumpPressed) jumpBufferTimer = JUMP_BUFFER;
 }
+
+void JumpController::TryConsumeJump(bool isGrounded, float jumpForce, float& velocityY)
+{
+    const bool canJump = (isGrounded || coyoteTimer > 0.0f);
+
+    if (jumpBufferTimer > 0.0f && canJump)
+    {
+        velocityY = jumpForce;
+        jumpBufferTimer = 0.0f;
+        coyoteTimer = 0.0f;
+    }
+}
