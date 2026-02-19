@@ -27,3 +27,6 @@ cmake_install.cmake
 *.log
 .DS_Store
 .vscode/
+dungeon
+*.out
+*.exe
