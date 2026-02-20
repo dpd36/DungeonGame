@@ -40,6 +40,21 @@ private:
     bool onGround    = false;
     bool facingRight = true;
 
+    // Variables need for dash
+    bool isDashing = false;
+    float dashTimer = 0.0f;
+    float dashCooldown = 0.5f;
+
+    Uint32 lastLeftTap = 0;
+    Uint32 lastRightTap = 0;
+    bool prevLeftPressed = false;
+    bool prevRightPressed = false;
+
+    static constexpr float DASH_DISTANCE = 300.0f; // pixels
+    static constexpr float DASH_DURATION = 0.2f;   // seconds
+    static constexpr float DASH_COOLDOWN = 0.5f;   // seconds
+    static constexpr Uint32 DOUBLE_TAP_TIME = 200; // milliseconds
+
     // Tunable constants for movement
     static constexpr float MAX_RUN_SPEED  = 200.0f;   // pixels per second
     // added acceleration and friction for smoother movement
