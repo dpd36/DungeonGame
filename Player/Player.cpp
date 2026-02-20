@@ -76,9 +76,6 @@ void Player::Update(float deltaTime)
             if (velocityX > 0.0f) velocityX = 0.0f;
         }
     }  
-
-
-
     // Jump input
     bool jumpHeld = keys[SDL_SCANCODE_SPACE];
     bool jumpPressed = (jumpHeld && !prevJumpHeld);

@@ -39,6 +39,10 @@ CTestTestfile.cmake
 *.tmp
 *.cache
 .DS_Store
+.vscode/
+dungeon
+*.out
+*.exe
 
 # VS Code local settings ──────────────────────────
 .vscode/
