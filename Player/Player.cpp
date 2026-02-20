@@ -8,7 +8,45 @@ Player::Player(float startX, float startY)
 void Player::Update(float deltaTime)
 {
     const Uint8* keys = SDL_GetKeyboardState(NULL);
-    
+
+    // Dashing Functionality
+    if (isDashing) {
+        dashTimer -= deltaTime;
+        if (dashTimer <= 0.0f) {
+            isDashing = false;
+            velocityX = facingRight ? DASH_DISTANCE : -DASH_DISTANCE;
+        }
+    }
+
+    bool leftPressed  = keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A];
+    bool rightPressed = keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D];
+
+    Uint32 currentTime = SDL_GetTicks();
+
+    if (dashCooldown > 0.0f) {
+        dashCooldown -= deltaTime;
+    }
+
+    if (leftPressed && !prevLeftPressed) {
+        if (currentTime - lastLeftTap < DOUBLE_TAP_TIME) {
+            // Trigger dash
+            isDashing = true;
+            dashTimer = DASH_DURATION;
+            dashCooldown = DASH_COOLDOWN;
+        }
+    }
+    prevLeftPressed = leftPressed;
+
+    if (rightPressed && !prevRightPressed) {
+        if (currentTime - lastRightTap < DOUBLE_TAP_TIME) {
+            // Trigger dash
+            isDashing = true;
+            dashTimer = DASH_DURATION;
+            dashCooldown = DASH_COOLDOWN;
+        }
+    }
+    prevRightPressed = rightPressed;
+
     float moveInput = 0.0f;
     if (keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A]) moveInput -= 1.0f;
     if (keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D]) moveInput += 1.0f;
