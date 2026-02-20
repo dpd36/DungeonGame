@@ -51,6 +51,7 @@ private:
     static constexpr float DASH_DISTANCE = 300.0f; // pixels
     static constexpr float DASH_DURATION = 0.2f;   // seconds
     static constexpr float DASH_COOLDOWN = 0.5f;   // seconds
+    static constexpr float DASH_SPEED = 600.0f;   // pixels per second
     static constexpr Uint32 DOUBLE_TAP_TIME = 200; // milliseconds
 
     // Tunable constants for movement

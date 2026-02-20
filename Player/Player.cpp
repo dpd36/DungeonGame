@@ -33,6 +33,7 @@ void Player::Update(float deltaTime)
             isDashing = true;
             dashTimer = DASH_DURATION;
             dashCooldown = DASH_COOLDOWN;
+            velocityX = DASH_SPEED;
         }
     }
     prevLeftPressed = leftPressed;
