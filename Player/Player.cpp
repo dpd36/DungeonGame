@@ -179,7 +179,7 @@ void Player::UpdateJumping(float deltaTime)
     if (onGround)
     {
         coyoteTimer = 0.15f;
-    }
+    } */
 }
 
 void Player::UpdateFalling(float deltaTime)
@@ -191,7 +191,7 @@ void Player::UpdateFalling(float deltaTime)
     if (onGround) {
         ChangeState(PlayerState::Grounded);
     }
-    */
+    
 }
 
 void Player::UpdateDashing(float deltaTime)
