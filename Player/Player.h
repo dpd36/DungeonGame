@@ -2,6 +2,7 @@
 #define PLAYER_H
 
 #include <SDL2/SDL.h>
+#include "JumpController.h"
 
 class Player {
 public:
@@ -22,6 +23,10 @@ public:
     bool IsOnGround() const { return onGround; }
 
 private:
+    
+    JumpController jump;
+    bool prevJumpHeld = false;
+
     float positionX;
     float positionY;
     float velocityX = 0.0f;
