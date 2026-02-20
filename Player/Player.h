@@ -45,6 +45,7 @@ private:
     bool isDashing = false;
     float dashTimer = 0.0f;
     float dashCooldown = 0.5f;
+    int dashDirection = 1;
 
     Uint32 lastLeftTap = 0;
     Uint32 lastRightTap = 0;
