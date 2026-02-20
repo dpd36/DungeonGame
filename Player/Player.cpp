@@ -1,11 +1,91 @@
 #include "Player.h"
+#include <iostream>  // for state logging (temporary)
 
 Player::Player(float startX, float startY)
     : positionX(startX), positionY(startY), onGround(false)
 {
+    // Initial state
+    currentState = PlayerState::Grounded;
+    OnEnterState(currentState);
 }
 
 void Player::Update(float deltaTime)
+{
+    const Uint8* keys = SDL_GetKeyboardState(NULL);
+
+    // Update timers (shared across states)
+    if (onGround) {
+        coyoteTimer = 0.15f;
+    } else if (coyoteTimer > 0.0f) {
+        coyoteTimer -= deltaTime;
+    }
+    if (jumpBufferTimer > 0.0f) {
+        jumpBufferTimer -= deltaTime;
+    }
+
+    // Delegate to current state
+    switch (currentState) {
+        case PlayerState::Grounded: UpdateGrounded(deltaTime); break;
+        case PlayerState::Jumping:  UpdateJumping(deltaTime);  break;
+        case PlayerState::Falling:  UpdateFalling(deltaTime);  break;
+        case PlayerState::Dashing:  UpdateDashing(deltaTime);  break;
+    }
+
+    // Apply position update (common to all states)
+    positionX += velocityX * deltaTime;
+    positionY += velocityY * deltaTime;
+}
+
+void Player::ChangeState(PlayerState newState)
+{
+    if (newState == currentState) return;
+
+    OnExitState(currentState);
+    currentState = newState;
+    OnEnterState(currentState);
+
+    // Temporary debug log — remove or comment out later
+    std::cout << "Player state changed to: " << GetCurrentStateName() << std::endl;
+}
+
+std::string Player::GetCurrentStateName() const
+{
+    switch (currentState) {
+        case PlayerState::Grounded: return "Grounded";
+        case PlayerState::Jumping:  return "Jumping";
+        case PlayerState::Falling:  return "Falling";
+        case PlayerState::Dashing:  return "Dashing";
+        default:                    return "Unknown";
+    }
+}
+
+void Player::OnEnterState(PlayerState state)
+{
+    switch (state) {
+        case PlayerState::Grounded:
+            // Reset any fall velocity on landing
+            velocityY = 0.0f;
+            break;
+        case PlayerState::Jumping:
+            // Already set velocityY in jump trigger
+            break;
+        case PlayerState::Falling:
+            // Nothing special yet
+            break;
+        case PlayerState::Dashing:
+            // Dash logic will be added in Task 4
+            break;
+    }
+}
+
+void Player::OnExitState(PlayerState state)
+{
+    // Nothing yet — good place for cleanup later
+}
+
+// ── State-specific updates ──
+
+void Player::UpdateGrounded(float deltaTime)
 {
     const Uint8* keys = SDL_GetKeyboardState(NULL);
     
@@ -89,31 +169,49 @@ void Player::Update(float deltaTime)
         velocityY += GRAVITY * deltaTime;
         if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
     }
+}
 
-    // Apply movement
-    positionX += velocityX * deltaTime;
-    positionY += velocityY * deltaTime;
+void Player::UpdateJumping(float deltaTime)
+{
+    const Uint8* keys = SDL_GetKeyboardState(NULL);
 
     /* // Coyote timer (placeholder)
     if (onGround)
     {
         coyoteTimer = 0.15f;
-    }
-    else if (coyoteTimer > 0.0f)
-    {
-        coyoteTimer -= deltaTime;
-    }
+    } */
+}
 
-    if (jumpBufferTimer > 0.0f)
-    {
-        jumpBufferTimer -= deltaTime;
+void Player::UpdateFalling(float deltaTime)
+{
+    // Same as Jumping for now (gravity + air control)
+    UpdateJumping(deltaTime);
+
+    // When landing → switch to Grounded
+    if (onGround) {
+        ChangeState(PlayerState::Grounded);
     }
-    */
+    
+}
+
+void Player::UpdateDashing(float deltaTime)
+{
+    // Placeholder — full dash in Task 4
+    // For now just fall back to falling
+    ChangeState(PlayerState::Falling);
 }
 
 void Player::Render(SDL_Renderer* renderer) const
 {
-    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+    // Simple color tint based on state (placeholder animation)
+    if (currentState == PlayerState::Jumping || currentState == PlayerState::Falling) {
+        SDL_SetRenderDrawColor(renderer, 255, 165, 0, 255);  // orange in air
+    } else if (currentState == PlayerState::Dashing) {
+        SDL_SetRenderDrawColor(renderer, 0, 255, 255, 255);  // cyan when dashing
+    } else {
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);    // red grounded
+    }
+
     SDL_Rect rect = {
         static_cast<int>(positionX - width / 2.0f),
         static_cast<int>(positionY - height),

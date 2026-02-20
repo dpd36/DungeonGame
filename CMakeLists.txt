@@ -8,5 +8,6 @@ include_directories(${SDL2_INCLUDE_DIRS})
 
 add_executable(dungeon_game main.cpp
     Player/Player.cpp
+    Player/JumpController.cpp
     )
 target_link_libraries(dungeon_game ${SDL2_LIBRARIES})
