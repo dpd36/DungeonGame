@@ -28,25 +28,43 @@ void Player::Update(float deltaTime)
     }
 
     if (leftPressed && !prevLeftPressed) {
-        if (currentTime - lastLeftTap < DOUBLE_TAP_TIME) {
+        if (currentTime - lastLeftTap < DOUBLE_TAP_TIME && dashCooldown <= 0.0f && !isDashing) {
+            // Trigger dash
+            isDashing = true;
+            dashTimer = DASH_DURATION;
+            dashCooldown = DASH_COOLDOWN;
+            velocityX = -DASH_SPEED;
+            facingRight = false;
+        }
+        lastLeftTap = currentTime;
+    }
+
+    if (rightPressed && !prevRightPressed) {
+        if (currentTime - lastRightTap < DOUBLE_TAP_TIME && dashCooldown <= 0.0f && !isDashing) {
             // Trigger dash
             isDashing = true;
             dashTimer = DASH_DURATION;
             dashCooldown = DASH_COOLDOWN;
             velocityX = DASH_SPEED;
+            facingRight = true;
         }
-    }
-    prevLeftPressed = leftPressed;
-
-    if (rightPressed && !prevRightPressed) {
-        if (currentTime - lastRightTap < DOUBLE_TAP_TIME) {
-            // Trigger dash
-            isDashing = true;
-            dashTimer = DASH_DURATION;
-            dashCooldown = DASH_COOLDOWN;
-        }
+        lastRightTap = currentTime;
     }
     prevRightPressed = rightPressed;
+    prevLeftPressed = leftPressed;
+
+    if (isDashing) {
+        // During dash, ignore normal movement input
+        positionX += velocityX * deltaTime;
+        positionY += velocityY * deltaTime;
+        return;
+
+        if (!onGround) {
+            velocityY += GRAVITY * deltaTime;
+            if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
+        }
+        return;
+    }
 
     float moveInput = 0.0f;
     if (keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A]) moveInput -= 1.0f;

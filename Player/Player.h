@@ -37,6 +37,7 @@ private:
 
     bool onGround    = false;
     bool facingRight = true;
+    bool facingLeft = false;
 
     // Variables need for dash
     bool isDashing = false;
