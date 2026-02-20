@@ -75,7 +75,6 @@ private:
     // Placeholders for future tasks (coyote, buffer, dash)
     float coyoteTimer     = 0.0f;
     float jumpBufferTimer = 0.0f;
-    bool  isDashing       = false;
     float dashTimer       = 0.0f;
 
     // Finite State Machine
