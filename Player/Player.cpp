@@ -112,7 +112,7 @@ void Player::UpdateGrounded(float deltaTime)
     }
 
     if (leftPressed && !prevLeftPressed) {
-        if (currentTime - lastLeftTap < DOUBLE_TAP_TIME && dashCooldown <= 0.0f && !isDashing) {
+        if (currentTime - lastLeftTap < DOUBLE_TAP_TIME && dashCooldown <= 0.0f) {
             // Trigger dash
             // isDashing = true;
             // dashTimer = DASH_DURATION;
@@ -127,7 +127,7 @@ void Player::UpdateGrounded(float deltaTime)
     }
 
     if (rightPressed && !prevRightPressed) {
-        if (currentTime - lastRightTap < DOUBLE_TAP_TIME && dashCooldown <= 0.0f && !isDashing) {
+        if (currentTime - lastRightTap < DOUBLE_TAP_TIME && dashCooldown <= 0.0f) {
             // Trigger dash
             // isDashing = true;
             // dashTimer = DASH_DURATION;
@@ -278,9 +278,12 @@ void Player::UpdateDashing(float deltaTime)
         return;
     }
 
-    velocityX = facingRight ? DASH_DISTANCE : -DASH_DISTANCE;
+    velocityX = dashDirection * DASH_SPEED;
 
-    ChangeState(PlayerState::Falling);
+    if (!onGround) {
+        velocityY += GRAVITY * deltaTime;
+        if (velocityY > MAX_FALL_SPEED) { velocityY = MAX_FALL_SPEED; }
+    }
 }
 
 void Player::Render(SDL_Renderer* renderer) const
