@@ -48,8 +48,8 @@ private:
     bool prevLeftPressed = false;
     bool prevRightPressed = false;
 
-    static constexpr float DASH_DISTANCE = 300.0f; // pixels
-    static constexpr float DASH_DURATION = 0.2f;   // seconds
+    static constexpr float DASH_DISTANCE = 9000.0f; // pixels
+    static constexpr float DASH_DURATION = 1.0f;   // seconds
     static constexpr float DASH_COOLDOWN = 0.5f;   // seconds
     static constexpr Uint32 DOUBLE_TAP_TIME = 200; // milliseconds
 
