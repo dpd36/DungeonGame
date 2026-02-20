@@ -59,6 +59,33 @@ std::string Player::GetCurrentStateName() const
     }
 }
 
+void Player::OnEnterState(PlayerState state)
+{
+    switch (state) {
+        case PlayerState::Grounded:
+            // Reset any fall velocity on landing
+            velocityY = 0.0f;
+            break;
+        case PlayerState::Jumping:
+            // Already set velocityY in jump trigger
+            break;
+        case PlayerState::Falling:
+            // Nothing special yet
+            break;
+        case PlayerState::Dashing:
+            // Dash logic will be added in Task 4
+            break;
+    }
+}
+
+void Player::OnExitState(PlayerState state)
+{
+    // Nothing yet — good place for cleanup later
+}
+
+// ── State-specific updates ──
+
+void Player::UpdateGrounded(float deltaTime)
 {
     const Uint8* keys = SDL_GetKeyboardState(NULL);
     
