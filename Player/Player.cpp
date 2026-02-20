@@ -73,7 +73,11 @@ void Player::OnEnterState(PlayerState state)
             // Nothing special yet
             break;
         case PlayerState::Dashing:
-            // Dash logic will be added in Task 4
+            isDashing = true;
+            dashTimer = DASH_DURATION;
+            dashCooldown = DASH_COOLDOWN;
+            facingRight = (dashDirection > 0);
+            velocityX = dashDirection * DASH_SPEED;
             break;
     }
 }
@@ -88,15 +92,15 @@ void Player::OnExitState(PlayerState state)
 void Player::UpdateGrounded(float deltaTime)
 {
     const Uint8* keys = SDL_GetKeyboardState(NULL);
-
-    // Dashing Functionality
-    if (isDashing) {
-        dashTimer -= deltaTime;
-        if (dashTimer <= 0.0f) {
-            isDashing = false;
-            velocityX = facingRight ? DASH_DISTANCE : -DASH_DISTANCE;
-        }
-    }
+    
+    // // Dashing Functionality
+    // if (isDashing) {
+    //     dashTimer -= deltaTime;
+    //     if (dashTimer <= 0.0f) {
+    //         isDashing = false;
+    //         velocityX = facingRight ? DASH_DISTANCE : -DASH_DISTANCE;
+    //     }
+    // }
 
     bool leftPressed  = keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A];
     bool rightPressed = keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D];
@@ -110,11 +114,14 @@ void Player::UpdateGrounded(float deltaTime)
     if (leftPressed && !prevLeftPressed) {
         if (currentTime - lastLeftTap < DOUBLE_TAP_TIME && dashCooldown <= 0.0f && !isDashing) {
             // Trigger dash
-            isDashing = true;
-            dashTimer = DASH_DURATION;
-            dashCooldown = DASH_COOLDOWN;
-            velocityX = -DASH_SPEED;
-            facingRight = false;
+            // isDashing = true;
+            // dashTimer = DASH_DURATION;
+            // dashCooldown = DASH_COOLDOWN;
+            // velocityX = -DASH_SPEED;
+            // facingRight = false;
+            dashDirection = -1;
+            ChangeState(PlayerState::Dashing);
+            return;
         }
         lastLeftTap = currentTime;
     }
@@ -122,29 +129,32 @@ void Player::UpdateGrounded(float deltaTime)
     if (rightPressed && !prevRightPressed) {
         if (currentTime - lastRightTap < DOUBLE_TAP_TIME && dashCooldown <= 0.0f && !isDashing) {
             // Trigger dash
-            isDashing = true;
-            dashTimer = DASH_DURATION;
-            dashCooldown = DASH_COOLDOWN;
-            velocityX = DASH_SPEED;
-            facingRight = true;
+            // isDashing = true;
+            // dashTimer = DASH_DURATION;
+            // dashCooldown = DASH_COOLDOWN;
+            // velocityX = DASH_SPEED;
+            // facingRight = true;
+            dashDirection = 1;
+            ChangeState(PlayerState::Dashing);
+            return;
         }
         lastRightTap = currentTime;
     }
     prevRightPressed = rightPressed;
     prevLeftPressed = leftPressed;
 
-    if (isDashing) {
-        // During dash, ignore normal movement input
-        positionX += velocityX * deltaTime;
-        positionY += velocityY * deltaTime;
-        return;
+    // if (isDashing) {
+    //     // During dash, ignore normal movement input
+    //     positionX += velocityX * deltaTime;
+    //     positionY += velocityY * deltaTime;
+    //     return;
 
-        if (!onGround) {
-            velocityY += GRAVITY * deltaTime;
-            if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
-        }
-        return;
-    }
+    //     if (!onGround) {
+    //         velocityY += GRAVITY * deltaTime;
+    //         if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
+    //     }
+    //     return;
+    // }
 
     float moveInput = 0.0f;
     if (keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A]) moveInput -= 1.0f;
@@ -253,8 +263,23 @@ void Player::UpdateFalling(float deltaTime)
 
 void Player::UpdateDashing(float deltaTime)
 {
-    // Placeholder — full dash in Task 4
-    // For now just fall back to falling
+    dashTimer -= deltaTime;
+
+    if (dashTimer <= 0.0f)
+    {
+        isDashing = false;
+        velocityX = 0.0f;
+
+        if (onGround) {
+            ChangeState(PlayerState::Grounded);
+        } else {
+            ChangeState(PlayerState::Falling);
+        }
+        return;
+    }
+
+    velocityX = facingRight ? DASH_DISTANCE : -DASH_DISTANCE;
+
     ChangeState(PlayerState::Falling);
 }
 
