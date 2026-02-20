@@ -11,5 +11,7 @@ add_executable(dungeon_game main.cpp
     Player/JumpController.cpp
     Player/Player.h
     Player/JumpController.h
+    Player/InputHandler.cpp
+    Player/InputHandler.h
     )
 target_link_libraries(dungeon_game ${SDL2_LIBRARIES})
