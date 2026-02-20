@@ -71,7 +71,6 @@ private:
     // Placeholders for future tasks (coyote, buffer, dash)
     float coyoteTimer     = 0.0f;
     float jumpBufferTimer = 0.0f;
-    float dashTimer       = 0.0f;
 };
 
 #endif // PLAYER_H
