@@ -36,6 +36,10 @@ int main(int argc, char* argv[]) {
         // Only one call — all input and physics now inside Player
         player.Update(deltaTime);
         
+        if (player.GetY() < 550) {
+            player.SetOnGround(false);
+        }
+        
         if (player.GetY() >= 550) {
             player.SetY(550);
             player.SetVelocityY(0.0f);
