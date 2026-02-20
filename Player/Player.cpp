@@ -11,10 +11,10 @@ Player::Player(float startX, float startY)
 
 void Player::Update(float deltaTime)
 {
-    const Uint8* keys = SDL_GetKeyboardState(NULL);
+    // Update input first
+    inputHandler.Update();
 
-    HandleDashInput(keys, deltaTime);
-
+    // Global gravity when airborne
     if (!onGround) {
         velocityY += GRAVITY * deltaTime;
         if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
@@ -30,13 +30,31 @@ void Player::Update(float deltaTime)
         jumpBufferTimer -= deltaTime;
     }
 
+    // NEW: Decrement dash cooldown every frame
+    if (dashCooldown > 0.0f) {
+        dashCooldown -= deltaTime;
+        if (dashCooldown < 0.0f) dashCooldown = 0.0f;  // clamp to zero
+    }
+
     // Detect leaving ground (jump or walk off edge)
     if (wasOnGround && !onGround) {
-        ChangeState(PlayerState::Jumping);  // or Falling if velocityY > 0, but Jumping is fine start
+        ChangeState(PlayerState::Jumping);
     }
 
     // Remember current ground state for next frame
     wasOnGround = onGround;
+
+    // Dash check — now works in any state (after cooldown)
+    if (currentState != PlayerState::Dashing && dashCooldown <= 0.0f) {
+        if (inputHandler.IsDashLeftTriggered()) {
+            dashDirection = -1;
+            ChangeState(PlayerState::Dashing);
+        }
+        if (inputHandler.IsDashRightTriggered()) {
+            dashDirection = 1;
+            ChangeState(PlayerState::Dashing);
+        }
+    }
 
     // Delegate to current state
     switch (currentState) {
@@ -107,127 +125,41 @@ void Player::OnExitState(PlayerState state)
 
 void Player::UpdateGrounded(float deltaTime)
 {
-    const Uint8* keys = SDL_GetKeyboardState(NULL);
-    
-    // // Dashing Functionality
-    // if (isDashing) {
-    //     dashTimer -= deltaTime;
-    //     if (dashTimer <= 0.0f) {
-    //         isDashing = false;
-    //         velocityX = facingRight ? DASH_DISTANCE : -DASH_DISTANCE;
-    //     }
-    // }
-
-    bool leftPressed  = keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A];
-    bool rightPressed = keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D];
-
-    Uint32 currentTime = SDL_GetTicks();
-
-    if (dashCooldown > 0.0f) {
-        dashCooldown -= deltaTime;
-    }
-
-    if (leftPressed && !prevLeftPressed) {
-        if (currentTime - lastLeftTap < DOUBLE_TAP_TIME && dashCooldown <= 0.0f) {
-            // Trigger dash
-            // isDashing = true;
-            // dashTimer = DASH_DURATION;
-            // dashCooldown = DASH_COOLDOWN;
-            // velocityX = -DASH_SPEED;
-            // facingRight = false;
-            dashDirection = -1;
-            ChangeState(PlayerState::Dashing);
-            return;
-        }
-        lastLeftTap = currentTime;
-    }
-
-    if (rightPressed && !prevRightPressed) {
-        if (currentTime - lastRightTap < DOUBLE_TAP_TIME && dashCooldown <= 0.0f) {
-            // Trigger dash
-            // isDashing = true;
-            // dashTimer = DASH_DURATION;
-            // dashCooldown = DASH_COOLDOWN;
-            // velocityX = DASH_SPEED;
-            // facingRight = true;
-            dashDirection = 1;
-            ChangeState(PlayerState::Dashing);
-            return;
-        }
-        lastRightTap = currentTime;
-    }
-    prevRightPressed = rightPressed;
-    prevLeftPressed = leftPressed;
-
-    // if (isDashing) {
-    //     // During dash, ignore normal movement input
-    //     positionX += velocityX * deltaTime;
-    //     positionY += velocityY * deltaTime;
-    //     return;
-
-    //     if (!onGround) {
-    //         velocityY += GRAVITY * deltaTime;
-    //         if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
-    //     }
-    //     return;
-    // }
-
+    // Movement using InputHandler (WASD + arrows)
     float moveInput = 0.0f;
-    if (keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A]) moveInput -= 1.0f;
-    if (keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D]) moveInput += 1.0f;
+    if (inputHandler.IsMoveLeftDown())  moveInput -= 1.0f;
+    if (inputHandler.IsMoveRightDown()) moveInput += 1.0f;
 
     // Hold-to-Sprint Timer Logic
-
     if (moveInput != 0.0f)
     {
         moveHoldTimer += deltaTime;
-        // "While we keep holding the button, a timer counts up."
     }
     else
     {
         moveHoldTimer = 0.0f;
-        // "If we stop holding the button, the timer resets."
     }
 
-    // Sprint activates after holding long enough
     bool sprint = (moveHoldTimer >= SPRINT_DELAY);
-    // "If we held the button for 1.5 seconds, we run faster."
-
-    
-     // If sprinting, max speed becomes bigger (like switching from jogging to sprinting)
     float maxSpeed = sprint ? (MAX_RUN_SPEED * SPRINT_MULTIPLIER) : MAX_RUN_SPEED;
-    float targetSpeed = moveInput * maxSpeed; // target speed depends on whether sprint is on
+    float targetSpeed = moveInput * maxSpeed;
 
-
-
+    // Smooth acceleration / deceleration
     if (moveInput != 0.0f)
     {
         facingRight = (moveInput > 0);
-        //velocityX = moveInput * MAX_RUN_SPEED;
-    // Difference between where we are and where we want to be
-    float speedDiff = targetSpeed - velocityX;
 
-    // Maximum change this frame
-    float accelAmount = ACCELERATION * deltaTime; // how much speed can change THIS frame
-    
+        float speedDiff = targetSpeed - velocityX;
+        float accelAmount = ACCELERATION * deltaTime;
 
-    // Move velocity toward target smoothly
-    if (speedDiff > accelAmount)
-        speedDiff = accelAmount;
-    else if (speedDiff < -accelAmount)
-        speedDiff = -accelAmount;
+        if (speedDiff > accelAmount) speedDiff = accelAmount;
+        else if (speedDiff < -accelAmount) speedDiff = -accelAmount;
 
-    velocityX += speedDiff;
-
-    
-    // "We don't teleport to full speed.
-    // We slowly push the speed closer to the goal."
-
+        velocityX += speedDiff;
     }
     else
     {
-    // No input → apply friction to slow down
-    float frictionAmount = FRICTION * deltaTime;  // how much speed can reduce THIS frame
+        float frictionAmount = FRICTION * deltaTime;
         if (velocityX > 0.0f)
         {
             velocityX -= frictionAmount;
@@ -238,33 +170,33 @@ void Player::UpdateGrounded(float deltaTime)
             velocityX += frictionAmount;
             if (velocityX > 0.0f) velocityX = 0.0f;
         }
-    }  
-    // Jump input
-    bool jumpHeld = keys[SDL_SCANCODE_SPACE];
-    bool jumpPressed = (jumpHeld && !prevJumpHeld);
+    }
+
+    // Jump input using InputHandler
+    bool jumpHeld   = inputHandler.IsJumpDown();
+    bool jumpPressed = inputHandler.IsJumpPressed();
 
     bool oldOnGround = onGround;
     jump.Update(deltaTime, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
     prevJumpHeld = jumpHeld;
 
-    // If jump was just consumed (velocityY became negative and we were grounded)
+    // Jump state transition
     if (oldOnGround && !onGround && velocityY < 0.0f) {
         ChangeState(PlayerState::Jumping);
     }
 
-    // Gravity only when not grounded
-    if (!onGround)
-    {
+    // If we leave ground without jumping (walk off edge)
+    if (!onGround) {
         ChangeState(velocityY < 0.0f ? PlayerState::Jumping : PlayerState::Falling);
     }
 }
 
 void Player::UpdateJumping(float deltaTime)
 {
-    const Uint8* keys = SDL_GetKeyboardState(NULL);
+    // Air control
     float moveInput = 0.0f;
-    if (keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A]) moveInput -= 1.0f;
-    if (keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D]) moveInput += 1.0f;
+    if (inputHandler.IsMoveLeftDown())  moveInput -= 1.0f;
+    if (inputHandler.IsMoveRightDown()) moveInput += 1.0f;
 
     velocityX += moveInput * MAX_RUN_SPEED * 0.6f * deltaTime;  // ~60% air control
     if (std::abs(velocityX) > MAX_RUN_SPEED) {
@@ -272,8 +204,8 @@ void Player::UpdateJumping(float deltaTime)
     }
 
     // Jump controller for variable cut + buffers
-    bool jumpHeld   = keys[SDL_SCANCODE_SPACE];
-    bool jumpPressed = (jumpHeld && !prevJumpHeld);
+    bool jumpHeld   = inputHandler.IsJumpDown();
+    bool jumpPressed = inputHandler.IsJumpPressed();
 
     jump.Update(deltaTime, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
     prevJumpHeld = jumpHeld;
@@ -283,23 +215,21 @@ void Player::UpdateJumping(float deltaTime)
         ChangeState(PlayerState::Falling);
     }
 
-    
-    if (onGround)
-    {
+    // Emergency landing check
+    if (onGround) {
         ChangeState(PlayerState::Grounded);
-    } 
+    }
 }
 
 void Player::UpdateFalling(float deltaTime)
 {
-    // Same as Jumping for now (gravity + air control)
+    // Reuse Jumping logic (air control + jump controller)
     UpdateJumping(deltaTime);
 
     // When landing → switch to Grounded
     if (onGround) {
         ChangeState(PlayerState::Grounded);
     }
-    
 }
 
 void Player::UpdateDashing(float deltaTime)
@@ -327,44 +257,6 @@ void Player::UpdateDashing(float deltaTime)
     }
 }
 
-void Player::HandleDashInput(const Uint8* keys, float deltaTime)
-{
-    if (dashCooldown > 0.0f) {
-        dashCooldown -= deltaTime;
-        return;  // can't dash yet
-    }
-
-    bool leftPressed  = keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A];
-    bool rightPressed = keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D];
-
-    Uint32 currentTime = SDL_GetTicks();
-
-    // Left double-tap
-    if (leftPressed && !prevLeftPressed) {
-        if (currentTime - lastLeftTap < DOUBLE_TAP_TIME) {
-            dashDirection = -1;
-            ChangeState(PlayerState::Dashing);
-            dashCooldown = DASH_COOLDOWN;
-            return;
-        }
-        lastLeftTap = currentTime;
-    }
-
-    // Right double-tap
-    if (rightPressed && !prevRightPressed) {
-        if (currentTime - lastRightTap < DOUBLE_TAP_TIME) {
-            dashDirection = 1;
-            ChangeState(PlayerState::Dashing);
-            dashCooldown = DASH_COOLDOWN;
-            return;
-        }
-        lastRightTap = currentTime;
-    }
-
-    prevLeftPressed  = leftPressed;
-    prevRightPressed = rightPressed;
-}
-
 void Player::Render(SDL_Renderer* renderer) const
 {
     // Simple color tint based on state (placeholder animation)
@@ -372,6 +264,8 @@ void Player::Render(SDL_Renderer* renderer) const
         SDL_SetRenderDrawColor(renderer, 255, 165, 0, 255);  // orange in air
     } else if (currentState == PlayerState::Dashing) {
         SDL_SetRenderDrawColor(renderer, 0, 255, 255, 255);  // cyan when dashing
+        SDL_Rect trail = {static_cast<int>(positionX - width), static_cast<int>(positionY - height), static_cast<int>(width*1.5f), static_cast<int>(height)};
+        SDL_RenderFillRect(renderer, &trail);
     } else {
         SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);    // red grounded
     }
