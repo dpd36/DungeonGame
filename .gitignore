@@ -39,9 +39,16 @@ CTestTestfile.cmake
 *.tmp
 *.cache
 .DS_Store
+.vscode/
+dungeon
+*.out
+*.exe
 
 # VS Code local settings ──────────────────────────
 .vscode/
+dungeon
+*.out
+*.exe
 
 # Windows OS junk ─────────────────────────────────
 Thumbs.db
@@ -58,3 +65,5 @@ SDL2_mixer.dll
 *.user
 *.userprefs
 *.suo
+
+.vscode/

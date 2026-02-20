@@ -63,8 +63,11 @@ int main(int argc, char* argv[])
         }
 
         player.Update(deltaTime);
-
-        // Simple ground collision (consider moving this into Player later)
+        
+        if (player.GetY() < 550) {
+            player.SetOnGround(false);
+        }
+        
         if (player.GetY() >= 550) {
             player.SetY(550);
             player.SetVelocityY(0.0f);
