@@ -81,3 +81,131 @@ int GetPenetrationY(const SDL_Rect& a, const SDL_Rect& b)
     //   - Else → push A down (negative)
     return (topPen < bottomPen) ? topPen : -bottomPen;
 }
+
+// Checks if an AABB collides with any solid tiles in the tilemap
+bool CheckAABBTiles(const AABB& box, const Tilemap& map)
+{
+    // Convert AABB bounds to tile coordinates
+    int left   = static_cast<int>(box.x);
+    int right  = static_cast<int>(box.x + box.w);
+    int top    = static_cast<int>(box.y);
+    int bottom = static_cast<int>(box.y + box.h);
+
+    bool hit = false;
+
+    // Loop through all tiles the AABB overlaps
+    for (int ty = top; ty <= bottom; ty++) {
+        for (int tx = left; tx <= right; tx++) {
+
+            if (!map.IsInBounds(tx, ty))
+                continue;
+
+            const Tile& t = map.GetTile(tx, ty);
+
+            if (!t.isSolid)
+                continue;
+
+            // Build a tile AABB
+            SDL_Rect tileRect;
+            tileRect.x = tx;
+            tileRect.y = ty;
+            tileRect.w = 1;
+            tileRect.h = 1;
+
+            // Build player AABB as SDL_Rect
+            SDL_Rect playerRect;
+            playerRect.x = static_cast<int>(box.x);
+            playerRect.y = static_cast<int>(box.y);
+            playerRect.w = static_cast<int>(box.w);
+            playerRect.h = static_cast<int>(box.h);
+
+            if (AABBIntersect(playerRect, tileRect)) {
+                hit = true;
+            }
+        }
+    }
+
+    return hit;
+}
+
+/**
+ * ResolveTileCollisions
+ * ---------------------
+ * Resolves collisions between a moving AABB (the player) and solid tiles
+ * in the Tilemap. This function:
+ *
+ *   1. Converts the player's AABB into tile coordinates
+ *   2. Checks all tiles the player overlaps
+ *   3. Uses AABBIntersect + penetration depth to resolve overlap
+ *   4. Separates horizontal and vertical resolution for stability
+ *   5. Sets onGround = true when landing on a solid tile
+ *
+ * Parameters:
+ *   playerRect : SDL_Rect representing the player's bounding box
+ *   velX       : horizontal velocity (modified if collision occurs)
+ *   velY       : vertical velocity (modified if collision occurs)
+ *   onGround   : output flag set to true if the player is standing on a tile
+ *   map        : the Tilemap containing collision metadata
+ */
+void ResolveTileCollisions(SDL_Rect& playerRect, float& velX, float& velY, bool& onGround, const Tilemap& map)
+{
+    onGround = false;
+
+    // Convert AABB bounds to tile coordinates
+    int left   = playerRect.x;
+    int right  = playerRect.x + playerRect.w;
+    int top    = playerRect.y;
+    int bottom = playerRect.y + playerRect.h;
+
+    // Convert pixel coords → tile coords (1 tile = 1 unit in your test map)
+    int tileLeft   = left;
+    int tileRight  = right;
+    int tileTop    = top;
+    int tileBottom = bottom;
+
+    // Loop through all tiles the player overlaps
+    for (int ty = tileTop; ty <= tileBottom; ty++) {
+        for (int tx = tileLeft; tx <= tileRight; tx++) {
+
+            if (!map.IsInBounds(tx, ty))
+                continue;
+
+            const Tile& tile = map.GetTile(tx, ty);
+
+            if (!tile.isSolid)
+                continue;
+
+            // Build tile AABB
+            SDL_Rect tileRect;
+            tileRect.x = tx;
+            tileRect.y = ty;
+            tileRect.w = 1;
+            tileRect.h = 1;
+
+            // Check overlap
+            if (!AABBIntersect(playerRect, tileRect))
+                continue;
+
+            // Compute penetration
+            int penX = GetPenetrationX(playerRect, tileRect);
+            int penY = GetPenetrationY(playerRect, tileRect);
+
+            // Resolve the *smallest* penetration first
+            if (std::abs(penX) < std::abs(penY)) {
+                // Horizontal resolution
+                playerRect.x -= penX;
+                velX = 0.0f;
+            }
+            else {
+                // Vertical resolution
+                playerRect.y -= penY;
+                velY = 0.0f;
+
+                // If we pushed the player UP, they are on the ground
+                if (penY > 0) {
+                    onGround = true;
+                }
+            }
+        }
+    }
+}

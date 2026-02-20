@@ -1,37 +1,56 @@
 #pragma once
 #include <SDL2/SDL.h>
+#include <cmath>                 // for std::abs
+#include "Tilemap/Tilemap.h"     // for Tilemap + Tile
 
-/*
-    AABBIntersect
-    -------------
-    Returns true if two axis-aligned bounding boxes overlap.
-    This is the basic "do these rectangles collide?" test.
-*/
+/**
+ * AABB
+ * ----
+ * Simple axis-aligned bounding box used for collision detection.
+ * SCRUM-11 introduced AABB math, so we define the struct here.
+ */
+struct AABB {
+    float x;
+    float y;
+    float w;
+    float h;
+};
+
+/**
+ * AABBIntersect
+ * -------------
+ * Returns true if two rectangles overlap.
+ */
 bool AABBIntersect(const SDL_Rect& a, const SDL_Rect& b);
 
-/*
-    GetPenetrationX
-    ----------------
-    Computes how far rectangle A has penetrated into rectangle B
-    along the X axis.
-
-    Positive return value  → A should be pushed LEFT
-    Negative return value  → A should be pushed RIGHT
-
-    We return the *smallest magnitude* penetration so the correction
-    moves the player the minimum distance needed to resolve the collision.
-*/
+/**
+ * GetPenetrationX
+ * ----------------
+ * Computes horizontal overlap between two rectangles.
+ */
 int GetPenetrationX(const SDL_Rect& a, const SDL_Rect& b);
 
-/*
-    GetPenetrationY
-    ----------------
-    Computes how far rectangle A has penetrated into rectangle B
-    along the Y axis.
-
-    Positive return value  → A should be pushed UP
-    Negative return value  → A should be pushed DOWN
-
-    Same idea as X penetration: choose the smallest correction needed.
-*/
+/**
+ * GetPenetrationY
+ * ----------------
+ * Computes vertical overlap between two rectangles.
+ */
 int GetPenetrationY(const SDL_Rect& a, const SDL_Rect& b);
+
+/**
+ * CheckAABBTiles
+ * --------------
+ * Returns true if an AABB overlaps any solid tile in the tilemap.
+ */
+bool CheckAABBTiles(const AABB& box, const Tilemap& map);
+
+/**
+ * ResolveTileCollisions
+ * ---------------------
+ * Resolves collisions between the player and solid tiles.
+ */
+void ResolveTileCollisions(SDL_Rect& playerRect,
+                           float& velX,
+                           float& velY,
+                           bool& onGround,
+                           const Tilemap& map);
