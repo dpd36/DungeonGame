@@ -1,0 +1,57 @@
+#ifndef INPUT_HANDLER_H
+#define INPUT_HANDLER_H
+
+#include <SDL2/SDL.h>
+#include <unordered_map>
+#include <cstdint>  // Uint32
+
+enum class Action {
+    MoveLeft,
+    MoveRight,
+    Jump,
+    // Future actions can be added here (e.g., Attack, Interact)
+};
+
+class InputHandler {
+public:
+    InputHandler();
+
+    // Call once per frame
+    void Update();
+
+    // Movement queries
+    bool IsMoveLeftDown() const;
+    bool IsMoveRightDown() const;
+    bool IsJumpDown() const;
+    bool IsJumpPressed() const;
+
+    // Double-tap dash detection
+    bool IsDashLeftTriggered();
+    bool IsDashRightTriggered();
+
+    // Rebinding support (for future menu)
+    void SetKeyBinding(Action action, SDL_Scancode key);
+
+    SDL_Scancode GetKeyForAction(Action action) const;
+
+private:
+    std::unordered_map<Action, SDL_Scancode> keyBindings;
+
+    // Previous/current state for edge detection
+    std::unordered_map<Action, bool> previousState;
+    std::unordered_map<Action, bool> currentState;
+
+    // Double-tap timing for left/right movement keys
+    Uint32 lastLeftTapTime = 0;
+    Uint32 lastRightTapTime = 0;
+
+    // Track previous press state for double-tap
+    bool prevMoveLeft = false;
+    bool prevMoveRight = false;
+    bool dashLeftTriggeredThisFrame = false;
+    bool dashRightTriggeredThisFrame = false;
+
+    static constexpr Uint32 DOUBLE_TAP_WINDOW_MS = 250;  // ms for double-tap
+};
+
+#endif // INPUT_HANDLER_H

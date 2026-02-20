@@ -3,7 +3,8 @@
 
 #include <SDL2/SDL.h>
 #include "JumpController.h"
-#include <string>  // for state name logging
+#include "InputHandler.h"
+#include <string>
 
 class Player {
 public:
@@ -24,6 +25,10 @@ public:
     bool IsOnGround() const { return onGround; }
 
     std::string GetCurrentStateName() const;
+
+    // Getter for InputHandler (useful for debug, rebinding UI later, etc.)
+    const InputHandler& GetInput() const { return inputHandler; }
+
 private:
     
     JumpController jump;
@@ -43,16 +48,11 @@ private:
     bool facingLeft = false;
     bool wasOnGround = false;
 
-    // Variables need for dash
+    // Variables needed for dash
     bool isDashing = false;
     float dashTimer = 0.0f;
     float dashCooldown = 0.5f;
     int dashDirection = 1;
-
-    Uint32 lastLeftTap = 0;
-    Uint32 lastRightTap = 0;
-    bool prevLeftPressed = false;
-    bool prevRightPressed = false;
 
     static constexpr float DASH_DISTANCE = 300.0f; // pixels
     static constexpr float DASH_DURATION = 0.2f;   // seconds
@@ -69,10 +69,10 @@ private:
     static constexpr float JUMP_FORCE     = -420.0f;
     static constexpr float MAX_FALL_SPEED = 800.0f;
     static constexpr float SPRINT_MULTIPLIER = 1.8f;
-    // NEW: Sprint starts automatically after holding left/right for this long
+    // Sprint starts automatically after holding left/right for this long
     static constexpr float SPRINT_DELAY = 0.5f; // seconds to hold before sprint begins
 
-    // NEW: Timer to measure how long the player has held a movement key
+    // Timer to measure how long the player has held a movement key
     float moveHoldTimer = 0.0f; // counts up while holding left/right, resets when released
 
     // Placeholders for future tasks (coyote, buffer, dash)
@@ -93,16 +93,19 @@ private:
     // State transition helper
     void ChangeState(PlayerState newState);
 
-    // State-specific enter/exit (can be empty for now)
+    // State-specific enter/exit
     void OnEnterState(PlayerState state);
     void OnExitState(PlayerState state);
 
-    // State-specific update (called from main Update)
+    // State-specific update
     void UpdateGrounded(float dt);
     void UpdateJumping(float dt);
     void UpdateFalling(float dt);
     void UpdateDashing(float dt);
     void HandleDashInput(const Uint8* keys, float deltaTime);
+
+    // Input handler instance
+    InputHandler inputHandler;
 };
 
 #endif // PLAYER_H
