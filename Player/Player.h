@@ -28,6 +28,7 @@ private:
     
     JumpController jump;
     bool prevJumpHeld = false;
+    bool wasJumpHeld = false;
 
     float positionX;
     float positionY;
@@ -40,6 +41,7 @@ private:
     bool onGround    = false;
     bool facingRight = true;
     bool facingLeft = false;
+    bool wasOnGround = false;
 
     // Variables need for dash
     bool isDashing = false;
@@ -100,6 +102,7 @@ private:
     void UpdateJumping(float dt);
     void UpdateFalling(float dt);
     void UpdateDashing(float dt);
+    void HandleDashInput(const Uint8* keys, float deltaTime);
 };
 
 #endif // PLAYER_H
