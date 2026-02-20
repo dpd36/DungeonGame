@@ -80,11 +80,11 @@ void Player::Update(float deltaTime)
 
 
     // Jump input
-    if (keys[SDL_SCANCODE_SPACE] && onGround)
-    {
-        velocityY = JUMP_FORCE;
-        onGround = false;
-    }
+    bool jumpHeld = keys[SDL_SCANCODE_SPACE];
+    bool jumpPressed = (jumpHeld && !prevJumpHeld);
+
+    jump.Update(deltaTime, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
+    prevJumpHeld = jumpHeld;
 
     // Gravity only when not grounded
     if (!onGround)
@@ -97,7 +97,7 @@ void Player::Update(float deltaTime)
     positionX += velocityX * deltaTime;
     positionY += velocityY * deltaTime;
 
-    // Coyote timer (placeholder)
+    /* // Coyote timer (placeholder)
     if (onGround)
     {
         coyoteTimer = 0.15f;
@@ -111,6 +111,7 @@ void Player::Update(float deltaTime)
     {
         jumpBufferTimer -= deltaTime;
     }
+    */
 }
 
 void Player::Render(SDL_Renderer* renderer) const
