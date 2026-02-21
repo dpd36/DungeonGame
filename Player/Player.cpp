@@ -14,18 +14,35 @@ void Player::Update(float deltaTime)
     // Update input first
     inputHandler.Update();
 
-    // Global gravity when airborne
+    InputSnapshot in;
+    in.left  = keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A];
+    in.right = keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D];
+
+    in.jumpHeld = keys[SDL_SCANCODE_SPACE];
+    in.jumpPressed = (in.jumpHeld && !prevJumpHeld);
+
+    prevJumpHeld = in.jumpHeld;
+
+    Update(deltaTime, in, SDL_GetTicks());
+}
+
+void Player::Update(float deltaTime, const InputSnapshot& in, Uint32 nowMs)
+{
+    const Uint8* keys = SDL_GetKeyboardState(NULL);
+
+    HandleDashInput(keys, deltaTime);
+
     if (!onGround) {
         velocityY += GRAVITY * deltaTime;
         if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
     }
 
-    // Update timers (shared across states)
     if (onGround) {
         coyoteTimer = 0.15f;
     } else if (coyoteTimer > 0.0f) {
         coyoteTimer -= deltaTime;
     }
+
     if (jumpBufferTimer > 0.0f) {
         jumpBufferTimer -= deltaTime;
     }
@@ -41,7 +58,6 @@ void Player::Update(float deltaTime)
         ChangeState(PlayerState::Jumping);
     }
 
-    // Remember current ground state for next frame
     wasOnGround = onGround;
 
     // Dash check — now works in any state (after cooldown)
@@ -64,7 +80,6 @@ void Player::Update(float deltaTime)
         case PlayerState::Dashing:  UpdateDashing(deltaTime);  break;
     }
 
-    // Apply position update (common to all states)
     positionX += velocityX * deltaTime;
     positionY += velocityY * deltaTime;
 }
