@@ -6,8 +6,16 @@
 #include "InputHandler.h"
 #include <string>
 
+struct InputSnapshot {
+    bool left = false;
+    bool right = false;
+    bool jumpHeld = false;
+    bool jumpPressed = false;
+};
+
 class Player {
 public:
+    void Update(float deltaTime, const InputSnapshot& in, Uint32 nowMs);
     Player(float startX, float startY);
     ~Player() = default;
 
