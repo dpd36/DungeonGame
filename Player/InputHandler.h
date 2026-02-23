@@ -9,6 +9,7 @@ enum class Action {
     MoveLeft,
     MoveRight,
     Jump,
+    Attack,
     // Future actions can be added here (e.g., Attack, Interact)
 };
 
