@@ -6,6 +6,10 @@ InputHandler::InputHandler()
     keyBindings[Action::MoveLeft]  = SDL_SCANCODE_A;
     keyBindings[Action::MoveRight] = SDL_SCANCODE_D;
     keyBindings[Action::Jump]      = SDL_SCANCODE_SPACE;
+    keyBindings[Action::AttackX]   = SDL_SCANCODE_X;
+    keyBindings[Action::AttackC]   = SDL_SCANCODE_C;
+    keyBindings[Action::AttackJ]   = SDL_SCANCODE_J;
+    keyBindings[Action::AttackK]   = SDL_SCANCODE_K;
 
     for (const auto& pair : keyBindings) {
         previousState[pair.first] = false;
