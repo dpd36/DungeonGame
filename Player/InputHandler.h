@@ -30,6 +30,10 @@ public:
     bool IsDashLeftTriggered();
     bool IsDashRightTriggered();
 
+    // Attack queries
+    bool IsAttackDown() const;
+    bool IsAttackPressed() const;
+
     // Rebinding support (for future menu)
     void SetKeyBinding(Action action, SDL_Scancode key);
 
