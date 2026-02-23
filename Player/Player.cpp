@@ -36,6 +36,12 @@ void Player::Update(float deltaTime)
         if (dashCooldown < 0.0f) dashCooldown = 0.0f;  // clamp to zero
     }
 
+    // Decrement attack cooldown every frame
+    if (attackCooldown > 0.0f) {
+        attackCooldown -= deltaTime;
+        if (attackCooldown < 0.0f) attackCooldown = 0.0f;  // clamp to zero
+    }
+
     // Detect leaving ground (jump or walk off edge)
     if (wasOnGround && !onGround) {
         ChangeState(PlayerState::Jumping);
