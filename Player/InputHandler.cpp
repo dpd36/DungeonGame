@@ -115,6 +115,11 @@ bool InputHandler::IsDashRightTriggered()
     return dashRightTriggeredThisFrame;
 }
 
+bool InputHandler::IsAnyAttackPressed() const
+{
+    return IsAttackXPressed() || IsAttackCPressed() || IsAttackJPressed() || IsAttackKPressed();
+}
+
 void InputHandler::SetKeyBinding(Action action, SDL_Scancode key)
 {
     keyBindings[action] = key;

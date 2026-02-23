@@ -265,6 +265,23 @@ void Player::UpdateDashing(float deltaTime)
     }
 }
 
+void Player::UpdateAttacking(float deltaTime)
+{
+    attackTimer -= deltaTime;
+
+    if (attackTimer <= 0.0f)
+    {
+        isAttacking = false;
+    }
+
+    // Handle attack input
+    if (inputHandler.IsAnyAttackPressed() && !isAttacking)
+    {
+        isAttacking = true;
+        attackTimer = attackCooldown;
+    }
+}
+
 void Player::Render(SDL_Renderer* renderer) const
 {
     // Simple color tint based on state (placeholder animation)
