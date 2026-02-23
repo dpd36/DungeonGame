@@ -115,6 +115,18 @@ bool InputHandler::IsDashRightTriggered()
     return dashRightTriggeredThisFrame;
 }
 
+bool InputHandler::IsAttackXPressed() const
+{
+    auto currIt = currentState.find(Action::AttackX);
+    auto prevIt = previousState.find(Action::AttackX);
+
+    if (currIt == currentState.end() || prevIt == previousState.end()) {
+        return false;
+    }
+
+    return currIt->second && !prevIt->second;
+}
+
 bool InputHandler::IsAttackCPressed() const
 {
     auto currIt = currentState.find(Action::AttackC);
@@ -140,18 +152,6 @@ bool InputHandler::IsAttackJPressed() const
 }
 
 bool InputHandler::IsAttackKPressed() const 
-{
-    auto currIt = currentState.find(Action::AttackK);
-    auto prevIt = previousState.find(Action::AttackK);
-
-    if (currIt == currentState.end() || prevIt == previousState.end()) {
-        return false;
-    }
-
-    return currIt->second && !prevIt->second;
-}
-
-bool InputHandler::IsAttackKPressed() const
 {
     auto currIt = currentState.find(Action::AttackK);
     auto prevIt = previousState.find(Action::AttackK);
