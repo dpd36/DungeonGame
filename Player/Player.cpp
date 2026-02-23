@@ -62,6 +62,15 @@ void Player::Update(float deltaTime)
         }
     }
 
+    // Attack check — interrupts most states (can attack from any state)
+    if (currentState != PlayerState::Attacking && inputHandler.IsAnyAttackPressed() && attackCooldown <= 0.0f) {
+        if (inputHandler.IsAttackXPressed()) lastAttackType = 0;
+        else if (inputHandler.IsAttackCPressed()) lastAttackType = 1;
+        else if (inputHandler.IsAttackJPressed()) lastAttackType = 2;
+        else if (inputHandler.IsAttackKPressed()) lastAttackType = 3;
+        ChangeState(PlayerState::Attacking);
+    }
+
     // Delegate to current state
     switch (currentState) {
         case PlayerState::Grounded: UpdateGrounded(deltaTime); break;
@@ -278,13 +287,21 @@ void Player::UpdateAttacking(float deltaTime)
     if (attackTimer <= 0.0f)
     {
         isAttacking = false;
+        velocityX = 0.0f;
+
+        // Transition back to ground or falling
+        if (onGround) {
+            ChangeState(PlayerState::Grounded);
+        } else {
+            ChangeState(PlayerState::Falling);
+        }
+        return;
     }
 
-    // Handle attack input
-    if (inputHandler.IsAnyAttackPressed() && !isAttacking)
-    {
-        isAttacking = true;
-        attackTimer = attackCooldown;
+    // Apply gravity while attacking if airborne
+    if (!onGround) {
+        velocityY += GRAVITY * deltaTime;
+        if (velocityY > MAX_FALL_SPEED) { velocityY = MAX_FALL_SPEED; }
     }
 }
 
@@ -297,6 +314,16 @@ void Player::Render(SDL_Renderer* renderer) const
         SDL_SetRenderDrawColor(renderer, 0, 255, 255, 255);  // cyan when dashing
         SDL_Rect trail = {static_cast<int>(positionX - width), static_cast<int>(positionY - height), static_cast<int>(width*1.5f), static_cast<int>(height)};
         SDL_RenderFillRect(renderer, &trail);
+    } else if (currentState == PlayerState::Attacking) {
+        SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255);  // magenta when attacking
+        // Draw attack range indicator based on facing direction
+        SDL_Rect attackRange = {
+            static_cast<int>(positionX + (facingRight ? width/2 : -width/2 - ATTACK_RANGE)), 
+            static_cast<int>(positionY - height/2), 
+            static_cast<int>(ATTACK_RANGE), 
+            static_cast<int>(height)
+        };
+        SDL_RenderFillRect(renderer, &attackRange);
     } else {
         SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);    // red grounded
     }
