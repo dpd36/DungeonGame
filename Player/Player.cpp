@@ -62,6 +62,7 @@ void Player::Update(float deltaTime)
         case PlayerState::Jumping:  UpdateJumping(deltaTime);  break;
         case PlayerState::Falling:  UpdateFalling(deltaTime);  break;
         case PlayerState::Dashing:  UpdateDashing(deltaTime);  break;
+        case PlayerState::Attacking: UpdateAttacking(deltaTime); break;
     }
 
     // Apply position update (common to all states)
@@ -84,11 +85,12 @@ void Player::ChangeState(PlayerState newState)
 std::string Player::GetCurrentStateName() const
 {
     switch (currentState) {
-        case PlayerState::Grounded: return "Grounded";
-        case PlayerState::Jumping:  return "Jumping";
-        case PlayerState::Falling:  return "Falling";
-        case PlayerState::Dashing:  return "Dashing";
-        default:                    return "Unknown";
+        case PlayerState::Grounded:     return "Grounded";
+        case PlayerState::Jumping:      return "Jumping";
+        case PlayerState::Falling:      return "Falling";
+        case PlayerState::Dashing:      return "Dashing";
+        case PlayerState::Attacking:    return "Attacking";
+        default:                        return "Unknown";
     }
 }
 
@@ -112,6 +114,12 @@ void Player::OnEnterState(PlayerState state)
             facingRight = (dashDirection > 0);
             velocityX = dashDirection * DASH_SPEED;
             velocityY = 0.0f;
+            break;
+        case PlayerState::Attacking:
+            isAttacking = true;
+            attackTimer = ATTACK_DURATION;
+            attackCooldown = ATTACK_COOLDOWN;
+            velocityX = 0.0f;  // Stop moving while attacking
             break;
     }
 }
