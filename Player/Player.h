@@ -55,6 +55,7 @@ private:
     int dashDirection = 1;
     bool isAttacking = false;
     float attackTimer = 0.0f;
+    float attackCooldown = 0.0f;
     int lastAttackType = 0;  // Track which attack key was pressed (0=X, 1=C, 2=J, 3=K)
 
     static constexpr float DASH_DISTANCE = 300.0f; // pixels
