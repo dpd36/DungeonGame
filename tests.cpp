@@ -1,0 +1,51 @@
+#include "Player/Player.h"
+#include <iostream>
+#include <cstdlib>
+#include <cmath>
+
+static void Assert(bool cond, const char* msg)
+{
+    if (!cond) {
+        std::cerr << "FAIL: " << msg << "\n";
+        std::exit(1);
+    }
+}
+
+
+static void GroundSnap(Player& p, float groundY = 550.0f)
+{
+    if (p.GetY() >= groundY) {
+        p.SetY(groundY);
+        p.SetVelocityY(0.0f);
+        p.SetOnGround(true);
+    } else {
+        p.SetOnGround(false);
+    }
+}
+
+int main()
+{
+    const float dt = 1.0f / 60.0f;   // <-- this line must exist
+
+    // Test 1
+    {
+        Player p(0.0f, 550.0f);
+        p.SetOnGround(true);
+
+        InputSnapshot in;
+        in.right = true;
+
+        Uint32 t = 0;
+        for (int i = 0; i < 240; i++) {
+            p.Update(dt, in, t);
+            t += 16;
+            GroundSnap(p);
+        }
+
+        Assert(p.GetVelocityX() > 150.0f,
+            "velocityX should increase substantially when holding right");
+    }
+
+    std::cout << "ALL TESTS PASSED\n";
+    return 0;
+}
