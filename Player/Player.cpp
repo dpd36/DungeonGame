@@ -123,7 +123,7 @@ void Player::OnExitState(PlayerState state)
 
 // ── State-specific updates ──
 
-void Player::UpdateGrounded(float deltaTime)
+void Player::UpdateGrounded(float dt)
 {
     // Movement using InputHandler (WASD + arrows)
     float moveInput = 0.0f;
@@ -133,7 +133,7 @@ void Player::UpdateGrounded(float deltaTime)
     // Hold-to-Sprint Timer Logic
     if (moveInput != 0.0f)
     {
-        moveHoldTimer += deltaTime;
+        moveHoldTimer += dt;
     }
     else
     {
@@ -150,7 +150,7 @@ void Player::UpdateGrounded(float deltaTime)
         facingRight = (moveInput > 0);
 
         float speedDiff = targetSpeed - velocityX;
-        float accelAmount = ACCELERATION * deltaTime;
+        float accelAmount = ACCELERATION * dt;
 
         if (speedDiff > accelAmount) speedDiff = accelAmount;
         else if (speedDiff < -accelAmount) speedDiff = -accelAmount;
@@ -159,7 +159,7 @@ void Player::UpdateGrounded(float deltaTime)
     }
     else
     {
-        float frictionAmount = FRICTION * deltaTime;
+        float frictionAmount = FRICTION * dt;
         if (velocityX > 0.0f)
         {
             velocityX -= frictionAmount;
@@ -177,7 +177,7 @@ void Player::UpdateGrounded(float deltaTime)
     bool jumpPressed = inputHandler.IsJumpPressed();
 
     bool oldOnGround = onGround;
-    jump.Update(deltaTime, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
+    jump.Update(dt, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
     prevJumpHeld = jumpHeld;
 
     // Jump state transition
@@ -191,14 +191,14 @@ void Player::UpdateGrounded(float deltaTime)
     }
 }
 
-void Player::UpdateJumping(float deltaTime)
+void Player::UpdateJumping(float dt)
 {
     // Air control
     float moveInput = 0.0f;
     if (inputHandler.IsMoveLeftDown())  moveInput -= 1.0f;
     if (inputHandler.IsMoveRightDown()) moveInput += 1.0f;
 
-    velocityX += moveInput * MAX_RUN_SPEED * 0.6f * deltaTime;  // ~60% air control
+    velocityX += moveInput * MAX_RUN_SPEED * 0.6f * dt;  // ~60% air control
     if (std::abs(velocityX) > MAX_RUN_SPEED) {
         velocityX = (velocityX > 0 ? 1.0f : -1.0f) * MAX_RUN_SPEED;
     }
@@ -207,7 +207,7 @@ void Player::UpdateJumping(float deltaTime)
     bool jumpHeld   = inputHandler.IsJumpDown();
     bool jumpPressed = inputHandler.IsJumpPressed();
 
-    jump.Update(deltaTime, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
+    jump.Update(dt, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
     prevJumpHeld = jumpHeld;
 
     // When upward velocity turns downward → switch to Falling
@@ -221,10 +221,10 @@ void Player::UpdateJumping(float deltaTime)
     }
 }
 
-void Player::UpdateFalling(float deltaTime)
+void Player::UpdateFalling(float dt)
 {
     // Reuse Jumping logic (air control + jump controller)
-    UpdateJumping(deltaTime);
+    UpdateJumping(dt);
 
     // When landing → switch to Grounded
     if (onGround) {
@@ -232,9 +232,9 @@ void Player::UpdateFalling(float deltaTime)
     }
 }
 
-void Player::UpdateDashing(float deltaTime)
+void Player::UpdateDashing(float dt)
 {
-    dashTimer -= deltaTime;
+    dashTimer -= dt;
 
     if (dashTimer <= 0.0f)
     {
@@ -251,10 +251,10 @@ void Player::UpdateDashing(float deltaTime)
 
     velocityX = dashDirection * DASH_SPEED;
 
-    if (!onGround) {
-        velocityY += GRAVITY * deltaTime;
+   /* if (!onGround) {
+        velocityY += GRAVITY * dt;
         if (velocityY > MAX_FALL_SPEED) { velocityY = MAX_FALL_SPEED; }
-    }
+    } */
 }
 
 void Player::Render(SDL_Renderer* renderer) const
