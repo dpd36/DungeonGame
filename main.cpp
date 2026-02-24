@@ -2,6 +2,22 @@
 #include <iostream>
 #include "Player/Player.h"
 
+// "This checks if the player is standing on the ground and snaps them onto it."
+static void ApplyGroundCollision(Player& player)
+{
+    // If player is above the ground line, they are in the air
+    if (player.GetY() < 550.0f) {
+        player.SetOnGround(false);
+    }
+
+    // If player fell through or touched the ground, snap them back up
+    if (player.GetY() >= 550.0f) {
+        player.SetY(550.0f);        // place feet on ground
+        player.SetVelocityY(0.0f);  // stop falling
+        player.SetOnGround(true);   // now player is grounded
+    }
+}
+
 int main(int argc, char* argv[])
 {
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
