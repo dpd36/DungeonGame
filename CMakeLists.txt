@@ -54,10 +54,6 @@ target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}/Collision # Collision subsystem
 )
 
-target_include_directories(dungeon_game SYSTEM PRIVATE
-    "/opt/homebrew/Cellar/sdl2/2.32.10/include"   # ← ends with /include, NOT /include/SDL2
-)
-
 # ------------------------------------------------------------
 # SDL2 linking (vcpkg or system install)
 # ------------------------------------------------------------
@@ -72,6 +68,16 @@ target_include_directories(dungeon_game SYSTEM PRIVATE
 # and platform-specific flags.
 find_package(SDL2 CONFIG REQUIRED)
 target_link_libraries(dungeon_game PRIVATE SDL2::SDL2 SDL2::SDL2main)
+target_include_directories(dungeon_game SYSTEM PRIVATE
+    "/opt/homebrew/Cellar/sdl2/2.32.10/include"
+)
+find_package(PkgConfig QUIET)
+if(PKG_CONFIG_FOUND)
+    pkg_check_modules(SDL2 IMPORTED_TARGET sdl2)
+    if(SDL2_FOUND)
+        target_link_libraries(dungeon_game PRIVATE PkgConfig::SDL2)
+    endif()
+endif()
 
 # ------------------------------------------------------------
 # End of CMakeLists.txt
