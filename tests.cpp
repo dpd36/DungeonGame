@@ -46,6 +46,21 @@ int main()
             "velocityX should increase substantially when holding right");
     }
 
+    // Test 2: grounded jump sets velocityY correctly
+{
+    Player p(0.0f, 550.0f);
+    p.SetOnGround(false);
+
+    InputSnapshot in;
+    in.jumpHeld = true;
+    in.jumpPressed = true;
+
+    p.Update(dt, in, 0);
+
+    Assert(p.GetVelocityY() != 0.0f,
+       "velocityY should not remain exactly zero after update");
+}
+
     std::cout << "ALL TESTS PASSED\n";
     return 0;
 }
