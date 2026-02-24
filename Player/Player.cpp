@@ -1,5 +1,6 @@
 #include "Player.h"
 #include <iostream>  // for state logging (temporary)
+#include <cmath>     // for std::abs
 
 Player::Player(float startX, float startY)
     : positionX(startX), positionY(startY), onGround(false)
@@ -11,62 +12,95 @@ Player::Player(float startX, float startY)
 
 void Player::Update(float deltaTime)
 {
-    // Update input first
+  UpdateInput();
+    UpdatePhysics(deltaTime);
+}
+
+// Update input ONCE per frame
+
+void Player::UpdateInput()
+{
+    // "We read controls one time each frame."
+
     inputHandler.Update();
 
-    // Global gravity when airborne
-    if (!onGround) {
-        velocityY += GRAVITY * deltaTime;
-        if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
-    }
+    // Latch dash triggers so they only happen once per frame
+    // (Physics might run multiple times in one frame)
+    dashLeftLatched  = dashLeftLatched  || inputHandler.IsDashLeftTriggered();
+    dashRightLatched = dashRightLatched || inputHandler.IsDashRightTriggered();
+}
 
-    // Update timers (shared across states)
+// Update physics in FIXED steps (dt = 1/60)
+
+void Player::UpdatePhysics(float dt)
+{
+    // Timers that should be physics-consistent
+
     if (onGround) {
         coyoteTimer = 0.15f;
     } else if (coyoteTimer > 0.0f) {
-        coyoteTimer -= deltaTime;
+        coyoteTimer -= dt;
+        if (coyoteTimer < 0.0f) coyoteTimer = 0.0f;
     }
+
     if (jumpBufferTimer > 0.0f) {
-        jumpBufferTimer -= deltaTime;
+        jumpBufferTimer -= dt;
+        if (jumpBufferTimer < 0.0f) jumpBufferTimer = 0.0f;
     }
 
-    // NEW: Decrement dash cooldown every frame
+    // Dash cooldown counts down to 0
     if (dashCooldown > 0.0f) {
-        dashCooldown -= deltaTime;
-        if (dashCooldown < 0.0f) dashCooldown = 0.0f;  // clamp to zero
+        dashCooldown -= dt;
+        if (dashCooldown < 0.0f) dashCooldown = 0.0f;
     }
 
-    // Detect leaving ground (jump or walk off edge)
+    // Detect leaving ground
     if (wasOnGround && !onGround) {
         ChangeState(PlayerState::Jumping);
     }
-
-    // Remember current ground state for next frame
     wasOnGround = onGround;
 
-    // Dash check — now works in any state (after cooldown)
-    if (currentState != PlayerState::Dashing && dashCooldown <= 0.0f) {
-        if (inputHandler.IsDashLeftTriggered()) {
+    // Dash trigger (latched from UpdateInput)
+
+    if (currentState != PlayerState::Dashing && dashCooldown <= 0.0f)
+    {
+        if (dashLeftLatched) {
             dashDirection = -1;
             ChangeState(PlayerState::Dashing);
         }
-        if (inputHandler.IsDashRightTriggered()) {
+        else if (dashRightLatched) {
             dashDirection = 1;
             ChangeState(PlayerState::Dashing);
         }
     }
 
-    // Delegate to current state
-    switch (currentState) {
-        case PlayerState::Grounded: UpdateGrounded(deltaTime); break;
-        case PlayerState::Jumping:  UpdateJumping(deltaTime);  break;
-        case PlayerState::Falling:  UpdateFalling(deltaTime);  break;
-        case PlayerState::Dashing:  UpdateDashing(deltaTime);  break;
+    // Once consumed, clear latches so one press = one dash
+    dashLeftLatched = false;
+    dashRightLatched = false;
+
+
+    // Gravity (core physics)
+    // "Gravity pulls you down a little bit every physics step."
+    if (!onGround && currentState != PlayerState::Dashing)
+    {
+        velocityY += GRAVITY * dt;
+        if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
     }
 
-    // Apply position update (common to all states)
-    positionX += velocityX * deltaTime;
-    positionY += velocityY * deltaTime;
+    // State machine physics behavior
+
+    switch (currentState) {
+        case PlayerState::Grounded: UpdateGrounded(dt); break;
+        case PlayerState::Jumping:  UpdateJumping(dt);  break;
+        case PlayerState::Falling:  UpdateFalling(dt);  break;
+        case PlayerState::Dashing:  UpdateDashing(dt);  break;
+    }
+
+    // Apply movement (position update)
+
+    // "Position changes by speed × time."
+    positionX += velocityX * dt;
+    positionY += velocityY * dt;
 }
 
 void Player::ChangeState(PlayerState newState)
