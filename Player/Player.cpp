@@ -16,7 +16,11 @@ void Player::Update(float deltaTime)
     UpdatePhysics(deltaTime);
 }
 
-// Update input ONCE per frame
+    const Uint8* keys = SDL_GetKeyboardState(NULL);
+
+    InputSnapshot in;
+    in.left  = keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A];
+    in.right = keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D];
 
 void Player::UpdateInput()
 {
@@ -34,7 +38,15 @@ void Player::UpdateInput()
 
 void Player::UpdatePhysics(float dt)
 {
-    // Timers that should be physics-consistent
+    cachedInput = in; 
+    cachedNowMs = nowMs;
+
+    
+
+    if (!onGround) {
+        velocityY += GRAVITY * deltaTime;
+        if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
+    }
 
     if (onGround) {
         coyoteTimer = 0.15f;
@@ -185,12 +197,10 @@ void Player::OnExitState(PlayerState state)
 void Player::UpdateGrounded(float dt)
 {
     // Movement using InputHandler (WASD + arrows)
-    float moveInput = 0.0f;
-    if (inputHandler.IsMoveLeftDown())  moveInput -= 1.0f;
-    if (inputHandler.IsMoveRightDown()) moveInput += 1.0f;
+    float MoveInput = (cachedInput.left ? -1.0f : 0.0) + (cachedInput.right ? 1.0f : 0.0);
 
     // Hold-to-Sprint Timer Logic
-    if (moveInput != 0.0f)
+    if (MoveInput != 0.0f)
     {
         moveHoldTimer += dt;
     }
@@ -201,12 +211,12 @@ void Player::UpdateGrounded(float dt)
 
     bool sprint = (moveHoldTimer >= SPRINT_DELAY);
     float maxSpeed = sprint ? (MAX_RUN_SPEED * SPRINT_MULTIPLIER) : MAX_RUN_SPEED;
-    float targetSpeed = moveInput * maxSpeed;
+    float targetSpeed = MoveInput * maxSpeed;
 
     // Smooth acceleration / deceleration
-    if (moveInput != 0.0f)
+    if (MoveInput != 0.0f)
     {
-        facingRight = (moveInput > 0);
+        facingRight = (MoveInput > 0);
 
         float speedDiff = targetSpeed - velocityX;
         float accelAmount = ACCELERATION * dt;
@@ -232,8 +242,8 @@ void Player::UpdateGrounded(float dt)
     }
 
     // Jump input using InputHandler
-    bool jumpHeld   = inputHandler.IsJumpDown();
-    bool jumpPressed = inputHandler.IsJumpPressed();
+    bool jumpHeld   = cachedInput.jumpHeld;
+    bool jumpPressed = cachedInput.jumpPressed;
 
     bool oldOnGround = onGround;
     jump.Update(dt, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
@@ -263,8 +273,8 @@ void Player::UpdateJumping(float dt)
     }
 
     // Jump controller for variable cut + buffers
-    bool jumpHeld   = inputHandler.IsJumpDown();
-    bool jumpPressed = inputHandler.IsJumpPressed();
+    bool jumpHeld   = cachedInput.jumpHeld;
+    bool jumpPressed = cachedInput.jumpPressed;
 
     jump.Update(dt, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
     prevJumpHeld = jumpHeld;

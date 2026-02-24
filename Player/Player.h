@@ -43,6 +43,8 @@ public:
 
 private:
     
+    InputSnapshot cachedInput{};
+    Uint32 cachedNowMs = 0;
     JumpController jump;
     bool prevJumpHeld = false;
     bool wasJumpHeld = false;
