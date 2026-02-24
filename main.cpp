@@ -2,6 +2,22 @@
 #include <iostream>
 #include "Player/Player.h"
 
+// "This checks if the player is standing on the ground and snaps them onto it."
+static void ApplyGroundCollision(Player& player)
+{
+    // If player is above the ground line, they are in the air
+    if (player.GetY() < 550.0f) {
+        player.SetOnGround(false);
+    }
+
+    // If player fell through or touched the ground, snap them back up
+    if (player.GetY() >= 550.0f) {
+        player.SetY(550.0f);        // place feet on ground
+        player.SetVelocityY(0.0f);  // stop falling
+        player.SetOnGround(true);   // now player is grounded
+    }
+}
+
 int main(int argc, char* argv[])
 {
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
@@ -44,16 +60,30 @@ int main(int argc, char* argv[])
 
     Player player(400.0f, 300.0f);
 
-    Uint32 lastTime = SDL_GetTicks();
+
+    // Fixed timestep setup (Task 3)
+    const float PHYSICS_STEP = 1.0f / 60.0f; // "We do physics 60 times per second"
+    float accumulator = 0.0f;
+
+    Uint64 prevCounter = SDL_GetPerformanceCounter();
+    const double freq = (double)SDL_GetPerformanceFrequency();
     bool running = true;
     SDL_Event event;
 
     while (running)
     {
-        Uint32 currentTime = SDL_GetTicks();
-        float deltaTime = (currentTime - lastTime) / 1000.0f;
-        lastTime = currentTime;
-        if (deltaTime > 0.1f) deltaTime = 0.1f;
+        // Measure how much time passed
+       
+        Uint64 nowCounter = SDL_GetPerformanceCounter();
+        float frameTime = (float)((nowCounter - prevCounter) / freq);
+        prevCounter = nowCounter;
+
+        // Safety clamp (prevents giant jumps if you alt-tab)
+        if (frameTime > 0.1f) frameTime = 0.1f;
+
+        accumulator += frameTime;
+
+        // Handle events (quit, etc.)
 
         while (SDL_PollEvent(&event))
         {
@@ -62,17 +92,25 @@ int main(int argc, char* argv[])
             }
         }
 
-        player.Update(deltaTime);
-        
-        if (player.GetY() < 550) {
-            player.SetOnGround(false);
+            
+        // Input should be updated ONCE per frame (not inside physics loop),
+        // so we don't "double count" button presses.
+        player.UpdateInput();
+
+        // -----------------------------
+        // Physics runs in fixed steps
+        // -----------------------------
+        while (accumulator >= PHYSICS_STEP)
+        {
+            player.UpdatePhysics(PHYSICS_STEP);
+
+            // Apply ground collision AFTER physics movement each step
+            ApplyGroundCollision(player);
+
+            accumulator -= PHYSICS_STEP;
         }
-        
-        if (player.GetY() >= 550) {
-            player.SetY(550);
-            player.SetVelocityY(0.0f);
-            player.SetOnGround(true);
-        }
+
+
 
         // Rendering now happens in logical 800×600 coordinates
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);

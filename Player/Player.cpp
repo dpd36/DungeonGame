@@ -1,5 +1,6 @@
 #include "Player.h"
 #include <iostream>  // for state logging (temporary)
+#include <cmath>     // for std::abs
 
 Player::Player(float startX, float startY)
     : positionX(startX), positionY(startY), onGround(false)
@@ -11,52 +12,70 @@ Player::Player(float startX, float startY)
 
 void Player::Update(float deltaTime)
 {
-    // Update input first
+  UpdateInput();
+    UpdatePhysics(deltaTime);
+}
+
+// Update input ONCE per frame
+
+void Player::UpdateInput()
+{
+    // "We read controls one time each frame."
+
     inputHandler.Update();
 
-    // Global gravity when airborne
-    if (!onGround) {
-        velocityY += GRAVITY * deltaTime;
-        if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
-    }
+    // Latch dash triggers so they only happen once per frame
+    // (Physics might run multiple times in one frame)
+    dashLeftLatched  = dashLeftLatched  || inputHandler.IsDashLeftTriggered();
+    dashRightLatched = dashRightLatched || inputHandler.IsDashRightTriggered();
+}
 
-    // Update timers (shared across states)
+// Update physics in FIXED steps (dt = 1/60)
+
+void Player::UpdatePhysics(float dt)
+{
+    // Timers that should be physics-consistent
+
     if (onGround) {
         coyoteTimer = 0.15f;
     } else if (coyoteTimer > 0.0f) {
-        coyoteTimer -= deltaTime;
-    }
-    if (jumpBufferTimer > 0.0f) {
-        jumpBufferTimer -= deltaTime;
+        coyoteTimer -= dt;
+        if (coyoteTimer < 0.0f) coyoteTimer = 0.0f;
     }
 
-    // NEW: Decrement dash cooldown every frame
+    if (jumpBufferTimer > 0.0f) {
+        jumpBufferTimer -= dt;
+        if (jumpBufferTimer < 0.0f) jumpBufferTimer = 0.0f;
+    }
+
+    // Dash cooldown counts down to 0
     if (dashCooldown > 0.0f) {
-        dashCooldown -= deltaTime;
-        if (dashCooldown < 0.0f) dashCooldown = 0.0f;  // clamp to zero
+        dashCooldown -= dt;
+        if (dashCooldown < 0.0f) dashCooldown = 0.0f;
     }
 
     // Decrement attack cooldown every frame
     if (attackCooldown > 0.0f) {
-        attackCooldown -= deltaTime;
+        attackCooldown -= dt;
         if (attackCooldown < 0.0f) attackCooldown = 0.0f;  // clamp to zero
     }
 
     // Detect leaving ground (jump or walk off edge)
+    // Detect leaving ground
     if (wasOnGround && !onGround) {
         ChangeState(PlayerState::Jumping);
     }
-
-    // Remember current ground state for next frame
     wasOnGround = onGround;
 
-    // Dash check — now works in any state (after cooldown)
-    if (currentState != PlayerState::Dashing && dashCooldown <= 0.0f) {
-        if (inputHandler.IsDashLeftTriggered()) {
+    // Dash trigger (latched from UpdateInput)
+
+    if (currentState != PlayerState::Dashing && dashCooldown <= 0.0f)
+    {
+        if (dashLeftLatched) {
             dashDirection = -1;
             ChangeState(PlayerState::Dashing);
         }
-        if (inputHandler.IsDashRightTriggered()) {
+        else if (dashRightLatched) {
             dashDirection = 1;
             ChangeState(PlayerState::Dashing);
         }
@@ -72,17 +91,34 @@ void Player::Update(float deltaTime)
     }
 
     // Delegate to current state
-    switch (currentState) {
-        case PlayerState::Grounded: UpdateGrounded(deltaTime); break;
-        case PlayerState::Jumping:  UpdateJumping(deltaTime);  break;
-        case PlayerState::Falling:  UpdateFalling(deltaTime);  break;
-        case PlayerState::Dashing:  UpdateDashing(deltaTime);  break;
-        case PlayerState::Attacking: UpdateAttacking(deltaTime); break;
+    // Once consumed, clear latches so one press = one dash
+    dashLeftLatched = false;
+    dashRightLatched = false;
+
+
+    // Gravity (core physics)
+    // "Gravity pulls you down a little bit every physics step."
+    if (!onGround && currentState != PlayerState::Dashing)
+    {
+        velocityY += GRAVITY * dt;
+        if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
     }
 
-    // Apply position update (common to all states)
-    positionX += velocityX * deltaTime;
-    positionY += velocityY * deltaTime;
+    // State machine physics behavior
+
+    switch (currentState) {
+        case PlayerState::Grounded: UpdateGrounded(dt); break;
+        case PlayerState::Jumping:  UpdateJumping(dt);  break;
+        case PlayerState::Falling:  UpdateFalling(dt);  break;
+        case PlayerState::Dashing:  UpdateDashing(dt);  break;
+        case PlayerState::Attacking: UpdateAttacking(dt); break;
+    }
+
+    // Apply movement (position update)
+
+    // "Position changes by speed × time."
+    positionX += velocityX * dt;
+    positionY += velocityY * dt;
 }
 
 void Player::ChangeState(PlayerState newState)
@@ -146,7 +182,7 @@ void Player::OnExitState(PlayerState state)
 
 // ── State-specific updates ──
 
-void Player::UpdateGrounded(float deltaTime)
+void Player::UpdateGrounded(float dt)
 {
     // Movement using InputHandler (WASD + arrows)
     float moveInput = 0.0f;
@@ -156,7 +192,7 @@ void Player::UpdateGrounded(float deltaTime)
     // Hold-to-Sprint Timer Logic
     if (moveInput != 0.0f)
     {
-        moveHoldTimer += deltaTime;
+        moveHoldTimer += dt;
     }
     else
     {
@@ -173,7 +209,7 @@ void Player::UpdateGrounded(float deltaTime)
         facingRight = (moveInput > 0);
 
         float speedDiff = targetSpeed - velocityX;
-        float accelAmount = ACCELERATION * deltaTime;
+        float accelAmount = ACCELERATION * dt;
 
         if (speedDiff > accelAmount) speedDiff = accelAmount;
         else if (speedDiff < -accelAmount) speedDiff = -accelAmount;
@@ -182,7 +218,7 @@ void Player::UpdateGrounded(float deltaTime)
     }
     else
     {
-        float frictionAmount = FRICTION * deltaTime;
+        float frictionAmount = FRICTION * dt;
         if (velocityX > 0.0f)
         {
             velocityX -= frictionAmount;
@@ -200,7 +236,7 @@ void Player::UpdateGrounded(float deltaTime)
     bool jumpPressed = inputHandler.IsJumpPressed();
 
     bool oldOnGround = onGround;
-    jump.Update(deltaTime, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
+    jump.Update(dt, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
     prevJumpHeld = jumpHeld;
 
     // Jump state transition
@@ -214,14 +250,14 @@ void Player::UpdateGrounded(float deltaTime)
     }
 }
 
-void Player::UpdateJumping(float deltaTime)
+void Player::UpdateJumping(float dt)
 {
     // Air control
     float moveInput = 0.0f;
     if (inputHandler.IsMoveLeftDown())  moveInput -= 1.0f;
     if (inputHandler.IsMoveRightDown()) moveInput += 1.0f;
 
-    velocityX += moveInput * MAX_RUN_SPEED * 0.6f * deltaTime;  // ~60% air control
+    velocityX += moveInput * MAX_RUN_SPEED * 0.6f * dt;  // ~60% air control
     if (std::abs(velocityX) > MAX_RUN_SPEED) {
         velocityX = (velocityX > 0 ? 1.0f : -1.0f) * MAX_RUN_SPEED;
     }
@@ -230,7 +266,7 @@ void Player::UpdateJumping(float deltaTime)
     bool jumpHeld   = inputHandler.IsJumpDown();
     bool jumpPressed = inputHandler.IsJumpPressed();
 
-    jump.Update(deltaTime, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
+    jump.Update(dt, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
     prevJumpHeld = jumpHeld;
 
     // When upward velocity turns downward → switch to Falling
@@ -244,10 +280,10 @@ void Player::UpdateJumping(float deltaTime)
     }
 }
 
-void Player::UpdateFalling(float deltaTime)
+void Player::UpdateFalling(float dt)
 {
     // Reuse Jumping logic (air control + jump controller)
-    UpdateJumping(deltaTime);
+    UpdateJumping(dt);
 
     // When landing → switch to Grounded
     if (onGround) {
@@ -255,9 +291,9 @@ void Player::UpdateFalling(float deltaTime)
     }
 }
 
-void Player::UpdateDashing(float deltaTime)
+void Player::UpdateDashing(float dt)
 {
-    dashTimer -= deltaTime;
+    dashTimer -= dt;
 
     if (dashTimer <= 0.0f)
     {
@@ -274,10 +310,10 @@ void Player::UpdateDashing(float deltaTime)
 
     velocityX = dashDirection * DASH_SPEED;
 
-    if (!onGround) {
-        velocityY += GRAVITY * deltaTime;
+   /* if (!onGround) {
+        velocityY += GRAVITY * dt;
         if (velocityY > MAX_FALL_SPEED) { velocityY = MAX_FALL_SPEED; }
-    }
+    } */
 }
 
 void Player::UpdateAttacking(float deltaTime)
