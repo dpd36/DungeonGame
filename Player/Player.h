@@ -12,6 +12,10 @@ public:
     ~Player() = default;
 
     void Update(float deltaTime);
+     //input is updated once per frame
+    void UpdateInput();
+    //physics is updated in fixed steps (1/60)
+    void UpdatePhysics(float dt);
     void Render(SDL_Renderer* renderer) const;
 
     // Accessors needed for main.cpp collision check
@@ -79,6 +83,11 @@ private:
     float coyoteTimer     = 0.0f;
     float jumpBufferTimer = 0.0f;
 
+    // "If a button is pressed once this frame, we store it here so physics can use it safely."
+    // This prevents one press from being used multiple times if the physics loop runs multiple steps.
+    bool dashLeftLatched = false;
+    bool dashRightLatched = false;
+
     // Finite State Machine
     enum class PlayerState {
         Grounded,
@@ -102,7 +111,7 @@ private:
     void UpdateJumping(float dt);
     void UpdateFalling(float dt);
     void UpdateDashing(float dt);
-    void HandleDashInput(const Uint8* keys, float deltaTime);
+    // void HandleDashInput(const Uint8* keys, float deltaTime);
 
     // Input handler instance
     InputHandler inputHandler;
