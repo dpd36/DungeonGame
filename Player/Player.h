@@ -6,39 +6,69 @@
 #include "InputHandler.h"
 #include <string>
 
+/*
+===========================================================
+ PLAYER CLASS — HEADER (Documented)
+-----------------------------------------------------------
+ Responsibilities:
+   • Input handling (via InputHandler)
+   • Physics (gravity, movement, dash, jump)
+   • Combat (attack timers, cooldowns, direction)
+   • Finite State Machine (FSM)
+   • Rendering (placeholder animation + hitbox)
+   • Settings-ready combat behavior
+===========================================================
+*/
+
 class Player {
 public:
     Player(float startX, float startY);
     ~Player() = default;
 
+    /*
+    ===========================================================
+     PUBLIC INTERFACE
+    -----------------------------------------------------------
+     Update()        — called once per frame
+     UpdateInput()   — read controls once per frame
+     UpdatePhysics() — fixed timestep physics + FSM
+     Render()        — draw player + debug hitboxes
+    ===========================================================
+    */
     void Update(float deltaTime);
-     //input is updated once per frame
     void UpdateInput();
-    //physics is updated in fixed steps (1/60)
     void UpdatePhysics(float dt);
     void Render(SDL_Renderer* renderer) const;
 
-    // Accessors needed for main.cpp collision check
+    /*
+    ===========================================================
+     POSITION ACCESSORS
+    -----------------------------------------------------------
+     Used by collision system in main.cpp
+    ===========================================================
+    */
     float GetX() const { return positionX; }
     float GetY() const { return positionY; }
-    void  SetY(float y) { positionY = y; }  // for snapping to ground
-    // Temporary access for ground snap (remove later)
-    void SetVelocityY(float vy) { velocityY = vy; }
-    void SetOnGround(bool grounded) { onGround = grounded; }
+    void  SetY(float y) { positionY = y; }
+    void  SetVelocityY(float vy) { velocityY = vy; }
+    void  SetOnGround(bool grounded) { onGround = grounded; }
+    bool  IsOnGround() const { return onGround; }
 
-    bool IsOnGround() const { return onGround; }
-
+    /*
+    ===========================================================
+     DEBUG / UI ACCESSORS
+    ===========================================================
+    */
     std::string GetCurrentStateName() const;
-
-    // Getter for InputHandler (useful for debug, rebinding UI later, etc.)
     const InputHandler& GetInput() const { return inputHandler; }
 
 private:
-    
-    JumpController jump;
-    bool prevJumpHeld = false;
-    bool wasJumpHeld = false;
 
+    /*
+    ===========================================================
+     MOVEMENT + PHYSICS VARIABLES
+    ===========================================================
+    */
     float positionX;
     float positionY;
     float velocityX = 0.0f;
@@ -48,54 +78,101 @@ private:
     float height = 30.0f;
 
     bool onGround    = false;
-    bool facingRight = true;
-    bool facingLeft = false;
     bool wasOnGround = false;
 
-    // Variables needed for dash
+    // Direction flags (used for sprite flipping + hitbox direction)
+    bool facingRight = true;
+    bool facingLeft  = false;
+
+    /*
+    ===========================================================
+     DASH SYSTEM
+    ===========================================================
+    */
     bool isDashing = false;
     float dashTimer = 0.0f;
     float dashCooldown = 0.5f;
-    int dashDirection = 1;
-    bool isAttacking = false;
+    int   dashDirection = 1;
+
+    static constexpr float DASH_DISTANCE = 300.0f;
+    static constexpr float DASH_DURATION = 0.2f;
+    static constexpr float DASH_COOLDOWN = 0.5f;
+    static constexpr float DASH_SPEED    = 600.0f;
+    static constexpr Uint32 DOUBLE_TAP_TIME = 200;
+
+    bool dashLeftLatched  = false;
+    bool dashRightLatched = false;
+
+    /*
+    ===========================================================
+     COMBAT SYSTEM — Attack Timers + Settings
+    -----------------------------------------------------------
+     lastAttackType:
+       0 = Light (X)
+       1 = Heavy (C)
+       2 = Special (J)
+       3 = Special (K)
+    ===========================================================
+    */
+    bool  isAttacking = false;
     float attackTimer = 0.0f;
     float attackCooldown = 0.0f;
-    int lastAttackType = 0;  // Track which attack key was pressed (0=X, 1=C, 2=J, 3=K)
+    int   lastAttackType = 0;
 
-    static constexpr float DASH_DISTANCE = 300.0f; // pixels
-    static constexpr float DASH_DURATION = 0.2f;   // seconds
-    static constexpr float DASH_COOLDOWN = 0.5f;   // seconds
-    static constexpr float DASH_SPEED = 600.0f;   // pixels per second
-    static constexpr Uint32 DOUBLE_TAP_TIME = 200; // milliseconds
-    static constexpr float ATTACK_DURATION = 0.15f;  // seconds
-    static constexpr float ATTACK_COOLDOWN = 0.3f;   // seconds
-    static constexpr float ATTACK_RANGE = 50.0f;     // pixels from player center
+    // Attack tunables
+    static constexpr float ATTACK_DURATION = 0.15f;
+    static constexpr float ATTACK_COOLDOWN = 0.3f;
+    static constexpr float ATTACK_RANGE    = 50.0f;
 
-    // Tunable constants for movement
-    static constexpr float MAX_RUN_SPEED  = 200.0f;   // pixels per second
-    // added acceleration and friction for smoother movement
-    static constexpr float ACCELERATION = 1000.0f;  // how fast we speed up
-    static constexpr float FRICTION     = 1000.0f;  // how fast we slow down
+    /*
+    ===========================================================
+     MOVEMENT LOCK DURING ATTACK — Settings-Ready
+    -----------------------------------------------------------
+     DEFAULT_LOCK_MOVEMENT_DURING_ATTACK:
+       • true  = heavy/special attacks lock movement
+       • false = light attacks allow movement
+     lockMovementDuringAttack:
+       • dynamic per attack type (Option A)
+       • can be overridden by future settings menu
+    ===========================================================
+    */
+    static constexpr bool DEFAULT_LOCK_MOVEMENT_DURING_ATTACK = true;
+    bool lockMovementDuringAttack = DEFAULT_LOCK_MOVEMENT_DURING_ATTACK;
+
+    /*
+    ===========================================================
+     MOVEMENT TUNABLES
+    ===========================================================
+    */
+    static constexpr float MAX_RUN_SPEED  = 200.0f;
+    static constexpr float ACCELERATION   = 1000.0f;
+    static constexpr float FRICTION       = 1000.0f;
     static constexpr float GRAVITY        = 1200.0f;
     static constexpr float JUMP_FORCE     = -420.0f;
     static constexpr float MAX_FALL_SPEED = 800.0f;
+
     static constexpr float SPRINT_MULTIPLIER = 1.8f;
-    // Sprint starts automatically after holding left/right for this long
-    static constexpr float SPRINT_DELAY = 0.5f; // seconds to hold before sprint begins
+    static constexpr float SPRINT_DELAY      = 0.5f;
 
-    // Timer to measure how long the player has held a movement key
-    float moveHoldTimer = 0.0f; // counts up while holding left/right, resets when released
+    float moveHoldTimer = 0.0f;
 
-    // Placeholders for future tasks (coyote, buffer, dash)
+    /*
+    ===========================================================
+     JUMP SYSTEM — Coyote Time + Jump Buffer
+    ===========================================================
+    */
+    JumpController jump;
+    bool prevJumpHeld = false;
+    bool wasJumpHeld  = false;
+
     float coyoteTimer     = 0.0f;
     float jumpBufferTimer = 0.0f;
 
-    // "If a button is pressed once this frame, we store it here so physics can use it safely."
-    // This prevents one press from being used multiple times if the physics loop runs multiple steps.
-    bool dashLeftLatched = false;
-    bool dashRightLatched = false;
-
-    // Finite State Machine
+    /*
+    ===========================================================
+     FINITE STATE MACHINE (FSM)
+    ===========================================================
+    */
     enum class PlayerState {
         Grounded,
         Jumping,
@@ -107,23 +184,23 @@ private:
 
     PlayerState currentState = PlayerState::Grounded;
 
-    // State transition helper
+    // State transition helpers
     void ChangeState(PlayerState newState);
-
-    // State-specific enter/exit
     void OnEnterState(PlayerState state);
     void OnExitState(PlayerState state);
 
-    // State-specific update
+    // State-specific update functions
     void UpdateGrounded(float dt);
     void UpdateJumping(float dt);
     void UpdateFalling(float dt);
     void UpdateDashing(float dt);
     void UpdateAttacking(float dt);
-    void HandleDashInput(const Uint8* keys, float deltaTime);
-    // void HandleDashInput(const Uint8* keys, float deltaTime);
 
-    // Input handler instance
+    /*
+    ===========================================================
+     INPUT HANDLER
+    ===========================================================
+    */
     InputHandler inputHandler;
 };
 
