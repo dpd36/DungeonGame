@@ -9,7 +9,11 @@ enum class Action {
     MoveLeft,
     MoveRight,
     Jump,
-    // Future actions can be added here (e.g., Attack, Interact)
+    AttackX,  // X key
+    AttackC,  // C key
+    AttackJ,  // J key
+    AttackK,  // K key
+    // Future actions can be added here (e.g., Interact)
 };
 
 class InputHandler {
@@ -28,6 +32,13 @@ public:
     // Double-tap dash detection
     bool IsDashLeftTriggered();
     bool IsDashRightTriggered();
+
+    // Attack queries (check if any attack key is pressed)
+    bool IsAttackXPressed() const;
+    bool IsAttackCPressed() const;
+    bool IsAttackJPressed() const;
+    bool IsAttackKPressed() const;
+    bool IsAnyAttackPressed() const;  // Helper: true if any attack key pressed
 
     // Rebinding support (for future menu)
     void SetKeyBinding(Action action, SDL_Scancode key);
