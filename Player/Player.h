@@ -15,6 +15,10 @@ struct InputSnapshot {
 
 class Player {
 public:
+    
+    float GetVelocityX() const { return velocityX; }
+    float GetVelocityY() const { return velocityY; }
+
     void Update(float deltaTime, const InputSnapshot& in, Uint32 nowMs);
     Player(float startX, float startY);
     ~Player() = default;
