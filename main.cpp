@@ -60,16 +60,30 @@ int main(int argc, char* argv[])
 
     Player player(400.0f, 300.0f);
 
-    Uint32 lastTime = SDL_GetTicks();
+
+    // Fixed timestep setup (Task 3)
+    const float PHYSICS_STEP = 1.0f / 60.0f; // "We do physics 60 times per second"
+    float accumulator = 0.0f;
+
+    Uint64 prevCounter = SDL_GetPerformanceCounter();
+    const double freq = (double)SDL_GetPerformanceFrequency();
     bool running = true;
     SDL_Event event;
 
     while (running)
     {
-        Uint32 currentTime = SDL_GetTicks();
-        float deltaTime = (currentTime - lastTime) / 1000.0f;
-        lastTime = currentTime;
-        if (deltaTime > 0.1f) deltaTime = 0.1f;
+        // Measure how much time passed
+       
+        Uint64 nowCounter = SDL_GetPerformanceCounter();
+        float frameTime = (float)((nowCounter - prevCounter) / freq);
+        prevCounter = nowCounter;
+
+        // Safety clamp (prevents giant jumps if you alt-tab)
+        if (frameTime > 0.1f) frameTime = 0.1f;
+
+        accumulator += frameTime;
+
+        // Handle events (quit, etc.)
 
         while (SDL_PollEvent(&event))
         {
