@@ -83,6 +83,7 @@ void Player::UpdatePhysics(float dt)
     if (wasOnGround && !onGround) {
         ChangeState(PlayerState::Jumping);
     }
+
     wasOnGround = onGround;
 
     // Dash trigger (latched from UpdateInput)
