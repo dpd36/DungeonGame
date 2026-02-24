@@ -1,17 +1,11 @@
-#include <SDL.h>
+#include <SDL2/SDL.h>
 #include <iostream>
-#include "Player.h"
-#include "TilemapLoader.h"
-#include "Collision.h"
+#include "Player/Player.h"
 
 int main(int argc, char* argv[])
 {
-    // ---------------------------------------------------------
-    // SDL Initialization
-    // ---------------------------------------------------------
-    if (SDL_Init(SDL_INIT_VIDEO) < 0)
-    {
-        std::cout << "SDL could not initialize! SDL_Error: " << SDL_GetError() << "\n";
+    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+        std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
         return 1;
     }
 
@@ -20,70 +14,54 @@ int main(int argc, char* argv[])
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
         800, 600,
-        SDL_WINDOW_SHOWN
         SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE
     );
 
-    if (!window)
-    {
-        std::cout << "Window could not be created! SDL_Error: " << SDL_GetError() << "\n";
+    if (!window) {
+        std::cerr << "SDL_CreateWindow failed: " << SDL_GetError() << "\n";
         SDL_Quit();
         return 1;
     }
 
-    SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    if (!renderer)
-    {
-        std::cout << "Renderer could not be created! SDL_Error: " << SDL_GetError() << "\n";
+    SDL_Renderer* renderer = SDL_CreateRenderer(
+        window, -1,
+        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
+    );
+
+    if (!renderer) {
+        std::cerr << "SDL_CreateRenderer failed: " << SDL_GetError() << "\n";
         SDL_DestroyWindow(window);
         SDL_Quit();
         return 1;
     }
 
-    // ---------------------------------------------------------
-    // Load Tilemap
-    // ---------------------------------------------------------
-    Tilemap map = TilemapLoader::LoadTestMap();
-    map.PrintDebug();
+    // treat rendering as if window is always 800×600
+    // → SDL automatically scales + adds letterbox/pillarbox if needed
+    SDL_RenderSetLogicalSize(renderer, 800, 600);
 
-    // ---------------------------------------------------------
-    // Create Player
-    // ---------------------------------------------------------
-    Player player;
-    player.SetPosition(100, 100);
+    // smooth scaling instead of pixelated
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "2");   // 0 = nearest, 1 = linear, 2 = best/anisotropic
 
+    Player player(400.0f, 300.0f);
+
+    Uint32 lastTime = SDL_GetTicks();
     bool running = true;
-    SDL_Event e;
+    SDL_Event event;
 
-    Uint64 NOW = SDL_GetPerformanceCounter();
-    Uint64 LAST = 0;
-    double deltaTime = 0;
-
-    // ---------------------------------------------------------
-    // Main Game Loop
-    // ---------------------------------------------------------
     while (running)
     {
-        LAST = NOW;
-        NOW = SDL_GetPerformanceCounter();
-        deltaTime = (double)((NOW - LAST) * 1000 / (double)SDL_GetPerformanceFrequency());
-        deltaTime /= 1000.0;
+        Uint32 currentTime = SDL_GetTicks();
+        float deltaTime = (currentTime - lastTime) / 1000.0f;
+        lastTime = currentTime;
+        if (deltaTime > 0.1f) deltaTime = 0.1f;
 
-        // -----------------------------------------------------
-        // Input
-        // -----------------------------------------------------
-        while (SDL_PollEvent(&e))
+        while (SDL_PollEvent(&event))
         {
-            if (e.type == SDL_QUIT)
+            if (event.type == SDL_QUIT) {
                 running = false;
+            }
         }
 
-        const Uint8* keys = SDL_GetKeyboardState(NULL);
-        player.HandleInput(keys);
-
-        // -----------------------------------------------------
-        // Player Update
-        // -----------------------------------------------------
         player.Update(deltaTime);
         
         if (player.GetY() < 550) {
@@ -96,58 +74,24 @@ int main(int argc, char* argv[])
             player.SetOnGround(true);
         }
 
-        // Full collision resolution
-        float velX = player.GetVelocityX();
-        float velY = player.GetVelocityY();
-        bool onGround = false;
-
-        ResolveTileCollisions(playerRect, velX, velY, onGround, map);
-
-        // Push corrected values back into player
-        player.SetAABB(playerRect);
-        player.SetVelocityX(velX);
-        player.SetVelocityY(velY);
-        player.SetOnGround(onGround);
-
-        // -----------------------------------------------------
-        // Rendering
-        // -----------------------------------------------------
+        // Rendering now happens in logical 800×600 coordinates
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
 
-        // Draw tilemap (solid tiles)
-        for (int y = 0; y < map.height; y++)
-        {
-            for (int x = 0; x < map.width; x++)
-            {
-                const Tile& t = map.GetTile(x, y);
+        // Ground — drawn in logical coordinates (still goes to bottom)
+        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
+        SDL_Rect ground = {0, 570, 800, 30};
+        SDL_RenderFillRect(renderer, &ground);
 
-                if (t.isSolid)
-                {
-                    SDL_Rect tileRect;
-                    tileRect.x = x * 32;
-                    tileRect.y = y * 32;
-                    tileRect.w = 32;
-                    tileRect.h = 32;
-
-                    SDL_SetRenderDrawColor(renderer, 100, 100, 255, 255);
-                    SDL_RenderFillRect(renderer, &tileRect);
-                }
-            }
-        }
-
-        // Draw player
         player.Render(renderer);
 
         SDL_RenderPresent(renderer);
+
+        SDL_Delay(16);  // consider removing if using vsync
     }
 
-    // ---------------------------------------------------------
-    // Cleanup
-    // ---------------------------------------------------------
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
-
     return 0;
 }

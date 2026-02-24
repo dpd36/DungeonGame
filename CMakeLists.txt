@@ -23,12 +23,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # ------------------------------------------------------------
 # Source file discovery
 # ------------------------------------------------------------
-# Automatically collect ALL .cpp files in the project.
-# This eliminates the need to manually list source files,
-# prevents merge conflicts, and ensures new files are included
-# without modifying CMakeLists.txt.
+# Collect .cpp files from specific subdirectories only.
+# This prevents accidentally including CMake's build artifacts.
 file(GLOB_RECURSE GAME_SOURCES
-    "${CMAKE_SOURCE_DIR}/*.cpp"
+    "${CMAKE_SOURCE_DIR}/Player/*.cpp"
+    "${CMAKE_SOURCE_DIR}/Tilemap/*.cpp"
+    "${CMAKE_SOURCE_DIR}/Collision/*.cpp"
+    "${CMAKE_SOURCE_DIR}/main.cpp"
 )
 
 # ------------------------------------------------------------
