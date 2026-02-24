@@ -10,13 +10,18 @@ Player::Player(float startX, float startY)
     OnEnterState(currentState);
 }
 
-void Player::Update(float deltaTime)
+void Player::Update(float dt, const InputSnapshot& in, Uint32 nowMs)
 {
-  UpdateInput();
-    UpdatePhysics(deltaTime);
-}
+    cachedInput = in;
+    cachedNowMs = nowMs;
 
-// Update input ONCE per frame
+    // Ensure the physics step uses grounded movement code when we say we're grounded
+    if (onGround) {
+        currentState = PlayerState::Grounded;
+    }
+
+    UpdatePhysics(dt);
+}
 
 void Player::UpdateInput()
 {
@@ -28,13 +33,26 @@ void Player::UpdateInput()
     // (Physics might run multiple times in one frame)
     dashLeftLatched  = dashLeftLatched  || inputHandler.IsDashLeftTriggered();
     dashRightLatched = dashRightLatched || inputHandler.IsDashRightTriggered();
+    
+    cachedInput.left        = inputHandler.IsMoveLeftDown();
+    cachedInput.right       = inputHandler.IsMoveRightDown();
+    cachedInput.jumpHeld    = inputHandler.IsJumpDown();
+    cachedInput.jumpPressed = inputHandler.IsJumpPressed();
 }
 
 // Update physics in FIXED steps (dt = 1/60)
 
 void Player::UpdatePhysics(float dt)
 {
-    // Timers that should be physics-consistent
+    //cachedInput = in; 
+    //cachedNowMs = nowMs;
+
+    
+
+    if (!onGround) {
+        velocityY += GRAVITY * dt;
+        if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
+    }
 
     if (onGround) {
         coyoteTimer = 0.15f;
@@ -65,6 +83,7 @@ void Player::UpdatePhysics(float dt)
     if (wasOnGround && !onGround) {
         ChangeState(PlayerState::Jumping);
     }
+
     wasOnGround = onGround;
 
     // Dash trigger (latched from UpdateInput)
@@ -185,12 +204,10 @@ void Player::OnExitState(PlayerState state)
 void Player::UpdateGrounded(float dt)
 {
     // Movement using InputHandler (WASD + arrows)
-    float moveInput = 0.0f;
-    if (inputHandler.IsMoveLeftDown())  moveInput -= 1.0f;
-    if (inputHandler.IsMoveRightDown()) moveInput += 1.0f;
+    float MoveInput = (cachedInput.left ? -1.0f : 0.0) + (cachedInput.right ? 1.0f : 0.0);
 
     // Hold-to-Sprint Timer Logic
-    if (moveInput != 0.0f)
+    if (MoveInput != 0.0f)
     {
         moveHoldTimer += dt;
     }
@@ -201,12 +218,12 @@ void Player::UpdateGrounded(float dt)
 
     bool sprint = (moveHoldTimer >= SPRINT_DELAY);
     float maxSpeed = sprint ? (MAX_RUN_SPEED * SPRINT_MULTIPLIER) : MAX_RUN_SPEED;
-    float targetSpeed = moveInput * maxSpeed;
+    float targetSpeed = MoveInput * maxSpeed;
 
     // Smooth acceleration / deceleration
-    if (moveInput != 0.0f)
+    if (MoveInput != 0.0f)
     {
-        facingRight = (moveInput > 0);
+        facingRight = (MoveInput > 0);
 
         float speedDiff = targetSpeed - velocityX;
         float accelAmount = ACCELERATION * dt;
@@ -232,8 +249,8 @@ void Player::UpdateGrounded(float dt)
     }
 
     // Jump input using InputHandler
-    bool jumpHeld   = inputHandler.IsJumpDown();
-    bool jumpPressed = inputHandler.IsJumpPressed();
+    bool jumpHeld   = cachedInput.jumpHeld;
+    bool jumpPressed = cachedInput.jumpPressed;
 
     bool oldOnGround = onGround;
     jump.Update(dt, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
@@ -253,9 +270,7 @@ void Player::UpdateGrounded(float dt)
 void Player::UpdateJumping(float dt)
 {
     // Air control
-    float moveInput = 0.0f;
-    if (inputHandler.IsMoveLeftDown())  moveInput -= 1.0f;
-    if (inputHandler.IsMoveRightDown()) moveInput += 1.0f;
+    float moveInput = (cachedInput.left ? -1.0f : 0.0f) + (cachedInput.right ? 1.0f : 0.0f);
 
     velocityX += moveInput * MAX_RUN_SPEED * 0.6f * dt;  // ~60% air control
     if (std::abs(velocityX) > MAX_RUN_SPEED) {
@@ -263,8 +278,8 @@ void Player::UpdateJumping(float dt)
     }
 
     // Jump controller for variable cut + buffers
-    bool jumpHeld   = inputHandler.IsJumpDown();
-    bool jumpPressed = inputHandler.IsJumpPressed();
+    bool jumpHeld   = cachedInput.jumpHeld;
+    bool jumpPressed = cachedInput.jumpPressed;
 
     jump.Update(dt, onGround, jumpPressed, jumpHeld, JUMP_FORCE, velocityY);
     prevJumpHeld = jumpHeld;

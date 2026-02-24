@@ -6,12 +6,24 @@
 #include "InputHandler.h"
 #include <string>
 
+struct InputSnapshot {
+    bool left = false;
+    bool right = false;
+    bool jumpHeld = false;
+    bool jumpPressed = false;
+};
+
 class Player {
 public:
+    
+    float GetVelocityX() const { return velocityX; }
+    float GetVelocityY() const { return velocityY; }
+
+    void Update(float dt, const InputSnapshot& in, Uint32 nowMs);
     Player(float startX, float startY);
     ~Player() = default;
 
-    void Update(float deltaTime);
+    void Update(float dt);
      //input is updated once per frame
     void UpdateInput();
     //physics is updated in fixed steps (1/60)
@@ -35,6 +47,8 @@ public:
 
 private:
     
+    InputSnapshot cachedInput{};
+    Uint32 cachedNowMs = 0;
     JumpController jump;
     bool prevJumpHeld = false;
     bool wasJumpHeld = false;
