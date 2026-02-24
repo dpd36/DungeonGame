@@ -92,17 +92,25 @@ int main(int argc, char* argv[])
             }
         }
 
-        player.Update(deltaTime);
-        
-        if (player.GetY() < 550) {
-            player.SetOnGround(false);
+            
+        // Input should be updated ONCE per frame (not inside physics loop),
+        // so we don't "double count" button presses.
+        player.UpdateInput();
+
+        // -----------------------------
+        // Physics runs in fixed steps
+        // -----------------------------
+        while (accumulator >= PHYSICS_STEP)
+        {
+            player.UpdatePhysics(PHYSICS_STEP);
+
+            // Apply ground collision AFTER physics movement each step
+            ApplyGroundCollision(player);
+
+            accumulator -= PHYSICS_STEP;
         }
-        
-        if (player.GetY() >= 550) {
-            player.SetY(550);
-            player.SetVelocityY(0.0f);
-            player.SetOnGround(true);
-        }
+
+
 
         // Rendering now happens in logical 800×600 coordinates
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
