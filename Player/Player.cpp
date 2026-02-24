@@ -10,17 +10,18 @@ Player::Player(float startX, float startY)
     OnEnterState(currentState);
 }
 
-void Player::Update(float deltaTime)
+void Player::Update(float dt, const InputSnapshot& in, Uint32 nowMs)
 {
-  UpdateInput();
-    UpdatePhysics(deltaTime);
+    cachedInput = in;
+    cachedNowMs = nowMs;
+
+    // Ensure the physics step uses grounded movement code when we say we're grounded
+    if (onGround) {
+        currentState = PlayerState::Grounded;
+    }
+
+    UpdatePhysics(dt);
 }
-
-    const Uint8* keys = SDL_GetKeyboardState(NULL);
-
-    InputSnapshot in;
-    in.left  = keys[SDL_SCANCODE_LEFT]  || keys[SDL_SCANCODE_A];
-    in.right = keys[SDL_SCANCODE_RIGHT] || keys[SDL_SCANCODE_D];
 
 void Player::UpdateInput()
 {
@@ -32,19 +33,24 @@ void Player::UpdateInput()
     // (Physics might run multiple times in one frame)
     dashLeftLatched  = dashLeftLatched  || inputHandler.IsDashLeftTriggered();
     dashRightLatched = dashRightLatched || inputHandler.IsDashRightTriggered();
+    
+    cachedInput.left        = inputHandler.IsMoveLeftDown();
+    cachedInput.right       = inputHandler.IsMoveRightDown();
+    cachedInput.jumpHeld    = inputHandler.IsJumpDown();
+    cachedInput.jumpPressed = inputHandler.IsJumpPressed();
 }
 
 // Update physics in FIXED steps (dt = 1/60)
 
 void Player::UpdatePhysics(float dt)
 {
-    cachedInput = in; 
-    cachedNowMs = nowMs;
+    //cachedInput = in; 
+    //cachedNowMs = nowMs;
 
     
 
     if (!onGround) {
-        velocityY += GRAVITY * deltaTime;
+        velocityY += GRAVITY * dt;
         if (velocityY > MAX_FALL_SPEED) velocityY = MAX_FALL_SPEED;
     }
 
@@ -263,9 +269,7 @@ void Player::UpdateGrounded(float dt)
 void Player::UpdateJumping(float dt)
 {
     // Air control
-    float moveInput = 0.0f;
-    if (inputHandler.IsMoveLeftDown())  moveInput -= 1.0f;
-    if (inputHandler.IsMoveRightDown()) moveInput += 1.0f;
+    float moveInput = (cachedInput.left ? -1.0f : 0.0f) + (cachedInput.right ? 1.0f : 0.0f);
 
     velocityX += moveInput * MAX_RUN_SPEED * 0.6f * dt;  // ~60% air control
     if (std::abs(velocityX) > MAX_RUN_SPEED) {
