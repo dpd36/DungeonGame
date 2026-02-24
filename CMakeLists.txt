@@ -54,6 +54,10 @@ target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}/Collision # Collision subsystem
 )
 
+target_include_directories(dungeon_game SYSTEM PRIVATE
+    "/opt/homebrew/Cellar/sdl2/2.32.10/include"   # ← ends with /include, NOT /include/SDL2
+)
+
 # ------------------------------------------------------------
 # SDL2 linking (vcpkg or system install)
 # ------------------------------------------------------------
