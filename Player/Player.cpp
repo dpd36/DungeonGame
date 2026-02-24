@@ -56,7 +56,7 @@ void Player::UpdatePhysics(float dt)
 
     // Decrement attack cooldown every frame
     if (attackCooldown > 0.0f) {
-        attackCooldown -= deltaTime;
+        attackCooldown -= dt;
         if (attackCooldown < 0.0f) attackCooldown = 0.0f;  // clamp to zero
     }
 
