@@ -61,6 +61,31 @@ int main()
        "velocityY should not remain exactly zero after update");
 }
 
+// Test 3: falling transitions to grounded
+{
+    Player p(0.0f, 100.0f);
+    p.SetOnGround(false);
+
+    InputSnapshot in;
+    Uint32 t = 0;
+
+    bool landed = false;
+
+    for (int i = 0; i < 600; i++) {
+        p.Update(dt, in, t);
+        t += 16;
+
+        GroundSnap(p);
+
+        if (p.IsOnGround()) {
+            landed = true;
+            break;
+        }
+    }
+
+    Assert(landed, "player should land after falling");
+}
+
     std::cout << "ALL TESTS PASSED\n";
     return 0;
 }
