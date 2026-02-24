@@ -53,12 +53,19 @@ private:
     float dashTimer = 0.0f;
     float dashCooldown = 0.5f;
     int dashDirection = 1;
+    bool isAttacking = false;
+    float attackTimer = 0.0f;
+    float attackCooldown = 0.0f;
+    int lastAttackType = 0;  // Track which attack key was pressed (0=X, 1=C, 2=J, 3=K)
 
     static constexpr float DASH_DISTANCE = 300.0f; // pixels
     static constexpr float DASH_DURATION = 0.2f;   // seconds
     static constexpr float DASH_COOLDOWN = 0.5f;   // seconds
     static constexpr float DASH_SPEED = 600.0f;   // pixels per second
     static constexpr Uint32 DOUBLE_TAP_TIME = 200; // milliseconds
+    static constexpr float ATTACK_DURATION = 0.15f;  // seconds
+    static constexpr float ATTACK_COOLDOWN = 0.3f;   // seconds
+    static constexpr float ATTACK_RANGE = 50.0f;     // pixels from player center
 
     // Tunable constants for movement
     static constexpr float MAX_RUN_SPEED  = 200.0f;   // pixels per second
@@ -85,6 +92,7 @@ private:
         Jumping,
         Falling,
         Dashing,
+        Attacking,
         // Future: WallSliding, DoubleJumping, etc.
     };
 
@@ -102,6 +110,7 @@ private:
     void UpdateJumping(float dt);
     void UpdateFalling(float dt);
     void UpdateDashing(float dt);
+    void UpdateAttacking(float dt);
     void HandleDashInput(const Uint8* keys, float deltaTime);
 
     // Input handler instance

@@ -36,6 +36,12 @@ void Player::Update(float deltaTime)
         if (dashCooldown < 0.0f) dashCooldown = 0.0f;  // clamp to zero
     }
 
+    // Decrement attack cooldown every frame
+    if (attackCooldown > 0.0f) {
+        attackCooldown -= deltaTime;
+        if (attackCooldown < 0.0f) attackCooldown = 0.0f;  // clamp to zero
+    }
+
     // Detect leaving ground (jump or walk off edge)
     if (wasOnGround && !onGround) {
         ChangeState(PlayerState::Jumping);
@@ -56,12 +62,22 @@ void Player::Update(float deltaTime)
         }
     }
 
+    // Attack check — interrupts most states (can attack from any state)
+    if (currentState != PlayerState::Attacking && inputHandler.IsAnyAttackPressed() && attackCooldown <= 0.0f) {
+        if (inputHandler.IsAttackXPressed()) lastAttackType = 0;
+        else if (inputHandler.IsAttackCPressed()) lastAttackType = 1;
+        else if (inputHandler.IsAttackJPressed()) lastAttackType = 2;
+        else if (inputHandler.IsAttackKPressed()) lastAttackType = 3;
+        ChangeState(PlayerState::Attacking);
+    }
+
     // Delegate to current state
     switch (currentState) {
         case PlayerState::Grounded: UpdateGrounded(deltaTime); break;
         case PlayerState::Jumping:  UpdateJumping(deltaTime);  break;
         case PlayerState::Falling:  UpdateFalling(deltaTime);  break;
         case PlayerState::Dashing:  UpdateDashing(deltaTime);  break;
+        case PlayerState::Attacking: UpdateAttacking(deltaTime); break;
     }
 
     // Apply position update (common to all states)
@@ -84,11 +100,12 @@ void Player::ChangeState(PlayerState newState)
 std::string Player::GetCurrentStateName() const
 {
     switch (currentState) {
-        case PlayerState::Grounded: return "Grounded";
-        case PlayerState::Jumping:  return "Jumping";
-        case PlayerState::Falling:  return "Falling";
-        case PlayerState::Dashing:  return "Dashing";
-        default:                    return "Unknown";
+        case PlayerState::Grounded:     return "Grounded";
+        case PlayerState::Jumping:      return "Jumping";
+        case PlayerState::Falling:      return "Falling";
+        case PlayerState::Dashing:      return "Dashing";
+        case PlayerState::Attacking:    return "Attacking";
+        default:                        return "Unknown";
     }
 }
 
@@ -112,6 +129,12 @@ void Player::OnEnterState(PlayerState state)
             facingRight = (dashDirection > 0);
             velocityX = dashDirection * DASH_SPEED;
             velocityY = 0.0f;
+            break;
+        case PlayerState::Attacking:
+            isAttacking = true;
+            attackTimer = ATTACK_DURATION;
+            attackCooldown = ATTACK_COOLDOWN;
+            velocityX = 0.0f;  // Stop moving while attacking
             break;
     }
 }
@@ -257,6 +280,31 @@ void Player::UpdateDashing(float deltaTime)
     }
 }
 
+void Player::UpdateAttacking(float deltaTime)
+{
+    attackTimer -= deltaTime;
+
+    if (attackTimer <= 0.0f)
+    {
+        isAttacking = false;
+        velocityX = 0.0f;
+
+        // Transition back to ground or falling
+        if (onGround) {
+            ChangeState(PlayerState::Grounded);
+        } else {
+            ChangeState(PlayerState::Falling);
+        }
+        return;
+    }
+
+    // Apply gravity while attacking if airborne
+    if (!onGround) {
+        velocityY += GRAVITY * deltaTime;
+        if (velocityY > MAX_FALL_SPEED) { velocityY = MAX_FALL_SPEED; }
+    }
+}
+
 void Player::Render(SDL_Renderer* renderer) const
 {
     // Simple color tint based on state (placeholder animation)
@@ -266,6 +314,16 @@ void Player::Render(SDL_Renderer* renderer) const
         SDL_SetRenderDrawColor(renderer, 0, 255, 255, 255);  // cyan when dashing
         SDL_Rect trail = {static_cast<int>(positionX - width), static_cast<int>(positionY - height), static_cast<int>(width*1.5f), static_cast<int>(height)};
         SDL_RenderFillRect(renderer, &trail);
+    } else if (currentState == PlayerState::Attacking) {
+        SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255);  // magenta when attacking
+        // Draw attack range indicator based on facing direction
+        SDL_Rect attackRange = {
+            static_cast<int>(positionX + (facingRight ? width/2 : -width/2 - ATTACK_RANGE)), 
+            static_cast<int>(positionY - height/2), 
+            static_cast<int>(ATTACK_RANGE), 
+            static_cast<int>(height)
+        };
+        SDL_RenderFillRect(renderer, &attackRange);
     } else {
         SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);    // red grounded
     }

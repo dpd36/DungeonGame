@@ -6,6 +6,10 @@ InputHandler::InputHandler()
     keyBindings[Action::MoveLeft]  = SDL_SCANCODE_A;
     keyBindings[Action::MoveRight] = SDL_SCANCODE_D;
     keyBindings[Action::Jump]      = SDL_SCANCODE_SPACE;
+    keyBindings[Action::AttackX]   = SDL_SCANCODE_X;
+    keyBindings[Action::AttackC]   = SDL_SCANCODE_C;
+    keyBindings[Action::AttackJ]   = SDL_SCANCODE_J;
+    keyBindings[Action::AttackK]   = SDL_SCANCODE_K;
 
     for (const auto& pair : keyBindings) {
         previousState[pair.first] = false;
@@ -109,6 +113,59 @@ bool InputHandler::IsDashLeftTriggered()
 bool InputHandler::IsDashRightTriggered()
 {
     return dashRightTriggeredThisFrame;
+}
+
+bool InputHandler::IsAttackXPressed() const
+{
+    auto currIt = currentState.find(Action::AttackX);
+    auto prevIt = previousState.find(Action::AttackX);
+
+    if (currIt == currentState.end() || prevIt == previousState.end()) {
+        return false;
+    }
+
+    return currIt->second && !prevIt->second;
+}
+
+bool InputHandler::IsAttackCPressed() const
+{
+    auto currIt = currentState.find(Action::AttackC);
+    auto prevIt = previousState.find(Action::AttackC);
+
+    if (currIt == currentState.end() || prevIt == previousState.end()) {
+        return false;
+    }
+
+    return currIt->second && !prevIt->second;
+}
+
+bool InputHandler::IsAttackJPressed() const
+{
+    auto currIt = currentState.find(Action::AttackJ);
+    auto prevIt = previousState.find(Action::AttackJ);
+
+    if (currIt == currentState.end() || prevIt == previousState.end()) {
+        return false;
+    }
+
+    return currIt->second && !prevIt->second;
+}
+
+bool InputHandler::IsAttackKPressed() const 
+{
+    auto currIt = currentState.find(Action::AttackK);
+    auto prevIt = previousState.find(Action::AttackK);
+
+    if (currIt == currentState.end() || prevIt == previousState.end()) {
+        return false;
+    }
+
+    return currIt->second && !prevIt->second;
+}
+
+bool InputHandler::IsAnyAttackPressed() const
+{
+    return IsAttackXPressed() || IsAttackCPressed() || IsAttackJPressed() || IsAttackKPressed();
 }
 
 void InputHandler::SetKeyBinding(Action action, SDL_Scancode key)
