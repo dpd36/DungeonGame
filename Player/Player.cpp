@@ -3,7 +3,7 @@
 #include <cmath>     // for std::abs
 
 Player::Player(float startX, float startY)
-    : positionX(startX), positionY(startY), onGround(false)
+    : positionX(startX), positionY(startY), onGround(false), combat()
 {
     // Initial state
     currentState = onGround ? PlayerState::Grounded : PlayerState::Falling;
@@ -48,16 +48,13 @@ void Player::UpdatePhysics(float dt)
         if (jumpBufferTimer < 0.0f) jumpBufferTimer = 0.0f;
     }
 
+    // Update CombatComponent (handles attack cooldown and timers)
+    combat.Update(dt);
+
     // Dash cooldown counts down to 0
     if (dashCooldown > 0.0f) {
         dashCooldown -= dt;
         if (dashCooldown < 0.0f) dashCooldown = 0.0f;
-    }
-
-    // Decrement attack cooldown every frame
-    if (attackCooldown > 0.0f) {
-        attackCooldown -= dt;
-        if (attackCooldown < 0.0f) attackCooldown = 0.0f;  // clamp to zero
     }
 
     // Detect leaving ground (jump or walk off edge)
@@ -82,12 +79,16 @@ void Player::UpdatePhysics(float dt)
     }
 
     // Attack check — interrupts most states (can attack from any state)
-    if (currentState != PlayerState::Attacking && inputHandler.IsAnyAttackPressed() && attackCooldown <= 0.0f) {
-        if (inputHandler.IsAttackXPressed()) lastAttackType = 0;
-        else if (inputHandler.IsAttackCPressed()) lastAttackType = 1;
-        else if (inputHandler.IsAttackJPressed()) lastAttackType = 2;
-        else if (inputHandler.IsAttackKPressed()) lastAttackType = 3;
-        ChangeState(PlayerState::Attacking);
+    if (currentState != PlayerState::Attacking && inputHandler.IsAnyAttackPressed()) {
+        int attackType = 0;
+        if (inputHandler.IsAttackXPressed()) attackType = 0;
+        else if (inputHandler.IsAttackCPressed()) attackType = 1;
+        else if (inputHandler.IsAttackJPressed()) attackType = 2;
+        else if (inputHandler.IsAttackKPressed()) attackType = 3;
+        
+        if (combat.StartAttack(attackType)) {
+            ChangeState(PlayerState::Attacking);
+        }
     }
 
     // Delegate to current state
@@ -167,9 +168,6 @@ void Player::OnEnterState(PlayerState state)
             velocityY = 0.0f;
             break;
         case PlayerState::Attacking:
-            isAttacking = true;
-            attackTimer = ATTACK_DURATION;
-            attackCooldown = ATTACK_COOLDOWN;
             velocityX = 0.0f;  // Stop moving while attacking
             break;
     }
@@ -318,11 +316,8 @@ void Player::UpdateDashing(float dt)
 
 void Player::UpdateAttacking(float deltaTime)
 {
-    attackTimer -= deltaTime;
-
-    if (attackTimer <= 0.0f)
+    if (!combat.IsAttacking())
     {
-        isAttacking = false;
         velocityX = 0.0f;
 
         // Transition back to ground or falling
@@ -350,9 +345,10 @@ void Player::Render(SDL_Renderer* renderer) const
         SDL_SetRenderDrawColor(renderer, 0, 255, 255, 255);  // cyan when dashing
         SDL_Rect trail = {static_cast<int>(positionX - width), static_cast<int>(positionY - height), static_cast<int>(width*1.5f), static_cast<int>(height)};
         SDL_RenderFillRect(renderer, &trail);
-    } else if (currentState == PlayerState::Attacking) {
+    } else if (currentState == PlayerState::Attacking && combat.IsAttacking()) {
         SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255);  // magenta when attacking
         // Draw attack range indicator based on facing direction
+        constexpr float ATTACK_RANGE = 50.0f;
         SDL_Rect attackRange = {
             static_cast<int>(positionX + (facingRight ? width/2 : -width/2 - ATTACK_RANGE)), 
             static_cast<int>(positionY - height/2), 
