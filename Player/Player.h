@@ -2,57 +2,37 @@
 #define PLAYER_H
 
 #include <SDL2/SDL.h>
+#include <string>
+
 #include "JumpController.h"
 #include "InputHandler.h"
-#include <string>
-#include <CombatComponent.h>
+#include "InputSnapshot.h"
+#include "MoveInput.h"
 
 /*
 ===========================================================
- PLAYER CLASS — HEADER (Documented)
+ PLAYER CLASS — HEADER (Rebuilt Clean Version)
 -----------------------------------------------------------
- Responsibilities:
-   • Input handling (via InputHandler)
-   • Physics (gravity, movement, dash, jump)
-   • Combat (attack timers, cooldowns, direction)
-   • Finite State Machine (FSM)
-   • Rendering (placeholder animation + hitbox)
-   • Settings-ready combat behavior
+ This version removes CombatComponent entirely and restores
+ internal consistency with the Player.cpp currently in the
+ branch. All attack, movement, dash, and FSM logic remains
+ self-contained inside Player.cpp.
 ===========================================================
 */
 
-class Player {
+class Player
+{
 public:
-    
-    float GetVelocityX() const { return velocityX; }
-    float GetVelocityY() const { return velocityY; }
-
-    void Update(float dt, const InputSnapshot& in, Uint32 nowMs);
     Player(float startX, float startY);
     ~Player() = default;
 
-    /*
-    ===========================================================
-     PUBLIC INTERFACE
-    -----------------------------------------------------------
-     Update()        — called once per frame
-     UpdateInput()   — read controls once per frame
-     UpdatePhysics() — fixed timestep physics + FSM
-     Render()        — draw player + debug hitboxes
-    ===========================================================
-    */
+    // Main update pipeline
     void Update(float deltaTime);
     void UpdateInput();
     void UpdatePhysics(float dt);
     void Render(SDL_Renderer* renderer) const;
 
-    /*
-    ===========================================================
-     POSITION ACCESSORS
-    -----------------------------------------------------------
-     Used by collision system in main.cpp
-    ===========================================================
-    */
+    // Position accessors
     float GetX() const { return positionX; }
     float GetY() const { return positionY; }
     void  SetY(float y) { positionY = y; }
@@ -60,11 +40,9 @@ public:
     void  SetOnGround(bool grounded) { onGround = grounded; }
     bool  IsOnGround() const { return onGround; }
 
-    /*
-    ===========================================================
-     DEBUG / UI ACCESSORS
-    ===========================================================
-    */
+    // Debug/UI
+    float GetVelocityX() const { return velocityX; }
+    float GetVelocityY() const { return velocityY; }
     std::string GetCurrentStateName() const;
     const InputHandler& GetInput() const { return inputHandler; }
 
@@ -72,7 +50,7 @@ private:
 
     /*
     ===========================================================
-     MOVEMENT + PHYSICS VARIABLES
+     POSITION + MOVEMENT
     ===========================================================
     */
     float positionX;
@@ -86,7 +64,6 @@ private:
     bool onGround    = false;
     bool wasOnGround = false;
 
-    // Direction flags (used for sprite flipping + hitbox direction)
     bool facingRight = true;
     bool facingLeft  = false;
 
@@ -95,7 +72,7 @@ private:
      DASH SYSTEM
     ===========================================================
     */
-    bool isDashing = false;
+    bool  isDashing = false;
     float dashTimer = 0.0f;
     float dashCooldown = 0.5f;
     int   dashDirection = 1;
@@ -111,13 +88,7 @@ private:
 
     /*
     ===========================================================
-     COMBAT SYSTEM — Attack Timers + Settings
-    -----------------------------------------------------------
-     lastAttackType:
-       0 = Light (X)
-       1 = Heavy (C)
-       2 = Special (J)
-       3 = Special (K)
+     COMBAT SYSTEM (Self-contained, no CombatComponent)
     ===========================================================
     */
     bool  isAttacking = false;
@@ -125,23 +96,10 @@ private:
     float attackCooldown = 0.0f;
     int   lastAttackType = 0;
 
-    // Attack tunables
     static constexpr float ATTACK_DURATION = 0.15f;
     static constexpr float ATTACK_COOLDOWN = 0.3f;
     static constexpr float ATTACK_RANGE    = 50.0f;
 
-    /*
-    ===========================================================
-     MOVEMENT LOCK DURING ATTACK — Settings-Ready
-    -----------------------------------------------------------
-     DEFAULT_LOCK_MOVEMENT_DURING_ATTACK:
-       • true  = heavy/special attacks lock movement
-       • false = light attacks allow movement
-     lockMovementDuringAttack:
-       • dynamic per attack type (Option A)
-       • can be overridden by future settings menu
-    ===========================================================
-    */
     static constexpr bool DEFAULT_LOCK_MOVEMENT_DURING_ATTACK = true;
     bool lockMovementDuringAttack = DEFAULT_LOCK_MOVEMENT_DURING_ATTACK;
 
@@ -164,7 +122,7 @@ private:
 
     /*
     ===========================================================
-     JUMP SYSTEM — Coyote Time + Jump Buffer
+     JUMP SYSTEM
     ===========================================================
     */
     JumpController jump;
@@ -176,6 +134,14 @@ private:
 
     /*
     ===========================================================
+     INPUT SNAPSHOT (New Input System)
+    ===========================================================
+    */
+    InputSnapshot cachedInput;
+    MoveInput moveInput;
+
+    /*
+    ===========================================================
      FINITE STATE MACHINE (FSM)
     ===========================================================
     */
@@ -184,18 +150,15 @@ private:
         Jumping,
         Falling,
         Dashing,
-        Attacking,
-        // Future: WallSliding, DoubleJumping, etc.
+        Attacking
     };
 
     PlayerState currentState = PlayerState::Grounded;
 
-    // State transition helpers
     void ChangeState(PlayerState newState);
     void OnEnterState(PlayerState state);
     void OnExitState(PlayerState state);
 
-    // State-specific update functions
     void UpdateGrounded(float dt);
     void UpdateJumping(float dt);
     void UpdateFalling(float dt);

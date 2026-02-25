@@ -2,24 +2,21 @@
 #include <iostream>
 #include <cmath>
 #include <algorithm>
-
+#include "InputSnapshot.h"
+#include "MoveInput.h"
 
 /*
 ===========================================================
- PLAYER CLASS — FULLY DOCUMENTED VERSION
+ PLAYER CLASS — FULLY DOCUMENTED VERSION (Clean Rebuild)
 -----------------------------------------------------------
- This file handles:
-   • Player input (via InputHandler)
-   • Physics updates (gravity, movement, dash, jump)
-   • Finite State Machine (FSM)
-   • Attack logic (timers, cooldowns, direction)
-   • Placeholder animation + hitbox rendering
-   • Settings-ready combat behavior
+ This version removes CombatComponent entirely and restores
+ internal consistency with the rebuilt Player.h. All attack,
+ movement, dash, jump, and FSM logic remains self-contained.
 ===========================================================
 */
 
 Player::Player(float startX, float startY)
-    : positionX(startX), positionY(startY), onGround(false), combat()
+    : positionX(startX), positionY(startY), onGround(false)
 {
     // Initial state depends on whether the player starts on ground
     currentState = onGround ? PlayerState::Grounded : PlayerState::Falling;
@@ -54,7 +51,7 @@ void Player::UpdateInput()
 
     dashLeftLatched  = dashLeftLatched  || inputHandler.IsDashLeftTriggered();
     dashRightLatched = dashRightLatched || inputHandler.IsDashRightTriggered();
-    
+
     cachedInput.left        = inputHandler.IsMoveLeftDown();
     cachedInput.right       = inputHandler.IsMoveRightDown();
     cachedInput.jumpHeld    = inputHandler.IsJumpDown();
@@ -122,7 +119,6 @@ void Player::UpdatePhysics(float dt)
         inputHandler.IsAnyAttackPressed() &&
         attackCooldown <= 0.0f)
     {
-        // Determine which attack key was pressed
         if (inputHandler.IsAttackXPressed()) lastAttackType = 0; // LIGHT
         else if (inputHandler.IsAttackCPressed()) lastAttackType = 1; // HEAVY
         else if (inputHandler.IsAttackJPressed()) lastAttackType = 2; // SPECIAL
@@ -218,27 +214,11 @@ void Player::OnEnterState(PlayerState state)
             attackTimer = ATTACK_DURATION;
             attackCooldown = ATTACK_COOLDOWN;
 
-            /*
-            ===========================================================
-             MOVEMENT LOCK LOGIC — Option A + Settings Support
-            -----------------------------------------------------------
-             • Light attack (X)  → movement allowed
-             • Heavy/Special     → movement locked
-             • Can be overridden by settings menu later
-            ===========================================================
-            */
-
-            // Default setting (can be changed in future settings menu)
             lockMovementDuringAttack = DEFAULT_LOCK_MOVEMENT_DURING_ATTACK;
 
-            // Per-attack-type override (Option A)
             bool isLightAttack = (lastAttackType == 0);
-            if (isLightAttack)
-                lockMovementDuringAttack = false;
-            else
-                lockMovementDuringAttack = true;
+            lockMovementDuringAttack = !isLightAttack;
 
-            // Apply movement lock immediately
             if (lockMovementDuringAttack)
                 velocityX = 0.0f;
 
@@ -257,14 +237,12 @@ void Player::OnExitState(PlayerState state)
  STATE UPDATES
 ===========================================================
 */
-
 void Player::UpdateGrounded(float dt)
 {
     float moveInput = 0.0f;
     if (inputHandler.IsMoveLeftDown())  moveInput -= 1.0f;
     if (inputHandler.IsMoveRightDown()) moveInput += 1.0f;
 
-    // Sprint timer
     if (moveInput != 0.0f)
         moveHoldTimer += dt;
     else
@@ -272,9 +250,8 @@ void Player::UpdateGrounded(float dt)
 
     bool sprint = (moveHoldTimer >= SPRINT_DELAY);
     float maxSpeed = sprint ? (MAX_RUN_SPEED * SPRINT_MULTIPLIER) : MAX_RUN_SPEED;
-    float targetSpeed = MoveInput * maxSpeed;
+    float targetSpeed = moveInput * maxSpeed;
 
-    // Acceleration / friction
     if (moveInput != 0.0f)
     {
         facingRight = (moveInput > 0);
@@ -293,7 +270,6 @@ void Player::UpdateGrounded(float dt)
             velocityX = std::min(0.0f, velocityX + frictionAmount);
     }
 
-    // Jump logic
     bool jumpHeld = inputHandler.IsJumpDown();
     bool jumpPressed = inputHandler.IsJumpPressed();
 
@@ -360,27 +336,23 @@ void Player::UpdateDashing(float dt)
 -----------------------------------------------------------
  Handles:
    • Attack timer
-   • Movement lock (settings + per-attack-type)
+   • Movement lock
    • Gravity while airborne
-   • Future hitbox logic
 ===========================================================
 */
 void Player::UpdateAttacking(float dt)
 {
     attackTimer -= dt;
 
-    // Movement lock (settings + per-attack-type)
     if (lockMovementDuringAttack)
         velocityX = 0.0f;
 
-    // Gravity while attacking
     if (!onGround)
     {
         velocityY += GRAVITY * dt;
         velocityY = std::min(velocityY, MAX_FALL_SPEED);
     }
 
-    // Attack ends
     if (attackTimer <= 0.0f)
     {
         velocityX = 0.0f;
@@ -397,14 +369,13 @@ void Player::UpdateAttacking(float dt)
 */
 void Player::Render(SDL_Renderer* renderer) const
 {
-    // Color based on state
     if (currentState == PlayerState::Jumping || currentState == PlayerState::Falling)
     {
-        SDL_SetRenderDrawColor(renderer, 255, 165, 0, 255); // orange
+        SDL_SetRenderDrawColor(renderer, 255, 165, 0, 255);
     }
     else if (currentState == PlayerState::Dashing)
     {
-        SDL_SetRenderDrawColor(renderer, 0, 255, 255, 255); // cyan
+        SDL_SetRenderDrawColor(renderer, 0, 255, 255, 255);
         SDL_Rect trail = {
             static_cast<int>(positionX - width),
             static_cast<int>(positionY - height),
@@ -415,9 +386,8 @@ void Player::Render(SDL_Renderer* renderer) const
     }
     else if (currentState == PlayerState::Attacking)
     {
-        SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255); // magenta
+        SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255);
 
-        // Attack hitbox visualization
         SDL_Rect attackRange = {
             static_cast<int>(positionX + (facingRight ? width/2 : -width/2 - ATTACK_RANGE)),
             static_cast<int>(positionY - height/2),
@@ -428,10 +398,9 @@ void Player::Render(SDL_Renderer* renderer) const
     }
     else
     {
-        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255); // red grounded
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
     }
 
-    // Player body
     SDL_Rect rect = {
         static_cast<int>(positionX - width / 2.0f),
         static_cast<int>(positionY - height),
