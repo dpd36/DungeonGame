@@ -5,6 +5,7 @@
 #include "JumpController.h"
 #include "InputHandler.h"
 #include <string>
+#include <CombatComponent.h>
 
 /*
 ===========================================================
@@ -22,6 +23,11 @@
 
 class Player {
 public:
+    
+    float GetVelocityX() const { return velocityX; }
+    float GetVelocityY() const { return velocityY; }
+
+    void Update(float dt, const InputSnapshot& in, Uint32 nowMs);
     Player(float startX, float startY);
     ~Player() = default;
 

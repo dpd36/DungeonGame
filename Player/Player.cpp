@@ -19,7 +19,7 @@
 */
 
 Player::Player(float startX, float startY)
-    : positionX(startX), positionY(startY), onGround(false)
+    : positionX(startX), positionY(startY), onGround(false), combat()
 {
     // Initial state depends on whether the player starts on ground
     currentState = onGround ? PlayerState::Grounded : PlayerState::Falling;
@@ -54,6 +54,11 @@ void Player::UpdateInput()
 
     dashLeftLatched  = dashLeftLatched  || inputHandler.IsDashLeftTriggered();
     dashRightLatched = dashRightLatched || inputHandler.IsDashRightTriggered();
+    
+    cachedInput.left        = inputHandler.IsMoveLeftDown();
+    cachedInput.right       = inputHandler.IsMoveRightDown();
+    cachedInput.jumpHeld    = inputHandler.IsJumpDown();
+    cachedInput.jumpPressed = inputHandler.IsJumpPressed();
 }
 
 /*
@@ -96,6 +101,7 @@ void Player::UpdatePhysics(float dt)
     if (wasOnGround && !onGround) {
         ChangeState(PlayerState::Jumping);
     }
+
     wasOnGround = onGround;
 
     // --- Dash Trigger ---
@@ -266,7 +272,7 @@ void Player::UpdateGrounded(float dt)
 
     bool sprint = (moveHoldTimer >= SPRINT_DELAY);
     float maxSpeed = sprint ? (MAX_RUN_SPEED * SPRINT_MULTIPLIER) : MAX_RUN_SPEED;
-    float targetSpeed = moveInput * maxSpeed;
+    float targetSpeed = MoveInput * maxSpeed;
 
     // Acceleration / friction
     if (moveInput != 0.0f)
@@ -377,7 +383,6 @@ void Player::UpdateAttacking(float dt)
     // Attack ends
     if (attackTimer <= 0.0f)
     {
-        isAttacking = false;
         velocityX = 0.0f;
 
         ChangeState(onGround ? PlayerState::Grounded : PlayerState::Falling);
