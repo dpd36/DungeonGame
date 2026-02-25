@@ -6,6 +6,7 @@
 #include "InputHandler.h"
 #include <string>
 #include <CombatComponent.h>
+<<<<<<< HEAD
 
 struct InputSnapshot {
     bool left = false;
@@ -13,6 +14,8 @@ struct InputSnapshot {
     bool jumpHeld = false;
     bool jumpPressed = false;
 };
+=======
+>>>>>>> SCRUM-80-task-2-refactor-attack-system
 
 class Player {
 public:
