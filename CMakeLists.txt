@@ -80,6 +80,35 @@ if(PKG_CONFIG_FOUND)
 endif()
 
 # ------------------------------------------------------------
+# Tests executable
+# ------------------------------------------------------------
+# Collect only the library sources (no main.cpp)
+file(GLOB_RECURSE TEST_SOURCES
+    "${CMAKE_SOURCE_DIR}/Player/*.cpp"
+    "${CMAKE_SOURCE_DIR}/Tilemap/*.cpp"
+    "${CMAKE_SOURCE_DIR}/Collision/*.cpp"
+)
+
+add_executable(tests tests.cpp ${TEST_SOURCES})
+
+target_include_directories(tests PRIVATE
+    ${CMAKE_SOURCE_DIR}
+    ${CMAKE_SOURCE_DIR}/Player
+    ${CMAKE_SOURCE_DIR}/Tilemap
+    ${CMAKE_SOURCE_DIR}/Collision
+)
+
+target_link_libraries(tests PRIVATE SDL2::SDL2 SDL2::SDL2main)
+
+target_include_directories(tests SYSTEM PRIVATE
+    "/opt/homebrew/Cellar/sdl2/2.32.10/include"
+)
+
+if(PKG_CONFIG_FOUND AND SDL2_FOUND)
+    target_link_libraries(tests PRIVATE PkgConfig::SDL2)
+endif()
+
+# ------------------------------------------------------------
 # End of CMakeLists.txt
 # ------------------------------------------------------------
 # This file is intentionally simple, stable, and portable.
