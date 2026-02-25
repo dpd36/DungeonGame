@@ -29,8 +29,9 @@ set(GAME_SOURCES
 # ------------------------------------------------------------
 add_executable(dungeon_game ${GAME_SOURCES})
 
-# Always use console subsystem so stdout/stderr show
-set_property(TARGET dungeon_game PROPERTY LINK_FLAGS "/SUBSYSTEM:CONSOLE")
+if(WIN32)
+    set_property(TARGET dungeon_game PROPERTY LINK_FLAGS "/SUBSYSTEM:CONSOLE")
+endif()
 
 # ------------------------------------------------------------
 # Include directories
