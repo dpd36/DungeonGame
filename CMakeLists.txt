@@ -53,8 +53,6 @@ target_link_libraries(dungeon_game PRIVATE
     SDL2::SDL2main
 )
 
-<<<<<<< HEAD
-=======
 if(PKG_CONFIG_FOUND AND SDL2_FOUND)
     target_link_libraries(tests PRIVATE PkgConfig::SDL2)
 endif()
@@ -71,4 +69,3 @@ endif()
 #
 # No developer-specific hacks. No hidden IDE behavior.
 # Just clean, reproducible CMake.
->>>>>>> main
