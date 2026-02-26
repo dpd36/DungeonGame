@@ -3,7 +3,12 @@
 
 struct MoveInput
 {
-    float horizontal = 0.0f;   // -1 left, +1 right
+    bool left = false;
+    bool right = false;
+    bool jumpHeld = false;
+    bool jumpPressed = false;
+
+    float horizontal = 0.0f;
 };
 
 #endif
