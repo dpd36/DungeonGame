@@ -1,6 +1,7 @@
 #include <SDL2/SDL.h>
 #include <iostream>
 #include "Player/Player.h"
+#include "Player/PlayerFSM.h" 
 
 // "This checks if the player is standing on the ground and snaps them onto it."
 static void ApplyGroundCollision(Player& player)
