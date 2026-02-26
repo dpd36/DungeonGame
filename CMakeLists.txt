@@ -53,3 +53,22 @@ target_link_libraries(dungeon_game PRIVATE
     SDL2::SDL2main
 )
 
+<<<<<<< HEAD
+=======
+if(PKG_CONFIG_FOUND AND SDL2_FOUND)
+    target_link_libraries(tests PRIVATE PkgConfig::SDL2)
+endif()
+
+# ------------------------------------------------------------
+# End of CMakeLists.txt
+# ------------------------------------------------------------
+# This file is intentionally simple, stable, and portable.
+# It ensures identical behavior across:
+# - All teammates
+# - All IDEs (VS Code, Visual Studio, CLion, Xcode)
+# - All OSes (Windows, Linux, macOS)
+# - All architectures (x64, ARM64)
+#
+# No developer-specific hacks. No hidden IDE behavior.
+# Just clean, reproducible CMake.
+>>>>>>> main
