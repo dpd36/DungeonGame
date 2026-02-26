@@ -18,6 +18,9 @@ CTestTestfile.cmake
 .ninja_deps
 .ninja_log
 
+# vcpkg installed libraries (but NOT the vcpkg.json manifest)
+vcpkg_installed/
+
 # Executables (but NOT DLLs)
 *.exe
 
