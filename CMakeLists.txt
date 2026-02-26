@@ -17,11 +17,20 @@ set(GAME_SOURCES
     Player/Player.cpp
     Player/InputHandler.cpp
     Player/JumpController.cpp
+    Player/PlayerFSM.cpp
+    Player/PlayerStates/PlayerState.h
+    Player/PlayerStates/PlayerDashingState.cpp
+    Player/PlayerStates/PlayerFallingState.cpp
+    Player/PlayerStates/PlayerGroundedState.cpp
+    Player/PlayerStates/PlayerJumpingState.cpp
+    Player/PlayerStates/PlayerAttackingState.cpp
 
     Tilemap/Tilemap.cpp
     Tilemap/TilemapLoader.cpp
 
     Collision/Collision.cpp
+
+
 )
 
 # ------------------------------------------------------------
@@ -39,6 +48,7 @@ endif()
 target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/Player
+    ${CMAKE_SOURCE_DIR}/Player/PlayerStates
     ${CMAKE_SOURCE_DIR}/Tilemap
     ${CMAKE_SOURCE_DIR}/Collision
 )
