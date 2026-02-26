@@ -2,58 +2,57 @@
 #define PLAYER_H
 
 #include <SDL2/SDL.h>
+#include <string>
+
 #include "JumpController.h"
 #include "InputHandler.h"
-#include <string>
-#include <CombatComponent.h>
+#include "InputSnapshot.h"
+#include "MoveInput.h"
 
-struct InputSnapshot {
-    bool left = false;
-    bool right = false;
-    bool jumpHeld = false;
-    bool jumpPressed = false;
-};
+/*
+===========================================================
+ PLAYER CLASS — HEADER (Rebuilt Clean Version)
+-----------------------------------------------------------
+ This version removes CombatComponent entirely and restores
+ internal consistency with the Player.cpp currently in the
+ branch. All attack, movement, dash, and FSM logic remains
+ self-contained inside Player.cpp.
+===========================================================
+*/
 
-class Player {
+class Player
+{
 public:
-    
-    float GetVelocityX() const { return velocityX; }
-    float GetVelocityY() const { return velocityY; }
-
-    void Update(float dt, const InputSnapshot& in, Uint32 nowMs);
     Player(float startX, float startY);
     ~Player() = default;
 
-    void Update(float dt);
-     //input is updated once per frame
+    // Main update pipeline
+    void Update(float deltaTime);
     void UpdateInput();
-    //physics is updated in fixed steps (1/60)
     void UpdatePhysics(float dt);
     void Render(SDL_Renderer* renderer) const;
 
-    // Accessors needed for main.cpp collision check
+    // Position accessors
     float GetX() const { return positionX; }
     float GetY() const { return positionY; }
-    void  SetY(float y) { positionY = y; }  // for snapping to ground
-    // Temporary access for ground snap (remove later)
-    void SetVelocityY(float vy) { velocityY = vy; }
-    void SetOnGround(bool grounded) { onGround = grounded; }
+    void  SetY(float y) { positionY = y; }
+    void  SetVelocityY(float vy) { velocityY = vy; }
+    void  SetOnGround(bool grounded) { onGround = grounded; }
+    bool  IsOnGround() const { return onGround; }
 
-    bool IsOnGround() const { return onGround; }
-
+    // Debug/UI
+    float GetVelocityX() const { return velocityX; }
+    float GetVelocityY() const { return velocityY; }
     std::string GetCurrentStateName() const;
-
-    // Getter for InputHandler (useful for debug, rebinding UI later, etc.)
     const InputHandler& GetInput() const { return inputHandler; }
 
 private:
-    
-    InputSnapshot cachedInput{};
-    Uint32 cachedNowMs = 0;
-    JumpController jump;
-    bool prevJumpHeld = false;
-    bool wasJumpHeld = false;
 
+    /*
+    ===========================================================
+     POSITION + MOVEMENT
+    ===========================================================
+    */
     float positionX;
     float positionY;
     float velocityX = 0.0f;
@@ -63,78 +62,114 @@ private:
     float height = 30.0f;
 
     bool onGround    = false;
-    bool facingRight = true;
-    bool facingLeft = false;
     bool wasOnGround = false;
 
-    // Variables needed for dash
-    bool isDashing = false;
+    bool facingRight = true;
+    bool facingLeft  = false;
+
+    /*
+    ===========================================================
+     DASH SYSTEM
+    ===========================================================
+    */
+    bool  isDashing = false;
     float dashTimer = 0.0f;
     float dashCooldown = 0.5f;
-    int dashDirection = 1;
+    int   dashDirection = 1;
 
-    // Combat component for handling attacks
-    CombatComponent combat;
+    static constexpr float DASH_DISTANCE = 300.0f;
+    static constexpr float DASH_DURATION = 0.2f;
+    static constexpr float DASH_COOLDOWN = 0.5f;
+    static constexpr float DASH_SPEED    = 600.0f;
+    static constexpr Uint32 DOUBLE_TAP_TIME = 200;
 
-    static constexpr float DASH_DISTANCE = 300.0f; // pixels
-    static constexpr float DASH_DURATION = 0.2f;   // seconds
-    static constexpr float DASH_COOLDOWN = 0.5f;   // seconds
-    static constexpr float DASH_SPEED = 600.0f;   // pixels per second
-    static constexpr Uint32 DOUBLE_TAP_TIME = 200; // milliseconds
+    bool dashLeftLatched  = false;
+    bool dashRightLatched = false;
 
-    // Tunable constants for movement
-    static constexpr float MAX_RUN_SPEED  = 200.0f;   // pixels per second
-    // added acceleration and friction for smoother movement
-    static constexpr float ACCELERATION = 1000.0f;  // how fast we speed up
-    static constexpr float FRICTION     = 1000.0f;  // how fast we slow down
+    /*
+    ===========================================================
+     COMBAT SYSTEM (Self-contained, no CombatComponent)
+    ===========================================================
+    */
+    bool  isAttacking = false;
+    float attackTimer = 0.0f;
+    float attackCooldown = 0.0f;
+    int   lastAttackType = 0;
+
+    static constexpr float ATTACK_DURATION = 0.15f;
+    static constexpr float ATTACK_COOLDOWN = 0.3f;
+    static constexpr float ATTACK_RANGE    = 50.0f;
+
+    static constexpr bool DEFAULT_LOCK_MOVEMENT_DURING_ATTACK = true;
+    bool lockMovementDuringAttack = DEFAULT_LOCK_MOVEMENT_DURING_ATTACK;
+
+    /*
+    ===========================================================
+     MOVEMENT TUNABLES
+    ===========================================================
+    */
+    static constexpr float MAX_RUN_SPEED  = 200.0f;
+    static constexpr float ACCELERATION   = 1000.0f;
+    static constexpr float FRICTION       = 1000.0f;
     static constexpr float GRAVITY        = 1200.0f;
     static constexpr float JUMP_FORCE     = -420.0f;
     static constexpr float MAX_FALL_SPEED = 800.0f;
+
     static constexpr float SPRINT_MULTIPLIER = 1.8f;
-    // Sprint starts automatically after holding left/right for this long
-    static constexpr float SPRINT_DELAY = 0.5f; // seconds to hold before sprint begins
+    static constexpr float SPRINT_DELAY      = 0.5f;
 
-    // Timer to measure how long the player has held a movement key
-    float moveHoldTimer = 0.0f; // counts up while holding left/right, resets when released
+    float moveHoldTimer = 0.0f;
 
-    // Placeholders for future tasks (coyote, buffer, dash)
+    /*
+    ===========================================================
+     JUMP SYSTEM
+    ===========================================================
+    */
+    JumpController jump;
+    bool prevJumpHeld = false;
+    bool wasJumpHeld  = false;
+
     float coyoteTimer     = 0.0f;
     float jumpBufferTimer = 0.0f;
 
-    // "If a button is pressed once this frame, we store it here so physics can use it safely."
-    // This prevents one press from being used multiple times if the physics loop runs multiple steps.
-    bool dashLeftLatched = false;
-    bool dashRightLatched = false;
+    /*
+    ===========================================================
+     INPUT SNAPSHOT (New Input System)
+    ===========================================================
+    */
+    InputSnapshot cachedInput;
+    MoveInput moveInput;
 
-    // Finite State Machine
+    /*
+    ===========================================================
+     FINITE STATE MACHINE (FSM)
+    ===========================================================
+    */
     enum class PlayerState {
         Grounded,
         Jumping,
         Falling,
         Dashing,
-        Attacking,
-        // Future: WallSliding, DoubleJumping, etc.
+        Attacking
     };
 
     PlayerState currentState = PlayerState::Grounded;
 
-    // State transition helper
     void ChangeState(PlayerState newState);
-
-    // State-specific enter/exit
     void OnEnterState(PlayerState state);
     void OnExitState(PlayerState state);
 
-    // State-specific update
     void UpdateGrounded(float dt);
     void UpdateJumping(float dt);
     void UpdateFalling(float dt);
     void UpdateDashing(float dt);
     void UpdateAttacking(float dt);
-    void HandleDashInput(const Uint8* keys, float deltaTime);
-    // void HandleDashInput(const Uint8* keys, float deltaTime);
 
-    // Input handler instance
+    /*
+    ===========================================================
+     INPUT HANDLER
+    ===========================================================
+    */
     InputHandler inputHandler;
 };
 

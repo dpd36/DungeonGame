@@ -1,70 +1,56 @@
-# Build directories ───────────────────────────────
+# Build directories
 build/
 build-*/
 cmake-build-*/
 out/
-bin/
-obj/
 
-# CMake generated files ───────────────────────────
+# CMake generated files (safe to ignore)
 CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake
-*.cmake
-*.dir/
-CMakeScripts/
 CTestTestfile.cmake
-CMakeLists.txt
 
-# Ninja build system files ────────────────────────
+# DO NOT IGNORE CMakeLists.txt or *.cmake
+# These are required for the build system
+
+# Ninja build system files
 *.ninja
 .ninja_deps
 .ninja_log
 
-# Executables & DLLs (especially useful on Windows)
+# Executables (but NOT DLLs)
 *.exe
-*.dll
-*.so
-*.dylib
+
+# Compiler intermediate files
+*.o
+*.obj
 *.pdb
 *.ilk
 *.exp
 *.lib
 
-# Compiler intermediate files ─────────────────────
-*.o
-*.obj
-
-# Logs & misc ─────────────────────────────────────
+# Logs & misc
 *.log
 *.tmp
 *.cache
 .DS_Store
-.vscode/
-dungeon
-*.out
-*.exe
 
-# VS Code local settings ──────────────────────────
+# VS Code local settings
 .vscode/
-dungeon
-*.out
-*.exe
 
-# Windows OS junk ─────────────────────────────────
+# Windows OS junk
 Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 
-# SDL2 runtime DLLs (explicit, optional) ──────────
-SDL2.dll
-SDL2_image.dll
-SDL2_ttf.dll
-SDL2_mixer.dll
+# DO NOT IGNORE SDL2 DLLs
+# These are required to run the game
+# SDL2.dll
+# SDL2_image.dll
+# SDL2_ttf.dll
+# SDL2_mixer.dll
 
-# User-specific IDE files ─────────────────────────
+# User-specific IDE files
 *.user
 *.userprefs
 *.suo
-
-.vscode/

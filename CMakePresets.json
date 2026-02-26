@@ -1,0 +1,121 @@
+{
+    "version": 3,
+    "cmakeMinimumRequired": {
+      "major": 3,
+      "minor": 20,
+      "patch": 0
+    },
+  
+    "configurePresets": [
+      {
+        "name": "windows-debug",
+        "displayName": "Windows Debug",
+        "generator": "Ninja",
+        "binaryDir": "${sourceDir}/build/debug",
+        "toolchainFile": "C:/vcpkg/scripts/buildsystems/vcpkg.cmake",
+        "cacheVariables": {
+          "CMAKE_BUILD_TYPE": "Debug",
+          "CMAKE_CXX_STANDARD": "17",
+          "VCPKG_TARGET_TRIPLET": "x64-windows"
+        }
+      },
+      {
+        "name": "windows-release",
+        "displayName": "Windows Release",
+        "generator": "Ninja",
+        "binaryDir": "${sourceDir}/build/release",
+        "toolchainFile": "C:/vcpkg/scripts/buildsystems/vcpkg.cmake",
+        "cacheVariables": {
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_STANDARD": "17",
+          "VCPKG_TARGET_TRIPLET": "x64-windows"
+        }
+      },
+  
+      {
+        "name": "macos-arm-debug",
+        "displayName": "macOS ARM Debug",
+        "generator": "Ninja",
+        "binaryDir": "${sourceDir}/build/debug",
+        "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "cacheVariables": {
+          "CMAKE_BUILD_TYPE": "Debug",
+          "CMAKE_CXX_STANDARD": "17",
+          "VCPKG_TARGET_TRIPLET": "arm64-osx"
+        }
+      },
+      {
+        "name": "macos-arm-release",
+        "displayName": "macOS ARM Release",
+        "generator": "Ninja",
+        "binaryDir": "${sourceDir}/build/release",
+        "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "cacheVariables": {
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_STANDARD": "17",
+          "VCPKG_TARGET_TRIPLET": "arm64-osx"
+        }
+      },
+  
+      {
+        "name": "macos-intel-debug",
+        "displayName": "macOS Intel Debug",
+        "generator": "Ninja",
+        "binaryDir": "${sourceDir}/build/debug",
+        "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "cacheVariables": {
+          "CMAKE_BUILD_TYPE": "Debug",
+          "CMAKE_CXX_STANDARD": "17",
+          "VCPKG_TARGET_TRIPLET": "x64-osx"
+        }
+      },
+      {
+        "name": "macos-intel-release",
+        "displayName": "macOS Intel Release",
+        "generator": "Ninja",
+        "binaryDir": "${sourceDir}/build/release",
+        "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "cacheVariables": {
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_STANDARD": "17",
+          "VCPKG_TARGET_TRIPLET": "x64-osx"
+        }
+      },
+  
+      {
+        "name": "linux-debug",
+        "displayName": "Linux Debug",
+        "generator": "Ninja",
+        "binaryDir": "${sourceDir}/build/debug",
+        "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "cacheVariables": {
+          "CMAKE_BUILD_TYPE": "Debug",
+          "CMAKE_CXX_STANDARD": "17",
+          "VCPKG_TARGET_TRIPLET": "x64-linux"
+        }
+      },
+      {
+        "name": "linux-release",
+        "displayName": "Linux Release",
+        "generator": "Ninja",
+        "binaryDir": "${sourceDir}/build/release",
+        "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "cacheVariables": {
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_STANDARD": "17",
+          "VCPKG_TARGET_TRIPLET": "x64-linux"
+        }
+      }
+    ],
+  
+    "buildPresets": [
+      { "name": "windows-debug",      "configurePreset": "windows-debug" },
+      { "name": "windows-release",    "configurePreset": "windows-release" },
+      { "name": "macos-arm-debug",     "configurePreset": "macos-arm-debug" },
+      { "name": "macos-arm-release",   "configurePreset": "macos-arm-release" },
+      { "name": "macos-intel-debug",   "configurePreset": "macos-intel-debug" },
+      { "name": "macos-intel-release", "configurePreset": "macos-intel-release" },
+      { "name": "linux-debug",         "configurePreset": "linux-debug" },
+      { "name": "linux-release",       "configurePreset": "linux-release" }
+    ]
+  }
