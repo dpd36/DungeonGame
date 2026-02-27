@@ -1,4 +1,5 @@
 #include "PlayerFSM.h"
+#include <iostream>
 
 // Include all concrete state classes
 #include "PlayerStates/PlayerGroundedState.h"
@@ -36,9 +37,17 @@ void PlayerFSM::ChangeState(PlayerStateID newID) {
     // Exit old state
     currentState->Exit();
 
-    // Create and enter new state
+    // Create the new state and validate it
+    auto newState = CreateState(newID);
+    if (!newState) {
+        std::cerr << "PlayerFSM::ChangeState: CreateState returned nullptr for id "
+                  << static_cast<int>(newID) << std::endl;
+        return;
+    }
+
+    // Enter the new state
     currentID = newID;
-    currentState = CreateState(newID);
+    currentState = std::move(newState);
     currentState->Enter();
 }
 

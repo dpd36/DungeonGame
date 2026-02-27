@@ -7,6 +7,9 @@
 
 void PlayerJumpingState::Update(float dt) {
     FSM_LOG("Update: Jumping");
+    // Debug: log pointers to help diagnose EXC_BAD_ACCESS when reading player
+    std::cout << "[DBG] PlayerJumpingState this=" << this
+              << " player_ptr=" << &player << std::endl;
     // -----------------------------
     // Air Movement
     // -----------------------------
@@ -33,9 +36,13 @@ void PlayerJumpingState::Update(float dt) {
     // -----------------------------
     // State Transitions
     // -----------------------------
-    if (player.velocityY >= 0.0f)
+    if (player.velocityY >= 0.0f) {
         fsm.ChangeState(PlayerStateID::Falling);
+        return; // avoid accessing this after state change
+    }
 
-    if (player.onGround)
+    if (player.onGround) {
         fsm.ChangeState(PlayerStateID::Grounded);
+        return; // avoid accessing this after state change
+    }
 }

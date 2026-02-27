@@ -66,11 +66,15 @@ void PlayerGroundedState::Update(float dt) {
     // -----------------------------
     // State Transitions
     // -----------------------------
-    if (oldOnGround && !player.onGround && player.velocityY < 0.0f)
+    if (oldOnGround && !player.onGround && player.velocityY < 0.0f) {
         fsm.ChangeState(PlayerStateID::Jumping);
+        return; // state changed, avoid using this after transition
+    }
 
-    if (!player.onGround)
+    if (!player.onGround) {
         fsm.ChangeState(player.velocityY < 0.0f
                         ? PlayerStateID::Jumping
                         : PlayerStateID::Falling);
+        return; // state changed, avoid using this after transition
+    }
 }
