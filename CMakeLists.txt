@@ -32,7 +32,8 @@ set(GAME_SOURCES
 
     Collision/Collision.cpp
 
-
+    # Enemy system
+    Enemy/Enemy.cpp
 )
 
 # ------------------------------------------------------------
@@ -53,6 +54,9 @@ target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}/Player/PlayerStates
     ${CMAKE_SOURCE_DIR}/Tilemap
     ${CMAKE_SOURCE_DIR}/Collision
+
+    # Enemy include folder
+    ${CMAKE_SOURCE_DIR}/Enemy
 )
 
 # ------------------------------------------------------------
