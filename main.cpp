@@ -9,13 +9,13 @@
 static void ApplyGroundCollision(Player& player)
 {
     // If player is above the ground line, they are in the air
-    if (player.GetY() < 570.0f) {
+    if (player.GetY() < 550.0f) {
         player.SetOnGround(false);
     }
 
     // If player fell through or touched the ground, snap them back up
-    if (player.GetY() >= 570.0f) {
-        player.SetY(570.0f);        // place feet on ground
+    if (player.GetY() >= 550.0f) {
+        player.SetY(550.0f);        // place feet on ground
         player.SetVelocityY(0.0f);  // stop falling
         player.SetOnGround(true);   // now player is grounded
     }
