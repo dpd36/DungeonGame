@@ -50,3 +50,20 @@ bool CombatComponent::StartAttack(int attackType, const SDL_Rect& playerRect, bo
 
     return true;
 }
+
+bool CombatComponent::CheckAndApplyDamageToEnemy(const SDL_Rect& enemyRect)
+{
+    if (!hitbox.IsActive() || hasHitEnemyThisSwing) {
+        return false;
+    }
+
+    if (SDL_HasIntersection(&hitbox.hitbox, &enemyRect)) {
+        // Hit detected → apply damage
+        // Here you would call enemy.TakeDamage(ATTACK_DAMAGE);
+        // For now, just mark as hit and return true
+        hasHitEnemyThisSwing = true;
+        return true;
+    }
+
+    return false;
+}
