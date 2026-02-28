@@ -67,8 +67,8 @@ int main(int argc, char* argv[])
 
     // Example enemy rectangles for testing combat hitboxes
     std::vector<SDL_Rect> enemies;
-    enemies.push_back({550, 520, 40, 60});  // Enemy 1 - left of player
-    enemies.push_back({650, 520, 40, 60});  // Enemy 2 - right of player
+    enemies.push_back({100, 520, 40, 40});  // Enemy 1 - left of player
+    enemies.push_back({650, 520, 40, 40});  // Enemy 2 - right of player
 
     // Fixed timestep setup (Task 3)
     const float PHYSICS_STEP = 1.0f / 60.0f; // "We do physics 60 times per second"
