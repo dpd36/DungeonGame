@@ -35,6 +35,9 @@ public:
 
     void SetVelocityY(float vy) { velocityY = vy; }
 
+    float GetX() const { return positionX; }
+    bool IsOnGround() const { return onGround; }
+
     void SetOnGround(bool grounded)
     {
         wasOnGround = onGround;
@@ -96,8 +99,6 @@ public:
     // damage flash timer
     float damageFlashTimer = 0.0f;
     static constexpr float DAMAGE_FLASH_DURATION = 0.2f; // seconds
-
-    float moveHoldTimer = 0.0f;
 
     const float DASH_SPEED = 900.0f;
     const float DASH_DURATION = 0.15f;
