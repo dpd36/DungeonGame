@@ -34,6 +34,8 @@ set(GAME_SOURCES
 
     # Enemy system
     Enemy/Enemy.cpp
+    EnemyHealth/EnemyHealth.cpp
+
 )
 
 # ------------------------------------------------------------
