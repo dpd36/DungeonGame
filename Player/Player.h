@@ -55,8 +55,8 @@ public:
     float velocityX = 0.0f;
     float velocityY = 0.0f;
 
-    float width  = 32.0f;
-    float height = 32.0f;
+    float width  = 35.0f;
+    float height = 35.0f;
 
     bool facingRight = true;
 

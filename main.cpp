@@ -1,5 +1,6 @@
 #include <SDL2/SDL.h>
 #include <iostream>
+#include <vector>
 #include "Player/Player.h"
 #include "Player/PlayerFSM.h" 
 #include "Enemy/Enemy.h"
@@ -64,6 +65,10 @@ int main(int argc, char* argv[])
         // create one enemy on the ground
     Enemy enemy(150.0f, 550.0f);
 
+    // Example enemy rectangles for testing combat hitboxes
+    std::vector<SDL_Rect> enemies;
+    enemies.push_back({100, 510, 40, 60});  // Enemy 1 - left of player
+    enemies.push_back({650, 510, 40, 60});  // Enemy 2 - right of player
 
     // Fixed timestep setup (Task 3)
     const float PHYSICS_STEP = 1.0f / 60.0f; // "We do physics 60 times per second"
@@ -117,7 +122,19 @@ int main(int argc, char* argv[])
             accumulator -= PHYSICS_STEP;
         }
 
-
+        // Example of checking combat hitbox against enemies (you would expand this with actual enemy objects and health)
+        for (auto it = enemies.begin(); it != enemies.end(); )
+        {
+            if (player.combat.CheckAndApplyDamageToEnemy(*it))
+            {
+                // For now, just "kill" the enemy by removing it
+                // Later replace with enemy health system
+                std::cout << "Enemy hit and defeated!" << std::endl;
+                it = enemies.erase(it);
+                continue;
+            }
+            ++it;
+        }
 
         // Rendering now happens in logical 800×600 coordinates
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
