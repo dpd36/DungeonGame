@@ -150,6 +150,12 @@ void Player::UpdatePhysics(float dt)
         velocityY = std::min(velocityY, MAX_FALL_SPEED);
     }
 
+    // damage flash countdown
+if (damageFlashTimer > 0.0f)
+{
+    damageFlashTimer -= dt;
+    if (damageFlashTimer < 0.0f) damageFlashTimer = 0.0f;
+}
     // -----------------------------
     // Delegate to FSM
     // -----------------------------
@@ -215,4 +221,10 @@ void Player::Render(SDL_Renderer* renderer) const
 
     // Render combat hitbox for debug (if active)
     combat.Render(renderer);
+}
+
+void Player::TakeDamage()
+{
+    // "Player got hit! Turn purple for a moment."
+    damageFlashTimer = DAMAGE_FLASH_DURATION;
 }

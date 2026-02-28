@@ -2,6 +2,7 @@
 #include <iostream>
 #include "Player/Player.h"
 #include "Player/PlayerFSM.h" 
+#include "Enemy/Enemy.h"
 
 // "This checks if the player is standing on the ground and snaps them onto it."
 static void ApplyGroundCollision(Player& player)
@@ -60,6 +61,8 @@ int main(int argc, char* argv[])
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "2");   // 0 = nearest, 1 = linear, 2 = best/anisotropic
 
     Player player(400.0f, 300.0f);
+        // create one enemy on the ground
+    Enemy enemy(150.0f, 550.0f);
 
 
     // Fixed timestep setup (Task 3)
@@ -108,6 +111,9 @@ int main(int argc, char* argv[])
             // Apply ground collision AFTER physics movement each step
             ApplyGroundCollision(player);
 
+            //enemy updates using player position
+            enemy.Update(PHYSICS_STEP, player);
+
             accumulator -= PHYSICS_STEP;
         }
 
@@ -123,6 +129,9 @@ int main(int argc, char* argv[])
         SDL_RenderFillRect(renderer, &ground);
 
         player.Render(renderer);
+
+        // draw enemy
+        enemy.Render(renderer);
 
         SDL_RenderPresent(renderer);
 

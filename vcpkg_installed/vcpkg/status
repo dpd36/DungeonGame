@@ -3,14 +3,14 @@ Version: 2024-05-23
 Architecture: x64-osx
 Multi-Arch: same
 Abi: 0c91c4e5911dfeefbb275e53fd47912169b0cedf3c699daf66ac3a671832da5b
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: vcpkg-cmake
 Version: 2024-04-23
 Architecture: x64-osx
 Multi-Arch: same
 Abi: 233653be2bf82abd37e6f1da65b640aa3c017004e944e8ff96675056a918041d
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: sdl2
 Version: 2.32.10
@@ -19,7 +19,7 @@ Architecture: x64-osx
 Multi-Arch: same
 Abi: c989ab82f85637db9757fa8e2be2414dd4f8abdc274f90257f69cf094ce83438
 Description: Simple DirectMedia Layer is a cross-platform development library designed to provide low level access to audio, keyboard, mouse, joystick, and graphics hardware via OpenGL and Direct3D.
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: zlib
 Version: 1.3.1
@@ -28,7 +28,7 @@ Architecture: x64-osx
 Multi-Arch: same
 Abi: a2e05becb9983f7f2d03cd6c2596d45e316a5ace14aca7f09651a0529c4818c9
 Description: A compression library
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: libpng
 Version: 1.6.55
@@ -37,7 +37,7 @@ Architecture: x64-osx
 Multi-Arch: same
 Abi: 6ed00044a4ac42db5280a2de6912f28a89078f981617c8cdce010dceda5da8e4
 Description: libpng is a library implementing an interface for reading and writing PNG (Portable Network Graphics) format files
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: sdl2-image
 Version: 2.8.8
@@ -47,7 +47,7 @@ Architecture: x64-osx
 Multi-Arch: same
 Abi: 992e973580ffc4b00e89e3c638dce9e4256a7bb28f3c709e458e58fa5fbb1dd7
 Description: SDL_image is an image file loading library. It loads images as SDL surfaces and textures, and supports the following formats: BMP, GIF, JPEG, LBM, PCX, PNG, PNM, TGA, TIFF, WEBP, XCF, XPM, XV
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: wavpack
 Version: 5.9.0
@@ -56,7 +56,7 @@ Architecture: x64-osx
 Multi-Arch: same
 Abi: dc5258d2cc84a64c6622cf27df1bbc3b42db34e4f705f7ae9ab83e389ed892e3
 Description: WavPack encode/decode library, command-line programs, and several plugins
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: libogg
 Version: 1.3.6
@@ -66,7 +66,7 @@ Architecture: x64-osx
 Multi-Arch: same
 Abi: 2e880239107a1b022704b4a94c7779177fab03e79065213aacdae8f4ba294236
 Description: Ogg is a multimedia container format, and the native file and stream format for the Xiph.org multimedia codecs.
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: libvorbis
 Version: 1.3.7
@@ -76,7 +76,7 @@ Architecture: x64-osx
 Multi-Arch: same
 Abi: e67c5a1a8e36ee006863a6b0d5f41e262fcbe9a1228a3f0be803db38e6c2d041
 Description: Ogg Vorbis is a fully open, non-proprietary, patent-and-royalty-free, general-purpose compressed audio format
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: sdl2-mixer
 Version: 2.8.1
@@ -87,7 +87,7 @@ Multi-Arch: same
 Abi: b4ca716a60d6560d6a6f355904aefe8af8d7cbac32de29bed38c8900a760b2f3
 Description: Multi-channel audio mixer library for SDL.
 Default-Features: wavpack
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: sdl2-mixer
 Feature: wavpack
@@ -95,7 +95,7 @@ Depends: wavpack
 Architecture: x64-osx
 Multi-Arch: same
 Description: Enable WavPack music.
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: bzip2
 Version: 1.0.8
@@ -106,14 +106,14 @@ Multi-Arch: same
 Abi: 35c430f5713d8a47d8fc8052c9ff0a2868b593518809dfcebfaa29bd2371fb71
 Description: bzip2 is a freely available, patent free, high-quality data compressor. It typically compresses files to within 10% to 15% of the best available techniques (the PPM family of statistical compressors), whilst being around twice as fast at compression and six times faster at decompression.
 Default-Features: tool
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: bzip2
 Feature: tool
 Architecture: x64-osx
 Multi-Arch: same
 Description: Builds bzip2 executable
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: brotli
 Version: 1.2.0
@@ -122,7 +122,7 @@ Architecture: x64-osx
 Multi-Arch: same
 Abi: d7361b754d8bb3b6a69795aac6c620430c58b335b0532c9a43186e90069a1a10
 Description: a generic-purpose lossless compression algorithm that compresses data using a combination of a modern variant of the LZ77 algorithm, Huffman coding and 2nd order context modeling.
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: freetype
 Version: 2.13.3
@@ -132,7 +132,7 @@ Multi-Arch: same
 Abi: dbcdfb5505916f1f8742213eb0818b55615013f22b6b0e5f3b25583d68c63c3a
 Description: A library to render fonts.
 Default-Features: brotli, bzip2, png, zlib
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: freetype
 Feature: brotli
@@ -140,7 +140,7 @@ Depends: brotli
 Architecture: x64-osx
 Multi-Arch: same
 Description: Support decompression of WOFF2 streams
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: freetype
 Feature: bzip2
@@ -148,7 +148,7 @@ Depends: bzip2
 Architecture: x64-osx
 Multi-Arch: same
 Description: Support bzip2 compressed fonts.
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: freetype
 Feature: png
@@ -156,7 +156,7 @@ Depends: libpng
 Architecture: x64-osx
 Multi-Arch: same
 Description: Support PNG compressed OpenType embedded bitmaps.
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: freetype
 Feature: zlib
@@ -164,7 +164,7 @@ Depends: zlib
 Architecture: x64-osx
 Multi-Arch: same
 Description: Use zlib instead of internal library for DEFLATE
-Status: install ok installed
+Status: purge ok not-installed
 
 Package: sdl2-ttf
 Version: 2.24.0
@@ -172,6 +172,183 @@ Depends: freetype, sdl2, vcpkg-cmake, vcpkg-cmake-config
 Architecture: x64-osx
 Multi-Arch: same
 Abi: b2e3028fac3a078e45dc2b247a9dd388c36d301684bafc1561bbe69786d1b9f2
+Description: A library for rendering TrueType fonts with SDL
+Status: purge ok not-installed
+
+Package: vcpkg-cmake-config
+Version: 2024-05-23
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 2f4bebe33b87f2ac8be78aa386f2248e55e68c29ccceb42c77176420786bd8ef
+Status: install ok installed
+
+Package: vcpkg-cmake
+Version: 2024-04-23
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 1ca3c38b25726e6eecdc087b9d122fb8933b314e5f77fb7e23da2335c8fe124a
+Status: install ok installed
+
+Package: sdl2
+Version: 2.32.10
+Depends: vcpkg-cmake, vcpkg-cmake-config
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 85ca0eef74d961aaed70200f10c6e72f203e1474d69a707cec65b486dc68ed50
+Description: Simple DirectMedia Layer is a cross-platform development library designed to provide low level access to audio, keyboard, mouse, joystick, and graphics hardware via OpenGL and Direct3D.
+Status: install ok installed
+
+Package: zlib
+Version: 1.3.1
+Depends: vcpkg-cmake
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: b178e46c1dab3be68cc05b7f4e8838558bbcfaf918f100058ff9623c69360eaa
+Description: A compression library
+Status: install ok installed
+
+Package: libpng
+Version: 1.6.55
+Depends: vcpkg-cmake, vcpkg-cmake-config, zlib
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 9cf1f89b0402a9a7ce0394ad10d542d65f1de2b6e7bfb7e1f7cf3c1901cc4c19
+Description: libpng is a library implementing an interface for reading and writing PNG (Portable Network Graphics) format files
+Status: install ok installed
+
+Package: sdl2-image
+Version: 2.8.8
+Port-Version: 2
+Depends: libpng, sdl2, vcpkg-cmake, vcpkg-cmake-config
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 9b0e8dfd6f2f2981a33f857b02bc28dfece292b32b239b9a6e27542dce1ae528
+Description: SDL_image is an image file loading library. It loads images as SDL surfaces and textures, and supports the following formats: BMP, GIF, JPEG, LBM, PCX, PNG, PNM, TGA, TIFF, WEBP, XCF, XPM, XV
+Status: install ok installed
+
+Package: wavpack
+Version: 5.9.0
+Depends: vcpkg-cmake, vcpkg-cmake-config
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 1dc5249553b105c28ec14e5e91df7f493b21d9dc0edb14a4c06481f3f242ae09
+Description: WavPack encode/decode library, command-line programs, and several plugins
+Status: install ok installed
+
+Package: libogg
+Version: 1.3.6
+Port-Version: 1
+Depends: vcpkg-cmake, vcpkg-cmake-config
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 3b6d1e5e3dac142bc121220f6324c1d184304f148ecd07b643a285f958b5cdbd
+Description: Ogg is a multimedia container format, and the native file and stream format for the Xiph.org multimedia codecs.
+Status: install ok installed
+
+Package: libvorbis
+Version: 1.3.7
+Port-Version: 4
+Depends: libogg, vcpkg-cmake, vcpkg-cmake-config
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: cd97c5335099907a7c58641535ffda23a886cd516f2b5c203d605f3356ac771d
+Description: Ogg Vorbis is a fully open, non-proprietary, patent-and-royalty-free, general-purpose compressed audio format
+Status: install ok installed
+
+Package: sdl2-mixer
+Version: 2.8.1
+Port-Version: 2
+Depends: libvorbis, sdl2, vcpkg-cmake, vcpkg-cmake-config
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 92a7d67a1775409e61ff585d94f0e474b74670f9a480fe0abac8bc2336692b49
+Description: Multi-channel audio mixer library for SDL.
+Default-Features: wavpack
+Status: install ok installed
+
+Package: sdl2-mixer
+Feature: wavpack
+Depends: wavpack
+Architecture: arm64-osx
+Multi-Arch: same
+Description: Enable WavPack music.
+Status: install ok installed
+
+Package: bzip2
+Version: 1.0.8
+Port-Version: 6
+Depends: vcpkg-cmake
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 59708729623a110a50397cf2ab22b10e0c0caddc769cdac06716946cf94783c3
+Description: bzip2 is a freely available, patent free, high-quality data compressor. It typically compresses files to within 10% to 15% of the best available techniques (the PPM family of statistical compressors), whilst being around twice as fast at compression and six times faster at decompression.
+Default-Features: tool
+Status: install ok installed
+
+Package: bzip2
+Feature: tool
+Architecture: arm64-osx
+Multi-Arch: same
+Description: Builds bzip2 executable
+Status: install ok installed
+
+Package: brotli
+Version: 1.2.0
+Depends: vcpkg-cmake, vcpkg-cmake-config
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 05d72b34d266d6e68062a5c12ea7809d2df96e473331c8957e67bbec79d1bbc6
+Description: a generic-purpose lossless compression algorithm that compresses data using a combination of a modern variant of the LZ77 algorithm, Huffman coding and 2nd order context modeling.
+Status: install ok installed
+
+Package: freetype
+Version: 2.13.3
+Depends: vcpkg-cmake, vcpkg-cmake-config
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 063ed2d14e813538ecfc55ff262584622fde9b7cff8b747705eb5bc8ec7ed751
+Description: A library to render fonts.
+Default-Features: brotli, bzip2, png, zlib
+Status: install ok installed
+
+Package: freetype
+Feature: brotli
+Depends: brotli
+Architecture: arm64-osx
+Multi-Arch: same
+Description: Support decompression of WOFF2 streams
+Status: install ok installed
+
+Package: freetype
+Feature: bzip2
+Depends: bzip2
+Architecture: arm64-osx
+Multi-Arch: same
+Description: Support bzip2 compressed fonts.
+Status: install ok installed
+
+Package: freetype
+Feature: png
+Depends: libpng
+Architecture: arm64-osx
+Multi-Arch: same
+Description: Support PNG compressed OpenType embedded bitmaps.
+Status: install ok installed
+
+Package: freetype
+Feature: zlib
+Depends: zlib
+Architecture: arm64-osx
+Multi-Arch: same
+Description: Use zlib instead of internal library for DEFLATE
+Status: install ok installed
+
+Package: sdl2-ttf
+Version: 2.24.0
+Depends: freetype, sdl2, vcpkg-cmake, vcpkg-cmake-config
+Architecture: arm64-osx
+Multi-Arch: same
+Abi: 870e1ce6696fa4b07d47b77e1c5260eea1b902b35a7c68ac2e8083191eccddaa
 Description: A library for rendering TrueType fonts with SDL
 Status: install ok installed
 

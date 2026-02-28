@@ -27,12 +27,16 @@ public:
     void Render(SDL_Renderer* renderer) const;
     void UpdateInput();
     void UpdatePhysics(float dt);
+    void TakeDamage();
 
     // ----------- REQUIRED BY main.cpp -----------
     float GetY() const { return positionY; }
     void SetY(float y) { positionY = y; }
 
     void SetVelocityY(float vy) { velocityY = vy; }
+
+    float GetX() const { return positionX; }
+    bool IsOnGround() const { return onGround; }
 
     void SetOnGround(bool grounded)
     {
@@ -92,6 +96,9 @@ public:
     const float SPRINT_MULTIPLIER = 1.35f;
 
     const float JUMP_FORCE = -650.0f;
+    // damage flash timer
+    float damageFlashTimer = 0.0f;
+    static constexpr float DAMAGE_FLASH_DURATION = 0.2f; // seconds
 
     const float DASH_SPEED = 900.0f;
     const float DASH_DURATION = 0.15f;
