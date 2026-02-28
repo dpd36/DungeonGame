@@ -12,6 +12,8 @@ class PlayerFSM;        // forward declare
 #include "InputHandler.h"
 #include "InputSnapshot.h"
 #include "MoveInput.h"
+// Combat
+#include "CombatComponent.h"
 
 
 
@@ -77,6 +79,7 @@ public:
 
     MoveInput cachedInput;
     InputHandler inputHandler;
+    CombatComponent combat;
 
     const float GRAVITY = 1800.0f;
     const float MAX_FALL_SPEED = 1200.0f;

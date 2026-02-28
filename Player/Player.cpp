@@ -127,7 +127,18 @@ void Player::UpdatePhysics(float dt)
         else if (inputHandler.IsAttackJPressed()) lastAttackType = 2; // Special
         else if (inputHandler.IsAttackKPressed()) lastAttackType = 3; // Special
 
-        fsm->ChangeState(PlayerStateID::Attacking);
+        // Build a player rect for the combat system to position hitboxes
+        SDL_Rect playerRect = {
+            static_cast<int>(positionX - width / 2.0f),
+            static_cast<int>(positionY - height),
+            static_cast<int>(width),
+            static_cast<int>(height)
+        };
+
+        // Activate combat component's attack hitbox and change state if start succeeded
+        if (combat.StartAttack(lastAttackType, playerRect, facingRight)) {
+            fsm->ChangeState(PlayerStateID::Attacking);
+        }
     }
 
     // -----------------------------
@@ -149,6 +160,15 @@ void Player::UpdatePhysics(float dt)
     // -----------------------------
     positionX += velocityX * dt;
     positionY += velocityY * dt;
+
+    // Update combat component (keep hitbox positioned relative to player)
+    SDL_Rect playerRect = {
+        static_cast<int>(positionX - width / 2.0f),
+        static_cast<int>(positionY - height),
+        static_cast<int>(width),
+        static_cast<int>(height)
+    };
+    combat.Update(dt, playerRect, facingRight);
 }
 
 /**
@@ -193,15 +213,6 @@ void Player::Render(SDL_Renderer* renderer) const
     };
     SDL_RenderFillRect(renderer, &rect);
 
-    // Draw attack hitbox (debug)
-    if (fsm->GetStateID() == PlayerStateID::Attacking)
-    {
-        SDL_Rect attackRange = {
-            static_cast<int>(positionX + (facingRight ? width/2 : -width/2 - ATTACK_RANGE)),
-            static_cast<int>(positionY - height/2),
-            static_cast<int>(ATTACK_RANGE),
-            static_cast<int>(height)
-        };
-        SDL_RenderFillRect(renderer, &attackRange);
-    }
+    // Render combat hitbox for debug (if active)
+    combat.Render(renderer);
 }
