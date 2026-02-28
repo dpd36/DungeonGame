@@ -17,6 +17,8 @@ public:
 
     bool IsActive() const { return active; }
 
+    const SDL_Rect& GetRect() const { return hitbox; }
+
 private:
     SDL_Rect hitbox{0,0,0,0};
     bool active = false;
