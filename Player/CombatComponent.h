@@ -22,6 +22,11 @@ public:
     int GetLastAttackType() const { return lastAttackType; }
     float GetAttackTimer() const { return attackTimer; }
 
+    static constexpr float ATTACK_DAMAGE = 25.0f;  // damage per hit
+
+    bool HasHitEnemyThisSwing() const { return hasHitEnemyThisSwing; }
+    void ResetHitFlag() { hasHitEnemyThisSwing = false; }
+
 private:
     bool isAttacking = false;
     float attackTimer = 0.0f;
@@ -30,6 +35,8 @@ private:
 
     static constexpr float ATTACK_DURATION = 0.15f;   // seconds
     static constexpr float ATTACK_COOLDOWN = 0.3f;    // seconds
+
+    bool hasHitEnemyThisSwing = false;  // prevent multi-hits per swing
 
     // Hitbox used for active attacks
     AttackHitbox hitbox;
