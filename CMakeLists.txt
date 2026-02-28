@@ -61,10 +61,10 @@ set(GAME_SOURCES
     src/Game/Game.cpp
 
     # Item system
-    src/Item/Item.cpp
-    src/Item/HealthPotion.cpp
-    src/Item/ItemDropSystem.cpp
-    src/Item/LootTable.cpp
+    Item/Item.cpp
+    Item/HealthPotion.cpp
+    Item/ItemDropSystem.cpp
+    Item/LootTable.cpp
 
 )
 
@@ -112,7 +112,6 @@ target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}/Collision
     ${CMAKE_SOURCE_DIR}/Item
     ${CMAKE_SOURCE_DIR}/Enemy
-
 )
 
 
