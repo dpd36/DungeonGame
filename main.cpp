@@ -62,13 +62,11 @@ int main(int argc, char* argv[])
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "2");   // 0 = nearest, 1 = linear, 2 = best/anisotropic
 
     Player player(400.0f, 300.0f);
-        // create one enemy on the ground
-    Enemy enemy(150.0f, 550.0f);
-
-    // Example enemy rectangles for testing combat hitboxes
-    std::vector<SDL_Rect> enemies;
-    enemies.push_back({100, 510, 40, 60});  // Enemy 1 - left of player
-    enemies.push_back({650, 510, 40, 60});  // Enemy 2 - right of player
+    
+    // Placeholder enemies with health
+    std::vector<Enemy> enemies;
+    enemies.emplace_back(550.0f, 550.0f);  // Enemy 1
+    enemies.emplace_back(650.0f, 550.0f);  // Enemy 2
 
     // Fixed timestep setup (Task 3)
     const float PHYSICS_STEP = 1.0f / 60.0f; // "We do physics 60 times per second"
@@ -113,25 +111,29 @@ int main(int argc, char* argv[])
         {
             player.UpdatePhysics(PHYSICS_STEP);
 
+            // Update enemies in fixed timestep
+            for (auto& enemy : enemies) {
+                enemy.Update(PHYSICS_STEP, player);
+            }
+
             // Apply ground collision AFTER physics movement each step
             ApplyGroundCollision(player);
-
-            //enemy updates using player position
-            enemy.Update(PHYSICS_STEP, player);
 
             accumulator -= PHYSICS_STEP;
         }
 
-        // Example of checking combat hitbox against enemies (you would expand this with actual enemy objects and health)
+        // Check player attack hitbox vs enemies
         for (auto it = enemies.begin(); it != enemies.end(); )
         {
-            if (player.combat.CheckAndApplyDamageToEnemy(*it))
+            if (player.combat.CheckAndApplyDamageToEnemy(it->GetRect()))
             {
-                // For now, just "kill" the enemy by removing it
-                // Later replace with enemy health system
-                std::cout << "Enemy hit and defeated!" << std::endl;
-                it = enemies.erase(it);
-                continue;
+                it->TakeDamage(player.combat.ATTACK_DAMAGE);
+
+                if (it->IsDead()) {
+                    std::cout << "Enemy defeated!" << std::endl;
+                    it = enemies.erase(it);
+                    continue;
+                }
             }
             ++it;
         }
@@ -145,14 +147,17 @@ int main(int argc, char* argv[])
         SDL_Rect ground = {0, 570, 800, 30};
         SDL_RenderFillRect(renderer, &ground);
 
+        // Player
         player.Render(renderer);
 
-        // draw enemy
-        enemy.Render(renderer);
+        // Enemies
+        for (const auto& enemy : enemies) {
+            enemy.Render(renderer);
+        }
 
         SDL_RenderPresent(renderer);
 
-        SDL_Delay(16);  // consider removing if using vsync
+        SDL_Delay(16);
     }
 
     SDL_DestroyRenderer(renderer);
