@@ -1,6 +1,6 @@
 #include "Enemy.h"
-#include "Player/Player.h"   // NEW: needed because we use Player methods
-#include <cmath>             // std::abs
+#include "Player/Player.h"
+#include <cmath>
 #include <iostream>
 
 Enemy::Enemy(float startX, float groundY)
@@ -123,4 +123,14 @@ void Enemy::Render(SDL_Renderer* renderer) const
     };
 
     SDL_RenderFillRect(renderer, &rect);
+}
+
+SDL_Rect Enemy::GetRect() const
+{
+    return {
+        static_cast<int>(x - width / 2.0f),
+        static_cast<int>(y - height),
+        static_cast<int>(width),
+        static_cast<int>(height)
+    };
 }

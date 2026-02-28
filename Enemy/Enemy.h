@@ -2,6 +2,7 @@
 #define ENEMY_H
 
 #include <SDL2/SDL.h>
+#include "EnemyHealth/EnemyHealth.h"
 
 // forward declaration (avoids circular include problems)
 class Player;
@@ -14,6 +15,10 @@ public:
     void Update(float dt, Player& player);
 
     void Render(SDL_Renderer* renderer) const;
+
+    SDL_Rect GetRect() const;
+    void TakeDamage(float damage) { health.TakeDamage(damage); }
+    bool IsDead() const { return health.IsDead(); }
 
 private:
     float x = 0.0f;
@@ -38,6 +43,8 @@ private:
     };
 
     EnemyState state = EnemyState::Patrol;
+
+    EnemyHealth health{100.0f};
 
     static constexpr float PATROL_SPEED    = 90.0f;
     static constexpr float CHASE_SPEED     = 130.0f;
