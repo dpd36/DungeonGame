@@ -9,13 +9,13 @@
 static void ApplyGroundCollision(Player& player)
 {
     // If player is above the ground line, they are in the air
-    if (player.GetY() < 550.0f) {
+    if (player.GetY() < 570.0f) {
         player.SetOnGround(false);
     }
 
     // If player fell through or touched the ground, snap them back up
-    if (player.GetY() >= 550.0f) {
-        player.SetY(550.0f);        // place feet on ground
+    if (player.GetY() >= 570.0f) {
+        player.SetY(570.0f);        // place feet on ground
         player.SetVelocityY(0.0f);  // stop falling
         player.SetOnGround(true);   // now player is grounded
     }
@@ -67,8 +67,8 @@ int main(int argc, char* argv[])
 
     // Example enemy rectangles for testing combat hitboxes
     std::vector<SDL_Rect> enemies;
-    enemies.push_back({100, 520, 40, 40});  // Enemy 1 - left of player
-    enemies.push_back({650, 520, 40, 40});  // Enemy 2 - right of player
+    enemies.push_back({100, 510, 40, 60});  // Enemy 1 - left of player
+    enemies.push_back({650, 510, 40, 60});  // Enemy 2 - right of player
 
     // Fixed timestep setup (Task 3)
     const float PHYSICS_STEP = 1.0f / 60.0f; // "We do physics 60 times per second"
