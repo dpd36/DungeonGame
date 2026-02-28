@@ -71,6 +71,12 @@ set(GAME_SOURCES
     src/Item/ItemDropSystem.cpp
     src/Item/LootTable.cpp
 
+    # Item system
+    Item/Item.cpp
+    Item/HealthPotion.cpp
+    Item/ItemDropSystem.cpp
+    Item/LootTable.cpp
+
 )
 
 # ------------------------------------------------------------
@@ -115,11 +121,7 @@ target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}/Player/PlayerStates
     ${CMAKE_SOURCE_DIR}/Tilemap
     ${CMAKE_SOURCE_DIR}/Collision
-
-    # Third-party libraries
-    ${CMAKE_SOURCE_DIR}/Thirdparty/Include
-
-    # Enemy include folder
+    ${CMAKE_SOURCE_DIR}/Item
     ${CMAKE_SOURCE_DIR}/Enemy
 
 )
