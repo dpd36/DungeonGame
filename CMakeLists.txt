@@ -18,6 +18,8 @@ set(GAME_SOURCES
     Player/InputHandler.cpp
     Player/JumpController.cpp
     Player/PlayerFSM.cpp
+    Player/CombatComponent.cpp
+    Player/AttackHitbox.cpp
     Player/PlayerStates/PlayerState.h
     Player/PlayerStates/PlayerDashingState.cpp
     Player/PlayerStates/PlayerFallingState.cpp

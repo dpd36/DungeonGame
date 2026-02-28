@@ -2,16 +2,19 @@
 #define COMBAT_COMPONENT_H
 
 #include <SDL2/SDL.h>
+#include "AttackHitbox.h"
 
 class CombatComponent {
 public:
     CombatComponent();
     ~CombatComponent() = default;
 
-    void Update(float deltaTime);
+    // Update with owner/player rect so the component can position hitboxes
+    void Update(float deltaTime, const SDL_Rect& playerRect, bool facingRight);
+    void Render(SDL_Renderer* renderer) const;
 
-    // Attack triggers
-    bool StartAttack(int attackType);
+    // Attack triggers - caller should provide player rect & facing to immediately position the hitbox
+    bool StartAttack(int attackType, const SDL_Rect& playerRect, bool facingRight);
 
     // Accessors
     bool IsAttacking() const { return isAttacking; }
@@ -27,7 +30,9 @@ private:
 
     static constexpr float ATTACK_DURATION = 0.15f;   // seconds
     static constexpr float ATTACK_COOLDOWN = 0.3f;    // seconds
-    static constexpr float ATTACK_RANGE = 50.0f;      // pixels from player center
+
+    // Hitbox used for active attacks
+    AttackHitbox hitbox;
 };
 
 #endif // COMBAT_COMPONENT_H

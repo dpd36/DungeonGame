@@ -5,26 +5,36 @@ CombatComponent::CombatComponent()
 {
 }
 
-void CombatComponent::Update(float deltaTime)
+void CombatComponent::Update(float deltaTime, const SDL_Rect& playerRect, bool facingRight)
 {
-    // Decrement attack cooldown every frame
+    // Update cooldown
     if (attackCooldown > 0.0f) {
         attackCooldown -= deltaTime;
-        if (attackCooldown < 0.0f) attackCooldown = 0.0f;  // clamp to zero
+        if (attackCooldown < 0.0f) attackCooldown = 0.0f;
     }
 
-    // Update attack timer if actively attacking
+    // Update active attack timer
     if (isAttacking) {
         attackTimer -= deltaTime;
         if (attackTimer <= 0.0f) {
             isAttacking = false;
         }
     }
+
+    // Keep the hitbox positioned with the player and update its lifetime
+    hitbox.SetPosition(playerRect, facingRight);
+    hitbox.Update(deltaTime);
 }
 
-bool CombatComponent::StartAttack(int attackType)
+void CombatComponent::Render(SDL_Renderer* renderer) const
 {
-    // Can only start attack if cooldown is ready
+    // Render hitbox for debugging
+    hitbox.Render(renderer);
+}
+
+bool CombatComponent::StartAttack(int attackType, const SDL_Rect& playerRect, bool facingRight)
+{
+    // Can only start if cooldown ready
     if (attackCooldown > 0.0f) {
         return false;
     }
@@ -33,6 +43,10 @@ bool CombatComponent::StartAttack(int attackType)
     attackTimer = ATTACK_DURATION;
     attackCooldown = ATTACK_COOLDOWN;
     lastAttackType = attackType;
+
+    // Position + activate hitbox immediately
+    hitbox.SetPosition(playerRect, facingRight);
+    hitbox.Activate();
 
     return true;
 }
