@@ -16,6 +16,9 @@ public:
     // Attack triggers - caller should provide player rect & facing to immediately position the hitbox
     bool StartAttack(int attackType, const SDL_Rect& playerRect, bool facingRight);
 
+    // Check if the active hitbox intersects with an enemy rect and apply damage if so
+    bool CheckAndApplyDamageToEnemy(const SDL_Rect& enemyRect);
+
     // Accessors
     bool IsAttacking() const { return isAttacking; }
     float GetAttackCooldown() const { return attackCooldown; }
