@@ -45,7 +45,7 @@ void AttackHitbox::SetPosition(const SDL_Rect& playerRect, bool facingRight)
 {
     // Place the hitbox to the side of the player's center
     if (facingRight) {
-        hitbox.x = playerRect.x + playerRect.w / 2;
+        hitbox.x = playerRect.x + playerRect.w;
     } else {
         hitbox.x = playerRect.x - static_cast<int>(HITBOX_WIDTH);
     }
