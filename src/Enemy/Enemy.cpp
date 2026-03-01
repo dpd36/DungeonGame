@@ -1,6 +1,6 @@
 #include "Enemy.h"
-#include "../Player/Player.h"
-#include "../Item/LootTable.h"
+#include "Player/Player.h"
+#include "Item/LootTable.h"
 #include <cmath>
 #include <iostream>
 
