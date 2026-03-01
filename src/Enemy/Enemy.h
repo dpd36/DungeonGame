@@ -10,8 +10,8 @@
 #include "../EnemyHealth/EnemyHealth.h"
 #include <vector>
 #include <memory>
-#include "../Item/Item.h"
-#include "../Item/LootTable.h"
+#include "Item/Item.h"
+#include "Item/LootTable.h"
 
 class Player;
 
