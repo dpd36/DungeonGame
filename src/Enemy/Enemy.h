@@ -2,11 +2,11 @@
 #define ENEMY_H
 
 #include <SDL2/SDL.h>
-#include "../EnemyHealth/EnemyHealth.h"
 #include <vector>
 #include <memory>
-#include "../Item/Item.h"
-#include "../Item/LootTable.h"
+#include "EnemyHealth/EnemyHealth.h"
+#include "Item/Item.h"
+#include "Item/LootTable.h"
 
 // forward declaration (avoids circular include problems)
 class Player;
