@@ -2,7 +2,11 @@
 #define ENEMY_H
 
 #include <SDL2/SDL.h>
+#include <vector>
+#include <memory>
 #include "EnemyHealth/EnemyHealth.h"
+#include "Item/Item.h"
+#include "Item/LootTable.h"
 
 // forward declaration (avoids circular include problems)
 class Player;
@@ -19,6 +23,8 @@ public:
     SDL_Rect GetRect() const;
     void TakeDamage(float damage) { health.TakeDamage(damage); }
     bool IsDead() const { return health.IsDead(); }
+
+    std::vector<std::unique_ptr<Item>> GenerateLoot() const;
 
 private:
     float x = 0.0f;
@@ -45,6 +51,8 @@ private:
     EnemyState state = EnemyState::Patrol;
 
     EnemyHealth health{100.0f};
+
+    std::unique_ptr<LootTable> lootTable;
 
     static constexpr float PATROL_SPEED    = 90.0f;
     static constexpr float CHASE_SPEED     = 130.0f;
