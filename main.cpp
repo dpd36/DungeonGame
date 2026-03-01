@@ -4,6 +4,7 @@
 #include "Player/Player.h"
 #include "Player/PlayerFSM.h" 
 #include "Enemy/Enemy.h"
+#include "Item/ItemDropSystem.h"
 
 // "This checks if the player is standing on the ground and snaps them onto it."
 static void ApplyGroundCollision(Player& player)
@@ -68,6 +69,9 @@ int main(int argc, char* argv[])
     enemies.emplace_back(550.0f, 550.0f);  // Enemy 1
     enemies.emplace_back(650.0f, 550.0f);  // Enemy 2
 
+    ItemDropSystem itemDropSystem;
+    std::cout << "[Main] ItemDropSystem initialized" << std::endl;
+
     // Fixed timestep setup (Task 3)
     const float PHYSICS_STEP = 1.0f / 60.0f; // "We do physics 60 times per second"
     float accumulator = 0.0f;
@@ -131,12 +135,22 @@ int main(int argc, char* argv[])
 
                 if (it->IsDead()) {
                     std::cout << "Enemy defeated!" << std::endl;
+                    
+                    auto loot = it->GenerateLoot();
+                    std::cout << "[Main] Enemy dropped " << loot.size() << " items" << std::endl;
+                    
+                    for (auto& item : loot) {
+                        itemDropSystem.AddItem(std::move(item));
+                    }
+                    
                     it = enemies.erase(it);
                     continue;
                 }
             }
             ++it;
         }
+
+        itemDropSystem.CheckPlayerCollisions(player);
 
         // Rendering now happens in logical 800×600 coordinates
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -154,6 +168,8 @@ int main(int argc, char* argv[])
         for (const auto& enemy : enemies) {
             enemy.Render(renderer);
         }
+
+        itemDropSystem.Render(renderer);
 
         SDL_RenderPresent(renderer);
 
