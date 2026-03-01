@@ -8,6 +8,10 @@
 #include "Item/LootTable.h"
 #include "../Player/AttackHitbox/AttackHitbox.h"
 #include "../EnemyHealth/EnemyHealth.h"
+#include <vector>
+#include <memory>
+#include "Item/Item.h"
+#include "Item/LootTable.h"
 
 class Player;
 
@@ -53,6 +57,8 @@ private:
     AttackHitbox attackHitbox;
 
     EnemyHealth health{100.0f};
+
+    std::unique_ptr<LootTable> lootTable;
 
     static constexpr float PATROL_SPEED    = 90.0f;
     static constexpr float CHASE_SPEED     = 130.0f;
