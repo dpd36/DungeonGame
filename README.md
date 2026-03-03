@@ -113,3 +113,11 @@
    - User Story 9: 
 
    - User Story 10: 
+
+
+## Contributions
+- Dayton Deatherage: "Worked on the initial Player class, the initial Finite State Machine, the initial Input Handling class, and the initial Enemy Health and Damage Handling class."
+   - Jira Task: SCRUM-7: Design & Setup Player Movement Architecture (Design + Initial Implementation)
+   - Jira Task: SCRUM-12: Design & Implement Finite State Machine Skeleton (Design + Initial Implementation)
+   - Jira Task: SCRUM-13: Create Dedicated InputHandler Class with Rebindable Controls (Implementation – Input Layer)
+   - Jira Task: SCRUM-20: Enemy Health & Damage Handling
