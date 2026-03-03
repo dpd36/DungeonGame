@@ -1,24 +1,27 @@
 # Dungeon Game
 
 ## Description
+
 - We’re working with a team of 5 undergraduate computer science students (Elisee Bamba, Jayden Castruita, Dayton Deatherage, Conan Doyle, Kory Estrada) who will collaborate closely on design, coding, testing, and iteration.
 - We’re creating a fast-paced 2D side-scrolling action-roguelite game featuring procedurally generated dungeons, real-time platforming, satisfying combat, random loot, permadeath, and meta-progression unlocks.
 - We’re doing it for fellow students, indie game fans, roguelite enthusiasts, and anyone who enjoys challenging, replayable pixel-art platformers.
 - We’re doing this to build a highly replayable, addictive game that showcases strong C++ skills while delivering pure fun through tight controls, procedural variety, and rewarding "one more run" gameplay. The impact we hope to make is inspiring more students to dive into game development, demonstrate professional software engineering practices in a team setting, and create something portfolio-worthy that brings joy and excitement to players facing the curse of endless dungeon runs.
 
 ## Table of Contents
-* [General Info](#general-information)
-* [Technologies Used](#technologies-used)
-* [Features](#features)
 
+- [General Info](#general-information)
+- [Technologies Used](#technologies-used)
+- [Features](#features)
 
 ## General Information
+
 ![Example screenshot](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/588650/ss_7bde51ea6c8f6289e85ea1d8c1c941e1f8bfee91.1920x1080.jpg?t=1761123066)
-- What’s missing from our project:  
+
+- What’s missing from our project:
   We could use more pixel art expertise or pre-made assets for polish (since we're focusing on code), additional playtesters for balancing difficulty, and perhaps funding for better audio/music tracks.
 
-
 ## Technologies Used
+
 - SDL2 — Core library for window creation, input handling, rendering, and events: [https://www.libsdl.org/](https://www.libsdl.org/)  
 - SDL2_image — For loading PNG sprite sheets: [https://www.libsdl.org/projects/SDL_image/](https://www.libsdl.org/projects/SDL_image/)  
 - SDL2_ttf — For rendering UI text and fonts: [https://www.libsdl.org/projects/SDL_ttf/](https://www.libsdl.org/projects/SDL_ttf/)  
@@ -27,97 +30,98 @@
 - Custom C++ (C++17/20 features) for game logic, physics (AABB collisions), procedural generation (cellular automata + chunk stitching), animations, and state machines.  
 - Optional: Dear ImGui for debug tools, JSON (e.g., nlohmann/json) for data-driven weapon/monster configs.
 
-
 ## Features
+
 - Player Real-Time Movement & Platforming  
-   - What it does: Handles run, sprint, variable jump height, dash (with brief invulnerability), coyote time, and jump buffering for responsive controls.  
-   - Who or what uses it: The player character — core input and physics system that makes the game feel good to control.
 
-   - User Story 1: As a player I would like precise real-time movement including running, variable-height jumping, dashing, and basic physics so that I can fluidly navigate the dungeon, perform satisfying platforming, and feel in full control during runs. 
-      - Acceptance Criteria:
-         - The player can move left/right at consistent speeds with acceleration/deceleration for smooth feel.
-         - Jumping supports variable height (hold longer = higher jump) with gravity applied realistically.
-         - Dash mechanic provides short burst of speed + brief invulnerability frame (e.g., 0.3–0.5s).
-         - Coyote time (0.1–0.2s grace period after leaving ground) and jump buffering (input forgiveness ~0.15s) prevent frustrating missed jumps.
-         - Player sprite flips direction correctly and plays run/idle/jump/dash animations (placeholder frames OK).
-         - No clipping through solid tiles; player stops cleanly at walls/floors/ceilings.
-         
-   - User Story 2: As a game developer I would like a modular player state machine and input handling system so that I can easily add new movement abilities (e.g., double-jump, wall-slide) later without rewriting core code.
-      - Acceptance Criteria:
-         - Player uses a finite state machine (e.g., Grounded, Jumping, Dashing, Falling) with clear transitions.
-         - Input is polled/processed in a dedicated InputHandler class, supporting rebinding in future.
-         - Movement/physics use velocity + acceleration vectors with fixed timestep to avoid frame-rate dependency.
-         - Debug mode (ImGui or key toggle) displays current state, velocity, and on-ground status.
-         - All movement code is unit-testable (e.g., mock input to test jump height, dash distance).
-         - Adding a new ability (e.g., double-jump flag) requires minimal changes (e.g., one new state/transition).
+  - What it does: Handles run, sprint, variable jump height, dash (with brief invulnerability), coyote time, and jump buffering for responsive controls.  
+  - Who or what uses it: The player character — core input and physics system that makes the game feel good to control.
 
+  - User Story 1: As a player I would like precise real-time movement including running, variable-height jumping, dashing, and basic physics so that I can fluidly navigate the dungeon, perform satisfying platforming, and feel in full control during runs.
+    - Acceptance Criteria:
+      - The player can move left/right at consistent speeds with acceleration/deceleration for smooth feel.
+      - Jumping supports variable height (hold longer = higher jump) with gravity applied realistically.
+      - Dash mechanic provides short burst of speed + brief invulnerability frame (e.g., 0.3–0.5s).
+      - Coyote time (0.1–0.2s grace period after leaving ground) and jump buffering (input forgiveness ~0.15s) prevent frustrating missed jumps.
+      - Player sprite flips direction correctly and plays run/idle/jump/dash animations (placeholder frames OK).
+      - No clipping through solid tiles; player stops cleanly at walls/floors/ceilings.
+
+  - User Story 2: As a game developer I would like a modular player state machine and input handling system so that I can easily add new movement abilities (e.g., double-jump, wall-slide) later without rewriting core code.
+    - Acceptance Criteria:
+      - Player uses a finite state machine (e.g., Grounded, Jumping, Dashing, Falling) with clear transitions.
+      - Input is polled/processed in a dedicated InputHandler class, supporting rebinding in future.
+      - Movement/physics use velocity + acceleration vectors with fixed timestep to avoid frame-rate dependency.
+      - Debug mode (ImGui or key toggle) displays current state, velocity, and on-ground status.
+      - All movement code is unit-testable (e.g., mock input to test jump height, dash distance).
+      - Adding a new ability (e.g., double-jump flag) requires minimal changes (e.g., one new state/transition).
 
 - Basic Melee Combat & Enemy AI  
-   - What it does: Implements simple sword attacks (with combos), collision-based damage, and basic enemy behaviors (patrol + attack when in range).  
-   - Who or what uses it: Player and enemies — enables core combat loop and risk/reward in exploration.
+  - What it does: Implements simple sword attacks (with combos), collision-based damage, and basic enemy behaviors (patrol + attack when in range).  
+  - Who or what uses it: Player and enemies — enables core combat loop and risk/reward in exploration.
 
-   - User Story 3: As a player, I want to perform melee attacks against enemies so that I can defeat them, survive longer, and progress further into the dungeon.
-      - Acceptance Criteria:
-         - Pressing the attack key triggers a melee attack animation and hitbox in the direction the player is facing.
-         - Enemies take damage when inside the attack hitbox and lose health correctly.
-         - Enemies are defeated and removed when their health reaches zero.
-         - The player cannot spam attacks infinitely; a cooldown or timing system limits attack frequency.
-         - Attacks only affect enemies within range and do not deal damage through walls or from unrealistic distances.
+  - User Story 3: As a player, I want to perform melee attacks against enemies so that I can defeat them, survive longer, and progress further into the dungeon.
+    - Acceptance Criteria:
+      - Pressing the attack key triggers a melee attack animation and hitbox in the direction the player is facing.
+      - Enemies take damage when inside the attack hitbox and lose health correctly.
+      - Enemies are defeated and removed when their health reaches zero.
+      - The player cannot spam attacks infinitely; a cooldown or timing system limits attack frequency.
+      - Attacks only affect enemies within range and do not deal damage through walls or from unrealistic distances.
 
-   - User Story 4: As a player, I want attacks to chain into combos, enemies to react to hits, and combat to include visual feedback and loot, so that fighting feels satisfying, responsive, and rewarding.
-      - Acceptance Criteria
-         - The player can perform attack combos, chaining at least 2–3 hits in sequence, with combos resetting if timed out.
-         - Enemies respond to attacks with knockback and cannot pass through walls or floors.
-         - Enemies can deal damage to the player, and the player receives clear visual feedback when hit.
-         - Hit effects appear at the point of impact and disappear cleanly after a short duration.
-         - Enemies die properly when health reaches zero, are removed from active gameplay, and optionally drop loot.
-
+  - User Story 4: As a player, I want attacks to chain into combos, enemies to react to hits, and combat to include visual feedback and loot, so that fighting feels satisfying, responsive, and rewarding.
+    - Acceptance Criteria
+      - The player can perform attack combos, chaining at least 2–3 hits in sequence, with combos resetting if timed out.
+      - Enemies respond to attacks with knockback and cannot pass through walls or floors.
+      - Enemies can deal damage to the player, and the player receives clear visual feedback when hit.
+      - Hit effects appear at the point of impact and disappear cleanly after a short duration.
+      - Enemies die properly when health reaches zero, are removed from active gameplay, and optionally drop loot.
 
 - Procedural Chunk-Based Level Generation  
-   - What it does: Generates connected side-scrolling level chunks using simple cellular automata or template stitching to create platforms, walls, vertical drops, and an exit door at the far right.  
-   - Who or what uses it: The game world / player — provides fresh layouts every run; used by the rendering and camera systems.
+  - What it does: Generates connected side-scrolling level chunks using simple cellular automata or template stitching to create platforms, walls, vertical drops, and an exit door at the far right.  
+  - Who or what uses it: The game world / player — provides fresh layouts every run; used by the rendering and camera systems.
 
-   - User Story 5: As a player, I want each dungeon run to generate unique platforming chunks so that every playthrough feels fresh, unpredictable, and re-playable.
-      - Acceptance Criteria
-         - Level is composed of multiple horizontal “chunks” stitched together.
-         - Each chunk contains platforms, walls, gaps, and hazards in varied arrangements.
-         - No impossible jumps or unavoidable death pits are generated.
-         - Chunks connect seamlessly with no gaps or overlaps.
-         - A guaranteed path exists from the start to the exit.
-         - Level generation completes in < 1 second on a typical machine.
-         - Seed-based generation allows reproducible layouts for debugging.
+  - User Story 5: As a player, I want each dungeon run to generate unique platforming chunks so that every playthrough feels fresh, unpredictable, and re-playable.
+    - Acceptance Criteria
+      - Level is composed of multiple horizontal “chunks” stitched together.
+      - Each chunk contains platforms, walls, gaps, and hazards in varied arrangements.
+      - No impossible jumps or unavoidable death pits are generated.
+      - Chunks connect seamlessly with no gaps or overlaps.
+      - A guaranteed path exists from the start to the exit.
+      - Level generation completes in < 1 second on a typical machine.
+      - Seed-based generation allows reproducible layouts for debugging.
 
-   - User Story 6: As a game developer, I want a modular level generation pipeline so that we can easily add new chunk types, biomes, hazards, and difficulty scaling without rewriting core generation code.
-      - Acceptance Criteria
-         - Level generation is split into clear stages (e.g., seed → chunk selection → chunk generation → stitching → validation).
-         - Adding a new chunk type requires only adding a new template or generator class.
-         - Difficulty scaling (e.g., more gaps, more verticality) can be adjusted via config values.
-         - Level generator exposes debug info (seed, chunk list, failure reasons).
-         - Generator can run in “preview mode” to print or visualize chunk layouts.
-         - No hard‑coded tile values; uses data‑driven configuration.
-
+  - User Story 6: As a game developer, I want a modular level generation pipeline so that we can easily add new chunk types, biomes, hazards, and difficulty scaling without rewriting core generation code.
+    - Acceptance Criteria
+      - Level generation is split into clear stages (e.g., seed → chunk selection → chunk generation → stitching → validation).
+      - Adding a new chunk type requires only adding a new template or generator class.
+      - Difficulty scaling (e.g., more gaps, more verticality) can be adjusted via config values.
+      - Level generator exposes debug info (seed, chunk list, failure reasons).
+      - Generator can run in “preview mode” to print or visualize chunk layouts.
+      - No hard‑coded tile values; uses data‑driven configuration.
 
 - Tile-Based Rendering & Scrolling Camera  
-   - What it does: Renders a tile map from generated data with parallax background layers and a camera that follows the player smoothly.  
-   - Who or what uses it: The visual engine — makes the dungeon feel alive and side-scrolling.
+  - What it does: Renders a tile map from generated data with parallax background layers and a camera that follows the player smoothly.  
+  - Who or what uses it: The visual engine — makes the dungeon feel alive and side-scrolling.
 
-   - User Story 7: As a player, I would like the camera to smoothly follow my character so that gameplay feels fluid and immersive.
+  - User Story 7: As a player, I would like the camera to smoothly follow my character so that gameplay feels fluid and immersive.
 
-   - User Story 8: 
-
+  - User Story 8:
 
 - Simple Permadeath & Score Tracking  
-   - What it does: Tracks player depth, kills, and basic score; on death, reset to main menu with high-score display.  
-   - Who or what uses it: Player and leaderboard — provides roguelite replay motivation and end-of-run feedback.
+  - What it does: Tracks player depth, kills, and basic score; on death, reset to main menu with high-score display.  
+  - Who or what uses it: Player and leaderboard — provides roguelite replay motivation and end-of-run feedback.
 
-   - User Story 9: 
+  - User Story 9:
 
-   - User Story 10: 
-
+  - User Story 10:
 
 ## Contributions
+
 - Dayton Deatherage: "Worked on the initial Player class, the initial Finite State Machine, the initial Input Handling class, and the initial Enemy Health and Damage Handling class."
-   - Jira Task: SCRUM-7: Design & Setup Player Movement Architecture (Design + Initial Implementation)
-   - Jira Task: SCRUM-12: Design & Implement Finite State Machine Skeleton (Design + Initial Implementation)
-   - Jira Task: SCRUM-13: Create Dedicated InputHandler Class with Rebindable Controls (Implementation – Input Layer)
-   - Jira Task: SCRUM-20: Enemy Health & Damage Handling
+  - Jira Task: SCRUM-7: Design & Setup Player Movement Architecture (Design + Initial Implementation)
+    - [SCRUM-7](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-7), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-7-player-movement-architecture/)
+  - Jira Task: SCRUM-12: Design & Implement Finite State Machine Skeleton (Design + Initial Implementation)
+    - [SCRUM-12](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-12), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-12-task-1-implement-finite-state/)
+  - Jira Task: SCRUM-13: Create Dedicated InputHandler Class with Rebindable Controls (Implementation – Input Layer)
+    - [SCRUM-13](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-13), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-13-task-2-create-dedicated-inputha/)
+  - Jira Task: SCRUM-20: Enemy Health & Damage Handling
+    - [SCRUM-20](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-20), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-20-task-3-enemy-health-damage/)
