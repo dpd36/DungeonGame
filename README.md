@@ -126,3 +126,14 @@
     - [SCRUM-13](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-13), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-13-task-2-create-dedicated-inputha/)
   - Jira Task: SCRUM-20: Enemy Health & Damage Handling
     - [SCRUM-20](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-20), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-20-task-3-enemy-health-damage/)
+
+
+
+- Elisee Bamba: Contributed to the implementation and improvement of the core player movement system, physics architecture, and basic enemy combat behavior for the dungeon game.
+  - Jira Task: Scrum-8: Task 2: Implement Horizontal Running + Acceleration/Deceleration (Implementation – Ground Movement)
+    - [SCRUM-8] (https://cs3398-io-s26.atlassian.net/browse/SCRUM-8), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-8-task-2-implement-horizontal-runn/)
+  - Jira Task: Scrum-14: Task 3: Refactor Movement/Physics to Fixed Timestep + Velocity/Acceleration (Implementation – Core Physics)
+    - [SCRUM-14](https://cs3398-io-s26.atlassian.net/browse/SCRUM-14),[Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/commits/branch/SCRUM-14-task-3-refactor-movement-physic)
+  - Jira task: Scrum-41: Task 9: Enemy Attack Patterns
+    - [Scrum-41](https://cs3398-io-s26.atlassian.net/browse/SCRUM-41),[Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-41-task-9-enemy-attack-patterns/)
+
