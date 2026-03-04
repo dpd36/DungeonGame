@@ -178,6 +178,12 @@ add_custom_command(TARGET dungeon_game POST_BUILD
 add_subdirectory(Tilemap_editor)
 
 
+
+# ------------------------------------------------------------
+# Editor (SCRUM-91)
+# ------------------------------------------------------------
+add_subdirectory(Tilemap_editor)
+
 # ------------------------------------------------------------
 # End of CMakeLists.txt
 # ------------------------------------------------------------
