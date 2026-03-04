@@ -117,7 +117,11 @@
 
 ## Contributions
 
-- Dayton Deatherage: "Worked on the initial Player class, the initial Finite State Machine, the initial Input Handling class, and the initial Enemy Health and Damage Handling class."
+---
+## Sprint 1
+---
+
+- **Dayton Deatherage:** "Worked on the initial Player class, the initial Finite State Machine, the initial Input Handling class, and the initial Enemy Health and Damage Handling class."
   - Jira Task: SCRUM-7: Design & Setup Player Movement Architecture (Design + Initial Implementation)
     - [SCRUM-7](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-7), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-7-player-movement-architecture/)
   - Jira Task: SCRUM-12: Design & Implement Finite State Machine Skeleton (Design + Initial Implementation)
@@ -127,7 +131,9 @@
   - Jira Task: SCRUM-20: Enemy Health & Damage Handling
     - [SCRUM-20](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-20), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-20-task-3-enemy-health-damage/)
 
-- Elisee Bamba: Contributed to the implementation and improvement of the core player movement system, physics architecture, and basic enemy combat behavior for the dungeon game.
+---
+
+- **Elisee Bamba:** Contributed to the implementation and improvement of the core player movement system, physics architecture, and basic enemy combat behavior for the dungeon game.
   - Jira Task: Scrum-8: Task 2: Implement Horizontal Running + Acceleration/Deceleration (Implementation – Ground Movement)
     - [SCRUM-8](https://cs3398-io-s26.atlassian.net/browse/SCRUM-8), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-8-task-2-implement-horizontal-runn/)
   - Jira Task: Scrum-14: Task 3: Refactor Movement/Physics to Fixed Timestep + Velocity/Acceleration (Implementation – Core Physics)
@@ -135,20 +141,66 @@
   - Jira task: Scrum-41: Task 9: Enemy Attack Patterns
     - [Scrum-41](https://cs3398-io-s26.atlassian.net/browse/SCRUM-41),[Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-41-task-9-enemy-attack-patterns/)
 
-- Jayden Castruita: "I helped build the foundation for the team to work on, I implemented the dash mechanic, added the basic attack input, worked on the death loot that enemies drop when killed by the user, and refactored the attack files."
+---
+
+- **Jayden Castruita:** "I helped build the foundation for the team to work on, I implemented the dash mechanic, added the basic attack input, worked on the death loot that enemies drop when killed by the user, and refactored the attack files."
   - Jira Task: Task 1: Building The Foundation
   -[SCRUM-59](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-59), [Bitbucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-59-task-1-building-the-foundation)
   -[SCRUM-80](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-80), [Bitbucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-80-task-2-refactor-attack-system)
   -[SCRUM-18](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-18), [Bitbucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-18-task-1-basic-melee-attack-input)
   -[SCRUM-10](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-10), [Bitbucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-10-task-4-implement-dash-mechanic-)
 
-- Kory Estrada: "Worked on the Attack Hitbox System, Creating and initializing Jump Controller and jumping timers and lastly created a Test file making checking variables and game mechanics faster"
+---
+
+- **Kory Estrada:** "Worked on the Attack Hitbox System, Creating and initializing Jump Controller and jumping timers and lastly created a Test file making checking variables and game mechanics faster"
   - Jira Task: SCRUM-19: Attack Hitbox System
       -[SCRUM-19](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-19), [BitBucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-19-task-2-attack-hitbox-system)
   - Jira Task: SCRUM-9: Add Jumping, Variable Height, Gravity, Coyote Time & Jump Buffering
       -[SCRUM-9](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-9), [BitBucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-9-task-3-add-jumping-variable-height)
   - Jira Task: SCRUM-16: Add Unit Tests for Movement Behaviors + Demonstrate Extensibility
       -[SCRUM-16](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-16), [BitBucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-16-task-5-add-unit-tests-for-movem)
+
+---
+
+- **Conan Doyle:** "Worked on Player FSM architecture, combat integration, tile collision foundations, and build system stabilization."
+
+  - **Jira Task: SCRUM‑21 – Combat Animation & Direction Handling**  
+      - [SCRUM‑21](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-21),  
+        [BitBucket Branch](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-21-combat-animation-direction)  
+      - Summary: Implemented correct facing‑direction logic and attack animation handling so the player’s combat visuals update consistently.
+
+  - **Jira Task: SCRUM‑11 – Basic AABB Tile Collision & Penetration Resolution**  
+      - [SCRUM‑11](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-11),  
+        [BitBucket Commit](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/4449d0666a84d9adff1bf7c2dd9c752512a57118)  
+      - Summary: Added simple AABB tile collision so the player cannot walk through walls and is pushed out of overlapping tiles. (Branch merged and removed.)
+
+  - **Jira Task: SCRUM‑87 – Stabilize Player Subsystem After Merge Issues**  
+      - [SCRUM‑87](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-87),  
+        [BitBucket Branch](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/scrum-87)  
+      - Summary: Extracted all FSM logic from a bloated Player.cpp into proper standalone files (PlayerFSM, PlayerState, state classes). Cleaned up Player.cpp/.h, fixed includes, removed outdated code, and updated CMakeLists.txt.
+
+  - **Jira Task: SCRUM‑89 – Player FSM Attacking State Integration**  
+      - [SCRUM‑89](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-89),  
+        [BitBucket Branch](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-89-fsm-attacking-integration)  
+      - Summary: Implemented a full Attacking state in the Player FSM. Movement locks during attacks, hitboxes flip based on direction, and timing is driven by the CombatComponent.
+
+  - **Jira Task: SCRUM‑64 – Define Tile Collision Properties (Partial)**  
+      - [SCRUM‑64](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-64),  
+        [BitBucket Branch](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/feature/SCRUM-64-define-tile-collision-properties)  
+      - Summary: Added support for tile collision types (solid, non‑solid, etc.) and updated the Tilemap system to store this metadata.
+
+  - **Additional Descriptions for Work (Included in SCRUM‑87 / SCRUM‑89):**  
+      - Built the core PlayerFSM system controlling all player state transitions.  
+      - Implemented all individual player states (Grounded, Jumping, Falling, Dashing, Attacking).  
+      - Cleaned up Player.cpp/.h so movement and input now flow through the FSM.  
+      - Updated MoveInput.h so movement rules depend on the current state.  
+      - Added a debug logging system to show the active state during testing.  
+      - Updated main.cpp to initialize and run the FSM.  
+      - Updated CMakeLists.txt to include all new FSM files.
+
+ 
+
+---
 
 ## Next Steps for Sprint 2
 
