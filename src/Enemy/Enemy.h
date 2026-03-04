@@ -2,7 +2,7 @@
 #define ENEMY_H
 
 #include <SDL2/SDL.h>
-#include "EnemyHealth/EnemyHealth.h"
+#include "../EnemyHealth/EnemyHealth.h"
 
 // forward declaration (avoids circular include problems)
 class Player;

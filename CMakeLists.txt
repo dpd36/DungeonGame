@@ -12,29 +12,30 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Source files (explicit, safe, no recursion)
 # ------------------------------------------------------------
 set(GAME_SOURCES
-    main.cpp
+    src/main.cpp
+    src/Player/Player.cpp
+    src/Player/InputHandler/InputHandler.cpp
+    src/Player/JumpController/JumpController.cpp
+    src/Player/PlayerFSM/PlayerFSM.cpp
+    src/Player/CombatComponent/CombatComponent.cpp
+    src/Player/AttackHitbox/AttackHitbox.cpp
+    src/Player/PlayerFSM/PlayerStates/PlayerState.h
+    src/Player/PlayerFSM/PlayerStates/PlayerDashingState.cpp
+    src/Player/PlayerFSM/PlayerStates/PlayerFallingState.cpp
+    src/Player/PlayerFSM/PlayerStates/PlayerGroundedState.cpp
+    src/Player/PlayerFSM/PlayerStates/PlayerJumpingState.cpp
+    src/Player/PlayerFSM/PlayerStates/PlayerAttackingState.cpp
 
-    Player/Player.cpp
-    Player/InputHandler.cpp
-    Player/JumpController.cpp
-    Player/PlayerFSM.cpp
-    Player/CombatComponent.cpp
-    Player/AttackHitbox.cpp
-    Player/PlayerStates/PlayerState.h
-    Player/PlayerStates/PlayerDashingState.cpp
-    Player/PlayerStates/PlayerFallingState.cpp
-    Player/PlayerStates/PlayerGroundedState.cpp
-    Player/PlayerStates/PlayerJumpingState.cpp
-    Player/PlayerStates/PlayerAttackingState.cpp
+    src/Tilemap/Tilemap.cpp
+    src/Tilemap/TilemapLoader.cpp
 
-    Tilemap/Tilemap.cpp
-    Tilemap/TilemapLoader.cpp
-
-    Collision/Collision.cpp
+    src/Collision/Collision.cpp
 
     # Enemy system
-    Enemy/Enemy.cpp
-    EnemyHealth/EnemyHealth.cpp
+    src/Enemy/Enemy.cpp
+    src/EnemyHealth/EnemyHealth.cpp
+
+    src/Game/Game.cpp
 
 )
 

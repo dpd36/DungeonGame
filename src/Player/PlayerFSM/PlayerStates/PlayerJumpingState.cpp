@@ -1,8 +1,8 @@
-#include "../Player.h"
+#include "../../Player.h"
 #include "PlayerJumpingState.h"
 #include "../PlayerFSM.h"
 #include <algorithm>
-#include "../StateDebug.h"
+#include "StateDebug.h"
 
 
 void PlayerJumpingState::Update(float dt) {

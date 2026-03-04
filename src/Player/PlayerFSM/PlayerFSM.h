@@ -5,7 +5,7 @@
 class Player;
 class PlayerState;
 
-#include "PlayerState.h"
+#include "PlayerStates/PlayerState.h"
 
 /**
  * Enumeration of all possible player states.
