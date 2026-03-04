@@ -13,6 +13,7 @@
 - [Technologies Used](#technologies-used)
 - [Features](#features)
 - [Contributions](#contributions)
+- [Next Steps](#next-steps-for-sprint-2)
 
 ## General Information
 
@@ -118,7 +119,9 @@
 ## Contributions
 
 ---
+
 ## Sprint 1
+
 ---
 
 - **Dayton Deatherage:** "Worked on the initial Player class, the initial Finite State Machine, the initial Input Handling class, and the initial Enemy Health and Damage Handling class."
@@ -165,47 +168,45 @@
 - **Conan Doyle:** "Worked on Player FSM architecture, combat integration, tile collision foundations, and build system stabilization."
 
   - **Jira Task: SCRUM‑21 – Combat Animation & Direction Handling**  
-      - [SCRUM‑21](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-21),  
+    - [SCRUM‑21](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-21),  
         [BitBucket Branch](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-21-combat-animation-direction)  
-      - Summary: Implemented correct facing‑direction logic and attack animation handling so the player’s combat visuals update consistently.
+    - Summary: Implemented correct facing‑direction logic and attack animation handling so the player’s combat visuals update consistently.
 
   - **Jira Task: SCRUM‑11 – Basic AABB Tile Collision & Penetration Resolution**  
-      - [SCRUM‑11](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-11),  
+    - [SCRUM‑11](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-11),  
         [BitBucket Commit](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/4449d0666a84d9adff1bf7c2dd9c752512a57118)  
-      - Summary: Added simple AABB tile collision so the player cannot walk through walls and is pushed out of overlapping tiles. (Branch merged and removed.)
+    - Summary: Added simple AABB tile collision so the player cannot walk through walls and is pushed out of overlapping tiles. (Branch merged and removed.)
 
   - **Jira Task: SCRUM‑87 – Stabilize Player Subsystem After Merge Issues**  
-      - [SCRUM‑87](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-87),  
+    - [SCRUM‑87](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-87),  
         [BitBucket Branch](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/scrum-87)  
-      - Summary: Extracted all FSM logic from a bloated Player.cpp into proper standalone files (PlayerFSM, PlayerState, state classes). Cleaned up Player.cpp/.h, fixed includes, removed outdated code, and updated CMakeLists.txt.
+    - Summary: Extracted all FSM logic from a bloated Player.cpp into proper standalone files (PlayerFSM, PlayerState, state classes). Cleaned up Player.cpp/.h, fixed includes, removed outdated code, and updated CMakeLists.txt.
 
   - **Jira Task: SCRUM‑89 – Player FSM Attacking State Integration**  
-      - [SCRUM‑89](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-89),  
+    - [SCRUM‑89](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-89),  
         [BitBucket Branch](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-89-fsm-attacking-integration)  
-      - Summary: Implemented a full Attacking state in the Player FSM. Movement locks during attacks, hitboxes flip based on direction, and timing is driven by the CombatComponent.
+    - Summary: Implemented a full Attacking state in the Player FSM. Movement locks during attacks, hitboxes flip based on direction, and timing is driven by the CombatComponent.
 
   - **Jira Task: SCRUM‑64 – Define Tile Collision Properties (Partial)**  
-      - [SCRUM‑64](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-64),  
+    - [SCRUM‑64](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-64),  
         [BitBucket Branch](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/feature/SCRUM-64-define-tile-collision-properties)  
-      - Summary: Added support for tile collision types (solid, non‑solid, etc.) and updated the Tilemap system to store this metadata.
+    - Summary: Added support for tile collision types (solid, non‑solid, etc.) and updated the Tilemap system to store this metadata.
 
   - **Additional Descriptions for Work (Included in SCRUM‑87 / SCRUM‑89):**  
-      - Built the core PlayerFSM system controlling all player state transitions.  
-      - Implemented all individual player states (Grounded, Jumping, Falling, Dashing, Attacking).  
-      - Cleaned up Player.cpp/.h so movement and input now flow through the FSM.  
-      - Updated MoveInput.h so movement rules depend on the current state.  
-      - Added a debug logging system to show the active state during testing.  
-      - Updated main.cpp to initialize and run the FSM.  
-      - Updated CMakeLists.txt to include all new FSM files.
-
- 
+    - Built the core PlayerFSM system controlling all player state transitions.  
+    - Implemented all individual player states (Grounded, Jumping, Falling, Dashing, Attacking).  
+    - Cleaned up Player.cpp/.h so movement and input now flow through the FSM.  
+    - Updated MoveInput.h so movement rules depend on the current state.  
+    - Added a debug logging system to show the active state during testing.  
+    - Updated main.cpp to initialize and run the FSM.  
+    - Updated CMakeLists.txt to include all new FSM files.
 
 ---
 
 ## Next Steps for Sprint 2
 
-- Refactor directory structure and code to better follow SRP & OCP
-- Implement start game menu screen
+- Refactor directory structure and code to better follow SRP & OCP.
+- Implement start game menu screen.
 - Tile map builder implementation.
 - Build inventory and item systems.
-- Continue tweaking player attacking, health and death systems
+- Continue refining player/enemy attacking, health and death systems.
