@@ -99,15 +99,9 @@ endif()
 
 
 # ------------------------------------------------------------
-# Post-build: Copy Assets folder to output directory
+# Editor (SCRUM-91)
 # ------------------------------------------------------------
-add_custom_command(TARGET dungeon_game POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_SOURCE_DIR}/Assets
-        $<TARGET_FILE_DIR:dungeon_game>/Assets
-)
-
-
+add_subdirectory(Tilemap_editor)
 
 # ------------------------------------------------------------
 # End of CMakeLists.txt
