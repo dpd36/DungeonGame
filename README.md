@@ -137,3 +137,11 @@
   - Jira task: Scrum-41: Task 9: Enemy Attack Patterns
     - [Scrum-41](https://cs3398-io-s26.atlassian.net/browse/SCRUM-41),[Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-41-task-9-enemy-attack-patterns/)
 
+
+- Kory Estrada: "Worked on the Attack Hitbox System, Creating and initializing Jump Controller and jumping timers and lastly created a Test file making checking variables and game mechanics faster"
+   - Jira Task: SCRUM-19: Attack Hitbox System
+      -[SCRUM-19](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-19), [BitBucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-19-task-2-attack-hitbox-system)
+   - Jira Task: SCRUM-9: Add Jumping, Variable Height, Gravity, Coyote Time & Jump Buffering
+      -[SCRUM-9](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-9), [BitBucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-9-task-3-add-jumping-variable-height)
+   - Jira Task: SCRUM-16: Add Unit Tests for Movement Behaviors + Demonstrate Extensibility 
+      -[SCRUM-16](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-16), [BitBucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-16-task-5-add-unit-tests-for-movem)
