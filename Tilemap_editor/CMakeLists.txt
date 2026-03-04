@@ -51,10 +51,12 @@ target_include_directories(TilemapEditor PRIVATE
 )
 
 # ------------------------------------------------------------------------------
-# Dependencies
+# Dependency discovery.
+# If your ROOT CMakeLists already calls find_package(SDL2 ...),
+# then REMOVE the SDL2 line below to avoid duplicate config loads.
 # ------------------------------------------------------------------------------
-# find_package(OpenGL REQUIRED) -- moved to root CMakeLists.txt to be shared
-# with game executable. Inherited by editor from root scope.
+find_package(SDL2 CONFIG REQUIRED)
+find_package(OpenGL REQUIRED)
 
 target_link_libraries(TilemapEditor PRIVATE
     $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
