@@ -1,8 +1,8 @@
-#include "../Player.h"
+#include "../../Player.h"
 #include "PlayerGroundedState.h"
 #include "../PlayerFSM.h"
 #include <algorithm>
-#include "../StateDebug.h"
+#include "StateDebug.h"
 
 
 void PlayerGroundedState::Enter() {
@@ -16,17 +16,19 @@ void PlayerGroundedState::Update(float dt) {
     // -----------------------------
     // Horizontal Movement
     // -----------------------------
+    static float moveHoldTimer = 0.0f;
+
     float moveInput = 0.0f;
     if (player.inputHandler.IsMoveLeftDown())  moveInput -= 1.0f;
     if (player.inputHandler.IsMoveRightDown()) moveInput += 1.0f;
 
     // Sprint detection
     if (moveInput != 0.0f)
-        player.moveHoldTimer += dt;
+        moveHoldTimer += dt;
     else
-        player.moveHoldTimer = 0.0f;
+        moveHoldTimer = 0.0f;
 
-    bool sprint = (player.moveHoldTimer >= player.SPRINT_DELAY);
+    bool sprint = (moveHoldTimer >= player.SPRINT_DELAY);
     float maxSpeed = sprint ? (player.MAX_RUN_SPEED * player.SPRINT_MULTIPLIER)
                             : player.MAX_RUN_SPEED;
 

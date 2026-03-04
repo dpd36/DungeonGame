@@ -1,7 +1,7 @@
-#include "../Player.h"
+#include "../../Player.h"
 #include "PlayerDashingState.h"
 #include "../PlayerFSM.h"
-#include "../StateDebug.h"
+#include "StateDebug.h"
 
 
 void PlayerDashingState::Enter() {
