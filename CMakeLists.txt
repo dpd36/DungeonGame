@@ -76,6 +76,12 @@ if(PKG_CONFIG_FOUND AND SDL2_FOUND)
     target_link_libraries(tests PRIVATE PkgConfig::SDL2)
 endif()
 
+
+# ------------------------------------------------------------
+# Editor (SCRUM-91)
+# ------------------------------------------------------------
+add_subdirectory(Tilemap_editor)
+
 # ------------------------------------------------------------
 # End of CMakeLists.txt
 # ------------------------------------------------------------
