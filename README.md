@@ -149,3 +149,11 @@
       -[SCRUM-9](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-9), [BitBucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-9-task-3-add-jumping-variable-height)
   - Jira Task: SCRUM-16: Add Unit Tests for Movement Behaviors + Demonstrate Extensibility
       -[SCRUM-16](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-16), [BitBucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-16-task-5-add-unit-tests-for-movem)
+
+## Next Steps for Sprint 2
+
+- Refactor directory structure and code to better follow SRP & OCP
+- Implement start game menu screen
+- Tile map builder implementation.
+- Build inventory and item systems.
+- Continue tweaking player attacking, health and death systems
