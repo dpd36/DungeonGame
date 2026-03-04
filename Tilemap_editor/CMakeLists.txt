@@ -28,11 +28,10 @@ target_include_directories(TilemapEditor PRIVATE
 )
 
 # ------------------------------------------------------------------------------
-# Dependency discovery.
-# If your ROOT CMakeLists already calls find_package(SDL2 ...),
-# then REMOVE the SDL2 line below to avoid duplicate config loads.
+# Dependencies
+# SDL2 and OpenGL are already discovered in the root CMakeLists.
+# ImGui is also defined in the root and exposes its include paths PUBLICLY.
 # ------------------------------------------------------------------------------
-find_package(SDL2 CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
 
 # ------------------------------------------------------------------------------
