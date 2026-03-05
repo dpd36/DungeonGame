@@ -19,7 +19,7 @@
 std::vector<TileDefinition> TileRegistry::tiles = {
     { 0, "Empty", 0, CollisionType::None, false },
     { 1, "Wall",  1, CollisionType::Solid, false },
-    { 2, "Water", 2, CollisionType::Liquid, true },
+    { 2, "Water", 2, CollisionType::Water, true },
 };
 /*
     get(int id)
