@@ -6,22 +6,19 @@
 #include "backends/imgui_impl_sdl2.h"
 #include "backends/imgui_impl_opengl3.h"
 
-#include "TileRegistry.h"
+#include "EditorApp.h"
 
 /*
     EditorMain.cpp
     --------------
-    This is the minimal functional entry point for the Tilemap Editor.
+    This file is responsible for:
+      - Initializing SDL and creating the OpenGL window.
+      - Creating and managing the OpenGL context.
+      - Initializing ImGui and its SDL/OpenGL backends.
+      - Running the main event + render loop.
+      - Shutting everything down cleanly.
 
-    SCRUM‑92 Requirements:
-      - Initialize SDL + OpenGL context.
-      - Initialize ImGui with SDL2 + OpenGL3 backends.
-      - Display a simple ImGui window showing TileRegistry contents.
-      - Prove that tile metadata flows correctly into the editor UI.
-
-    This file intentionally avoids any higher‑level editor architecture
-    (EditorApp, TilePalette, TilemapViewport). Those will be introduced
-    in later stories.
+    All editor logic (panels, tools, shared state) lives in EditorApp.
 */
 
 int main(int argc, char** argv)
@@ -36,7 +33,6 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    // Create an OpenGL-enabled window
     SDL_Window* window = SDL_CreateWindow(
         "Tilemap Editor",
         SDL_WINDOWPOS_CENTERED,
@@ -51,10 +47,9 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    // Create OpenGL context
     SDL_GLContext gl_context = SDL_GL_CreateContext(window);
     SDL_GL_MakeCurrent(window, gl_context);
-    SDL_GL_SetSwapInterval(1); // Enable vsync
+    SDL_GL_SetSwapInterval(1); // vsync
 
     // ---------------------------------------------------------------------
     // ImGui Initialization
@@ -63,9 +58,13 @@ int main(int argc, char** argv)
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
 
-    // Initialize ImGui backends
     ImGui_ImplSDL2_InitForOpenGL(window, gl_context);
     ImGui_ImplOpenGL3_Init("#version 150");
+
+    // ---------------------------------------------------------------------
+    // Create the Editor Application
+    // ---------------------------------------------------------------------
+    EditorApp app;
 
     // ---------------------------------------------------------------------
     // Main Loop
@@ -83,27 +82,15 @@ int main(int argc, char** argv)
             }
         }
 
-        // Start new ImGui frame
+        // Begin ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplSDL2_NewFrame();
         ImGui::NewFrame();
 
         // -----------------------------------------------------------------
-        // SCRUM‑92: Minimal TileRegistry viewer
+        // EditorApp: draw all panels
         // -----------------------------------------------------------------
-        ImGui::Begin("Tile Registry");
-
-        for (const auto& t : TileRegistry::all()) {
-            ImGui::Text("ID %d | %s | sprite=%d | collision=%d | animated=%s",
-                t.id,
-                t.name.c_str(),
-                t.spriteIndex,
-                static_cast<int>(t.collision),
-                t.isAnimated ? "true" : "false"
-            );
-        }
-
-        ImGui::End();
+        app.update();
 
         // -----------------------------------------------------------------
         // Rendering
