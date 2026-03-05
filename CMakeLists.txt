@@ -196,6 +196,11 @@ target_include_directories(imgui PUBLIC
     ${CMAKE_SOURCE_DIR}/External/imgui
     ${CMAKE_SOURCE_DIR}/External/imgui/backends
 )
+# FIX: Ensure SDL.h is found by imgui_impl_sdl2.cpp
+target_link_libraries(imgui PUBLIC
+    SDL2::SDL2
+    SDL2::SDL2main
+)
 
 # ------------------------------------------------------------
 # Tilemap Editor (SCRUM‑91 / SCRUM‑92)
