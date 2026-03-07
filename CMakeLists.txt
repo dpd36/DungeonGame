@@ -139,6 +139,30 @@ add_custom_command(TARGET dungeon_game POST_BUILD
 
 
 # ------------------------------------------------------------
+# Editor - Dear ImGui (shared library for game + editor)
+# ------------------------------------------------------------
+add_library(imgui
+    External/imgui/imgui.cpp
+    External/imgui/imgui_draw.cpp
+    External/imgui/imgui_widgets.cpp
+    External/imgui/imgui_tables.cpp
+    External/imgui/imgui_demo.cpp
+    External/imgui/backends/imgui_impl_sdl2.cpp
+    External/imgui/backends/imgui_impl_opengl3.cpp
+)
+# Expose ImGui headers to all targets that link against it (game and editor).
+target_include_directories(imgui PUBLIC
+    ${CMAKE_SOURCE_DIR}/External/imgui
+    ${CMAKE_SOURCE_DIR}/External/imgui/backends
+)
+
+# ------------------------------------------------------------
+# Tilemap Editor (SCRUM‑91 / SCRUM‑92)
+# ------------------------------------------------------------
+add_subdirectory(Tilemap_editor)
+
+
+# ------------------------------------------------------------
 # End of CMakeLists.txt
 # ------------------------------------------------------------
 # This file is intentionally simple, stable, and portable.
