@@ -92,12 +92,22 @@ void Game::FixedUpdate(float fixedDt)
 
             if (it->IsDead()) {
                 std::cout << "Enemy defeated!" << std::endl;
+                
+                // Generate loot from the defeated enemy
+                auto loot = it->GenerateLoot();
+                for (auto& item : loot) {
+                    dropSystem.AddItem(std::move(item));
+                }
+                
                 it = enemies.erase(it);
                 continue;
             }
         }
         ++it;
     }
+
+    // Check if player picked up any items
+    dropSystem.CheckPlayerCollisions(player);
 }
 
 void Game::ApplyGroundCollision(Player& player)
@@ -129,6 +139,9 @@ void Game::Render() const
     for (const auto& enemy : enemies) {
         enemy.Render(renderer);
     }
+
+    // Items
+    dropSystem.Render(renderer);
 
     SDL_RenderPresent(renderer);
 }

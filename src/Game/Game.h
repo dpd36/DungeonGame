@@ -5,6 +5,7 @@
 #include <vector>
 #include "../Player/Player.h"
 #include "../Enemy/Enemy.h"
+#include "../Item/ItemDropSystem.h"
 
 class Game {
 public:
@@ -27,6 +28,7 @@ private:
 
     Player player;
     std::vector<Enemy> enemies;
+    ItemDropSystem dropSystem;
 
     // Timing
     const float PHYSICS_STEP = 1.0f / 60.0f;
