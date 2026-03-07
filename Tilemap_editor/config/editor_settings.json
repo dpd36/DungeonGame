@@ -1,0 +1,44 @@
+{
+    "grid": {
+        "chunkColor": [
+            255,
+            0,
+            0,
+            80
+        ],
+        "chunkSize": 16,
+        "gridColor": [
+            255,
+            255,
+            255,
+            40
+        ],
+        "gridThickness": 1.0,
+        "showChunkBoundaries": true,
+        "showGrid": true,
+        "zoomAffectsThickness": true
+    },
+    "imguiLayoutIni": "",
+    "performance": {
+        "cacheGridLines": false,
+        "cullOffscreenGridLines": true
+    },
+    "theme": {
+        "gridColorDark": [
+            255,
+            255,
+            255,
+            40
+        ],
+        "gridColorLight": [
+            200,
+            200,
+            200,
+            40
+        ],
+        "themeName": "dark"
+    },
+    "viewport": {
+        "zoom": 1.0
+    }
+}
