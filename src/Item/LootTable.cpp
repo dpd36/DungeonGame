@@ -15,7 +15,7 @@ std::vector<std::unique_ptr<Item>> BasicEnemyLootTable::GenerateLoot(float dropX
     
     // 70% chance to drop health potion
     if (roll < 70) {
-        std::cout << "[BasicEnemyLootTable] Success! Creating health potion" << std::endl;
+        loot.push_back(std::make_unique<HealthPotion>(dropX, dropY));
     }
     else {
         std::cout << "[BasicEnemyLootTable] No loot dropped" << std::endl;
