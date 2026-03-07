@@ -87,9 +87,10 @@ endif()
 # ------------------------------------------------------------
 # Link SDL2 to the game
 # ------------------------------------------------------------
+find_package(SDL2 CONFIG REQUIRED)
 target_link_libraries(dungeon_game PRIVATE
-    SDL2::SDL2
-    SDL2::SDL2main
+    $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
+    $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
 )
 
 # Optional pkg-config fallback (Linux/macOS)
@@ -138,8 +139,8 @@ target_include_directories(imgui PUBLIC
 
 # Ensure SDL2 symbols resolve for imgui_impl_sdl2.cpp
 target_link_libraries(imgui PUBLIC
-    SDL2::SDL2
-    SDL2::SDL2main
+    $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
+    $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
 )
 
 
