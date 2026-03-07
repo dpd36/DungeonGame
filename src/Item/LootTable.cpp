@@ -1,4 +1,6 @@
 #include "LootTable.h"
+#include "Item.h"
+#include "HealthPotion.h"
 #include <cstdlib>
 #include <iostream>
 
