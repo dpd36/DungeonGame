@@ -1,0 +1,38 @@
+[Window][MainDockspaceWindow]
+Pos=0,0
+Size=1600,900
+Collapsed=0
+
+[Window][Debug##Default]
+Pos=60,60
+Size=400,400
+Collapsed=0
+
+[Window][Tile Registry]
+Pos=1144,27
+Size=442,857
+Collapsed=0
+
+[Window][Tilemap Viewport]
+Pos=592,83
+Size=531,555
+Collapsed=0
+
+[Window][Tools]
+Pos=15,35
+Size=395,337
+Collapsed=0
+
+[Window][Layout Manager]
+Pos=16,389
+Size=394,362
+Collapsed=0
+
+[Window][Save Layout As]
+Pos=672,411
+Size=256,77
+Collapsed=0
+
+[Docking][Data]
+DockSpace ID=0xB3380ADE Window=0x4D22032A Pos=8,8 Size=1584,884 CentralNode=1
+
