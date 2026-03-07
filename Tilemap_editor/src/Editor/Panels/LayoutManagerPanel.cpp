@@ -50,14 +50,6 @@ void LayoutManagerPanel::drawCurrentLayoutSection()
 
     ImGui::Text("Current Layout: %s", current.c_str());
 
-    if (ImGui::Button("Load"))
-    {
-        if (!current.empty())
-            layoutManager->loadLayout(current);
-    }
-
-    ImGui::SameLine();
-
     if (ImGui::Button("Save As"))
     {
         memset(saveNameBuffer, 0, sizeof(saveNameBuffer));
@@ -67,16 +59,12 @@ void LayoutManagerPanel::drawCurrentLayoutSection()
 
     ImGui::SameLine();
 
-    if (ImGui::Button("Reset"))
-    {
-        ImGui::LoadIniSettingsFromMemory("");
-    }
-
     if (ImGui::Button("Load Default Layout"))
     {
         layoutManager->loadDefaultLayout();
     }
 }
+
 
 /* -------------------------------------------------------------
    Layout List
@@ -125,16 +113,19 @@ void LayoutManagerPanel::drawSaveAsModal()
         {
             std::string name = saveNameBuffer;
 
+            // Block reserved names
             if (name == "default" || name == "default_editor_layout")
             {
                 ImGui::OpenPopup("DefaultBlocked");
             }
+            // If layout already exists → ask for overwrite
             else if (layoutManager->layoutExists(name))
             {
                 pendingOverwriteName = name;
                 showOverwriteModal = true;
                 ImGui::OpenPopup("Overwrite?");
             }
+            // Otherwise → save immediately
             else
             {
                 layoutManager->saveLayoutAs(name, false);
@@ -151,6 +142,7 @@ void LayoutManagerPanel::drawSaveAsModal()
             ImGui::CloseCurrentPopup();
         }
 
+        // Default-blocked popup
         if (ImGui::BeginPopup("DefaultBlocked"))
         {
             ImGui::Text("The default layout cannot be overwritten.");
@@ -162,6 +154,7 @@ void LayoutManagerPanel::drawSaveAsModal()
         ImGui::EndPopup();
     }
 }
+
 
 /* -------------------------------------------------------------
    Overwrite Modal

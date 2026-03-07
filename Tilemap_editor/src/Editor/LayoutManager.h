@@ -1,46 +1,31 @@
 #pragma once
 #include <string>
 #include <vector>
+#include <filesystem>
 
-#include "EditorPanel.h"
-
-class LayoutManager;
-
-class LayoutManagerPanel : public EditorPanel
+class LayoutManager
 {
 public:
-    explicit LayoutManagerPanel(LayoutManager* manager);
+    LayoutManager();
 
-    const char* name() const override { return "Layout Manager"; }
-    void draw() override {}
-    void draw(bool* isOpen);
+    void initialize();
+
+    std::vector<std::string> listLayouts() const;
+    bool layoutExists(const std::string& name) const;
+
+    std::string getCurrentLayout() const;
+
+    void saveLayoutAs(const std::string& name, bool overwrite = false);
+    void loadLayout(const std::string& name);
+    void loadDefaultLayout();
+
     void renameLayout(const std::string& oldName, const std::string& newName);
     void deleteLayout(const std::string& name);
 
 private:
-    LayoutManager* layoutManager;
-
-    int selectedIndex = -1;
-
-    bool showSaveAsModal = false;
-    bool showOverwriteModal = false;
-    bool showRenameModal = false;
-    bool showDeleteModal = false;
-
-    char saveNameBuffer[256] = {0};
-    char renameBuffer[256] = {0};
-
-    std::string pendingOverwriteName;
-    std::string pendingRenameName;
-    std::string pendingDeleteName;
-
-    void drawLayoutList();
-    void drawSaveAsModal();
-    void drawOverwriteModal();
-    void drawRenameModal();
-    void drawDeleteModal();
-    
-
+    std::filesystem::path rootDir;
+    std::filesystem::path layoutsDir;
+    std::string currentLayout;
 };
 
 
