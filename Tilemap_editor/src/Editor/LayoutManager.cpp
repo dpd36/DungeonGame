@@ -4,20 +4,77 @@
 #include <fstream>
 #include <iterator>
 
+
+// -------------------------------------------------------------
+// Helper functions (must be above LayoutManager methods)
+// -------------------------------------------------------------
+
+/* -------------------------------------------------------------
+   Read Current Layout File
+------------------------------------------------------------- */
+static std::string readCurrentLayoutFile(const std::filesystem::path& rootDir)
+{
+    auto file = rootDir / "current_layout.txt";
+
+    if (!std::filesystem::exists(file))
+        return "";
+
+    std::ifstream in(file);
+    std::string name;
+    std::getline(in, name);
+    return name;
+}
+
+/* -------------------------------------------------------------
+   Write Current Layout File
+------------------------------------------------------------- */
+static void writeCurrentLayoutFile(const std::filesystem::path& rootDir, const std::string& name)
+{
+    auto file = rootDir / "current_layout.txt";
+    std::ofstream out(file, std::ios::trunc);
+    out << name;
+}
+
+//##############################################################
+/* -------------------------------------------------------------
+   Constructor
+------------------------------------------------------------- */
 LayoutManager::LayoutManager()
 {
-    rootDir = std::filesystem::current_path();
-    layoutsDir = rootDir / "config" / "layouts";
+    std::filesystem::path base = std::filesystem::path(__FILE__).parent_path();
+    base = base.parent_path().parent_path(); // src/Editor → Tilemap_editor
+
+    rootDir = base / "config" / "layouts";
+    layoutsDir = rootDir;
 
     if (!std::filesystem::exists(layoutsDir))
         std::filesystem::create_directories(layoutsDir);
 }
 
+
+
+/* -------------------------------------------------------------
+   Initialization
+------------------------------------------------------------- */
 void LayoutManager::initialize()
 {
-    loadDefaultLayout();
+    std::string last = readCurrentLayoutFile(rootDir);
+
+    if (!last.empty() && layoutExists(last))
+    {
+        loadLayout(last);
+        currentLayout = last;
+    }
+    else
+    {
+        loadDefaultLayout();
+        currentLayout = "default";
+    }
 }
 
+/* -------------------------------------------------------------
+   List Layouts
+------------------------------------------------------------- */
 std::vector<std::string> LayoutManager::listLayouts() const
 {
     std::vector<std::string> result;
@@ -38,6 +95,9 @@ std::vector<std::string> LayoutManager::listLayouts() const
     return result;
 }
 
+/* -------------------------------------------------------------
+   Layout Exists
+------------------------------------------------------------- */
 bool LayoutManager::layoutExists(const std::string& name) const
 {
     auto path = layoutsDir / (name + ".ini");
@@ -49,6 +109,9 @@ std::string LayoutManager::getCurrentLayout() const
     return currentLayout;
 }
 
+/* -------------------------------------------------------------
+   Save Layout As
+------------------------------------------------------------- */
 void LayoutManager::saveLayoutAs(const std::string& name, bool overwrite)
 {
     if (!std::filesystem::exists(layoutsDir))
@@ -66,8 +129,12 @@ void LayoutManager::saveLayoutAs(const std::string& name, bool overwrite)
     file.write(ini, size);
 
     currentLayout = name;
+    writeCurrentLayoutFile(rootDir, name);
 }
 
+/* -------------------------------------------------------------
+   Load Layout
+------------------------------------------------------------- */
 void LayoutManager::loadLayout(const std::string& name)
 {
     auto path = layoutsDir / (name + ".ini");
@@ -82,8 +149,12 @@ void LayoutManager::loadLayout(const std::string& name)
     ImGui::LoadIniSettingsFromMemory(ini.c_str());
 
     currentLayout = name;
+    writeCurrentLayoutFile(rootDir, name);
 }
 
+/* -------------------------------------------------------------
+   Load Default Layout
+------------------------------------------------------------- */
 void LayoutManager::loadDefaultLayout()
 {
     auto path = rootDir / "config" / "default_editor_layout.ini";
@@ -105,6 +176,9 @@ void LayoutManager::loadDefaultLayout()
     currentLayout = "default";
 }
 
+/* -------------------------------------------------------------
+   Rename Layout
+------------------------------------------------------------- */
 void LayoutManager::renameLayout(const std::string& oldName, const std::string& newName)
 {
     auto oldPath = layoutsDir / (oldName + ".ini");
@@ -117,6 +191,9 @@ void LayoutManager::renameLayout(const std::string& oldName, const std::string& 
         currentLayout = newName;
 }
 
+/* -------------------------------------------------------------
+   Delete Layout
+------------------------------------------------------------- */
 void LayoutManager::deleteLayout(const std::string& name)
 {
     auto path = layoutsDir / (name + ".ini");
@@ -127,5 +204,4 @@ void LayoutManager::deleteLayout(const std::string& name)
     if (currentLayout == name)
         currentLayout = "default";
 }
-
 
