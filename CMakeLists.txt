@@ -1,6 +1,19 @@
 cmake_minimum_required(VERSION 3.20)
 
+# ------------------------------------------------------------
+# Project Definition
+# ------------------------------------------------------------
 project(dungeongame LANGUAGES CXX)
+
+# Force activation of vcpkg toolchain for all CMakePresets
+# (CMAKE_TOOLCHAIN_FILE is set by presets; this ensures consistent behavior)
+if(CMAKE_TOOLCHAIN_FILE)
+    include(${CMAKE_TOOLCHAIN_FILE})
+endif()
+
+# Temporary workaround to disable vcpkg version checks
+set(VCPKG_POLICY_SKIP_VERSION_CHECKS enable)
+
 
 # ------------------------------------------------------------
 # C++ standard
@@ -8,11 +21,14 @@ project(dungeongame LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+
 # ------------------------------------------------------------
 # Source files (explicit, safe, no recursion)
 # ------------------------------------------------------------
 set(GAME_SOURCES
     src/main.cpp
+
+    # Player system
     src/Player/Player.cpp
     src/Player/InputHandler/InputHandler.cpp
     src/Player/JumpController/JumpController.cpp
@@ -26,15 +42,18 @@ set(GAME_SOURCES
     src/Player/PlayerFSM/PlayerStates/PlayerJumpingState.cpp
     src/Player/PlayerFSM/PlayerStates/PlayerAttackingState.cpp
 
+    # Tilemap system
     src/Tilemap/Tilemap.cpp
     src/Tilemap/TilemapLoader.cpp
 
+    # Collision system
     src/Collision/Collision.cpp
 
     # Enemy system
     src/Enemy/Enemy.cpp
     src/EnemyHealth/EnemyHealth.cpp
 
+    # Game root
     src/Game/Game.cpp
 
 )
@@ -44,12 +63,34 @@ set(GAME_SOURCES
 # ------------------------------------------------------------
 add_executable(dungeon_game ${GAME_SOURCES})
 
+# Windows-specific linker flags
 if(WIN32)
     set_property(TARGET dungeon_game PROPERTY LINK_FLAGS "/SUBSYSTEM:CONSOLE")
 endif()
 
+
 # ------------------------------------------------------------
-# Include directories
+# Link SDL2 to the game
+# ------------------------------------------------------------
+target_link_libraries(dungeon_game PRIVATE
+    SDL2::SDL2
+    SDL2::SDL2main
+)
+
+# Optional pkg-config fallback (Linux/macOS)
+if(PKG_CONFIG_FOUND AND SDL2_FOUND)
+    target_link_libraries(tests PRIVATE PkgConfig::SDL2)
+endif()
+
+
+# ------------------------------------------------------------
+# OpenGL (used by editor and potentially game)
+# ------------------------------------------------------------
+find_package(OpenGL REQUIRED)
+
+
+# ------------------------------------------------------------
+# Include Directories
 # ------------------------------------------------------------
 target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}
@@ -57,24 +98,8 @@ target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}/Player/PlayerStates
     ${CMAKE_SOURCE_DIR}/Tilemap
     ${CMAKE_SOURCE_DIR}/Collision
-
-    # Enemy include folder
     ${CMAKE_SOURCE_DIR}/Enemy
 )
-
-# ------------------------------------------------------------
-# SDL2 (vcpkg CONFIG mode)
-# ------------------------------------------------------------
-find_package(SDL2 CONFIG REQUIRED)
-
-target_link_libraries(dungeon_game PRIVATE
-    SDL2::SDL2
-    SDL2::SDL2main
-)
-
-if(PKG_CONFIG_FOUND AND SDL2_FOUND)
-    target_link_libraries(tests PRIVATE PkgConfig::SDL2)
-endif()
 
 
 # ------------------------------------------------------------
@@ -89,16 +114,19 @@ add_library(imgui
     External/imgui/backends/imgui_impl_sdl2.cpp
     External/imgui/backends/imgui_impl_opengl3.cpp
 )
-# Expose ImGui headers to all targets that link against it (game and editor).
+
+# Expose ImGui headers to all targets that link against it
 target_include_directories(imgui PUBLIC
     ${CMAKE_SOURCE_DIR}/External/imgui
     ${CMAKE_SOURCE_DIR}/External/imgui/backends
 )
-# FIX: Ensure SDL.h is found by imgui_impl_sdl2.cpp
+
+# Ensure SDL2 symbols resolve for imgui_impl_sdl2.cpp
 target_link_libraries(imgui PUBLIC
     SDL2::SDL2
     SDL2::SDL2main
 )
+
 
 # ------------------------------------------------------------
 # Tilemap Editor (SCRUM‑91 / SCRUM‑92)
