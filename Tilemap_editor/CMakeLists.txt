@@ -1,43 +1,61 @@
 cmake_minimum_required(VERSION 3.20)
 
 # ------------------------------------------------------------------------------
-# Define the Tilemap Editor executable.
-# The target name "TilemapEditor" must be used consistently everywhere.
+# Tilemap Editor Executable
 # ------------------------------------------------------------------------------
 add_executable(TilemapEditor
     src/EditorMain.cpp
+
+    # Core editor application
+    src/Editor/EditorApp.cpp
+    src/Editor/EditorApp.h
+
+    # Settings subsystem
+    src/Editor/Settings/EditorSettings.cpp
+    src/Editor/Settings/EditorSettings.h
+
+    # Grid rendering subsystem
+    src/Editor/Grid/GridRenderer.cpp
+    src/Editor/Grid/GridRenderer.h
+
+    # Panels
+    src/Editor/Panels/MenuBarPanel.cpp
+    src/Editor/Panels/MenuBarPanel.h
+    src/Editor/Panels/ToolsPanel.cpp
+    src/Editor/Panels/ToolsPanel.h
+    src/Editor/Panels/TilemapViewportPanel.cpp
+    src/Editor/Panels/TilemapViewportPanel.h
+    src/Editor/Panels/TileRegistryPanel.cpp
+    src/Editor/Panels/TileRegistryPanel.h
+    src/Editor/Panels/LayoutManagerPanel.cpp
+    src/Editor/Panels/LayoutManagerPanel.h
+
+    # Shared editor interfaces
+    src/EditorPanel.h
+    src/Editor/LayoutManager.cpp
+    src/Editor/LayoutManager.h
+
+    # Tile registry (shared with engine/editor)
     src/TileRegistry.cpp
     src/TileRegistry.h
-
-    # Planned editor modules (not created yet)
-    # src/EditorApp.cpp
-    # src/EditorApp.h
-    # src/TilePalette.cpp
-    # src/TilePalette.h
-    # src/TilePropertiesPanel.cpp
-    # src/TilePropertiesPanel.h
-    # src/TilemapViewport.cpp
-    # src/TilemapViewport.h
+    src/TileDefinition.h
+    src/CollisionType.h
 )
 
 # ------------------------------------------------------------------------------
-# Include the editor's src/ directory so headers can be included cleanly.
+# Include paths
 # ------------------------------------------------------------------------------
 target_include_directories(TilemapEditor PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/json
 )
 
 # ------------------------------------------------------------------------------
 # Dependencies
-# SDL2 and OpenGL are already discovered in the root CMakeLists.
-# ImGui is also defined in the root and exposes its include paths PUBLICLY.
 # ------------------------------------------------------------------------------
-find_package(OpenGL REQUIRED)
+# find_package(OpenGL REQUIRED) -- moved to root CMakeLists.txt to be shared
+# with game executable. Inherited by editor from root scope.
 
-# ------------------------------------------------------------------------------
-# Link against SDL2, OpenGL, and the shared ImGui target.
-# "imgui" must be defined in the root CMakeLists.
-# ------------------------------------------------------------------------------
 target_link_libraries(TilemapEditor PRIVATE
     SDL2::SDL2
     SDL2::SDL2main
@@ -46,18 +64,15 @@ target_link_libraries(TilemapEditor PRIVATE
 )
 
 # ------------------------------------------------------------------------------
-# Require C++20 for this target.
+# C++ Standard
 # ------------------------------------------------------------------------------
 target_compile_features(TilemapEditor PRIVATE cxx_std_20)
 
 # ------------------------------------------------------------------------------
-# Windows-specific linker settings.
-# /SUBSYSTEM:CONSOLE ensures a console window appears for logging.
-# This block is skipped on macOS and Linux.
+# Windows-specific linker settings
 # ------------------------------------------------------------------------------
 if (WIN32 AND MSVC)
     set_target_properties(TilemapEditor PROPERTIES
         LINK_FLAGS "/SUBSYSTEM:CONSOLE"
     )
 endif()
-
