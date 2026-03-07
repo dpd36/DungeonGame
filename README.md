@@ -30,6 +30,7 @@
 - SDL2_mixer — For sound effects and background music: [https://www.libsdl.org/projects/SDL_mixer/](https://www.libsdl.org/projects/SDL_mixer/)  
 - CMake — Build system for cross-platform compilation and asset management: [https://cmake.org/](https://cmake.org/)  
 - Custom C++ (C++17/20 features) for game logic, physics (AABB collisions), procedural generation (cellular automata + chunk stitching), animations, and state machines.  
+- OpenGL — Rendering backend for the editor’s viewport and grid system.
 - Optional: Dear ImGui for debug tools, JSON (e.g., nlohmann/json) for data-driven weapon/monster configs.
 
 ## Features
