@@ -57,8 +57,8 @@ target_include_directories(TilemapEditor PRIVATE
 # with game executable. Inherited by editor from root scope.
 
 target_link_libraries(TilemapEditor PRIVATE
-    SDL2::SDL2
-    SDL2::SDL2main
+    $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
+    $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
     OpenGL::GL
     imgui
 )
