@@ -12,8 +12,9 @@
         "displayName": "Windows Debug",
         "generator": "Ninja",
         "binaryDir": "${sourceDir}/build/debug",
-        "toolchainFile": "C:/vcpkg/scripts/buildsystems/vcpkg.cmake",
         "cacheVariables": {
+          "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/vcpkg/scripts/buildsystems/vcpkg.cmake",
+          "VCPKG_FEATURE_FLAGS": "manifests",
           "CMAKE_BUILD_TYPE": "Debug",
           "CMAKE_CXX_STANDARD": "17",
           "VCPKG_TARGET_TRIPLET": "x64-windows",
@@ -26,11 +27,12 @@
         "displayName": "Windows Release",
         "generator": "Ninja",
         "binaryDir": "${sourceDir}/build/release",
-        "toolchainFile": "C:/vcpkg/scripts/buildsystems/vcpkg.cmake",
         "cacheVariables": {
+          "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/vcpkg/scripts/buildsystems/vcpkg.cmake",
           "CMAKE_BUILD_TYPE": "Release",
           "CMAKE_CXX_STANDARD": "17",
           "VCPKG_TARGET_TRIPLET": "x64-windows",
+          "VCPKG_FEATURE_FLAGS": "manifests",
           "CMAKE_C_COMPILER": "cl.exe",
           "CMAKE_CXX_COMPILER": "cl.exe"
 
