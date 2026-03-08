@@ -56,13 +56,6 @@ void LayoutManagerPanel::drawCurrentLayoutSection()
         showSaveAsModal = true;
         ImGui::OpenPopup("Save Layout As");
     }
-
-    ImGui::SameLine();
-
-    if (ImGui::Button("Load Default Layout"))
-    {
-        layoutManager->loadDefaultLayout();
-    }
 }
 
 
@@ -85,16 +78,70 @@ void LayoutManagerPanel::drawLayoutList()
             selectedIndex = i;
         }
     }
-
     ImGui::EndChild();
 
+    //-------------------------------------------------------------
+    // Load Selected Button
+    //-------------------------------------------------------------
+    bool hasSelection = (selectedIndex >= 0 && selectedIndex < layouts.size());
+
+    // Load Selected
     if (ImGui::Button("Load Selected"))
     {
-        if (selectedIndex >= 0 && selectedIndex < layouts.size())
+        if (hasSelection)
         {
             layoutManager->loadLayout(layouts[selectedIndex]);
         }
     }
+
+    ImGui::SameLine();
+
+    //-------------------------------------------------------------
+    // Save Selected Button (disabled when no selection)
+    //-------------------------------------------------------------
+    if (!hasSelection)
+        ImGui::BeginDisabled();
+
+    if (ImGui::Button("Save Selected"))
+    {
+        std::string name = layouts[selectedIndex];
+
+        if (name == "default" || name == "default_editor_layout")
+        {
+            ImGui::OpenPopup("DefaultBlocked");
+        }
+        else
+        {
+            layoutManager->saveLayoutAs(name, true); // overwrite
+            showSaveConfirmation = true;             // <-- NEW
+        }
+    }
+
+    if (!hasSelection)
+        ImGui::EndDisabled();
+
+    //-------------------------------------------------------------
+    // Confirmation Popup (after saving)
+    //-------------------------------------------------------------
+    if (showSaveConfirmation)
+    {
+        ImGui::OpenPopup("LayoutSaved");
+    }
+
+    if (ImGui::BeginPopupModal("LayoutSaved", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::Text("Layout saved successfully.");
+
+        if (ImGui::Button("OK"))
+        {
+            showSaveConfirmation = false;
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::EndPopup();
+    }
+
+
 }
 
 /* -------------------------------------------------------------
@@ -188,6 +235,4 @@ void LayoutManagerPanel::drawOverwriteModal()
         ImGui::EndPopup();
     }
 }
-
-
 

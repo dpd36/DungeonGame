@@ -21,7 +21,7 @@ private:
     LayoutManager* layoutManager;
 
     int selectedIndex = -1;
-
+    bool showSaveConfirmation = false;
     bool showSaveAsModal = false;
     bool showOverwriteModal = false;
     bool showRenameModal = false;
