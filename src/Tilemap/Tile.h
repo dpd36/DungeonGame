@@ -1,9 +1,26 @@
 /**
  * Tile.h
  * ------
- * Represents a single tile in the Tilemap. Designed for expandability:
- * new gameplay, rendering, and collision properties can be added without
- * breaking existing systems.
+ * Represents a single tile in the Tilemap.
+ *
+ * This struct is intentionally lightweight and POD-like so that:
+ *   - It can be stored efficiently in large Tilemap grids.
+ *   - It can be trivially serialized/deserialized by loaders.
+ *   - It can be edited easily by the in‑engine tile palette (SCRUM‑96).
+ *
+ * Context:
+ * -----------------
+ * Introduces tile‑level collision metadata. This file defines the
+ * authoritative schema for all tile collision properties used by:
+ *   - The collision system (Collision.cpp)
+ *   - The TilemapLoader (TilemapLoader.cpp)
+ *   - The editor tile palette (SCRUM‑96)
+ *
+ * Forward Compatibility:
+ * ----------------------
+ * Even if the current game does not require hazards, ladders, slopes, etc.,
+ * defining these fields now prevents schema churn and avoids future migrations.
+ * These fields default to `false` and do not affect existing systems.
  */
 
 #pragma once
@@ -11,13 +28,45 @@
 #include <string>
 
 struct Tile {
-    int id = 0;                // Tile type or sprite index
 
-    // Collision properties (SCRUM-64)
-    bool isSolid = false;      // Blocks movement
-    bool isOneWay = false;     // Allows upward pass-through
+    // -------------------------------------------------------------------------
+    // Identification
+    // -------------------------------------------------------------------------
+    // `id` is a generic identifier for the tile type or sprite index.
+    // It does NOT imply behavior — behavior is defined by the metadata below.
+    int id = 0;
 
-    // Optional future expansion (not used yet)
-    // These allow the tile system to grow without redesign.
+
+    // -------------------------------------------------------------------------
+    // Collision & Gameplay Metadata
+    // -------------------------------------------------------------------------
+    // These booleans define how the tile interacts with the player and physics.
+    // Only `isSolid` is currently used by the collision system, but the others
+    // are included for forward compatibility with future mechanics.
+    //
+    // All fields default to `false` so that empty tiles behave as non‑blocking.
+    // -------------------------------------------------------------------------
+
+    bool isSolid = false;       // Blocks movement entirely (walls, ground)
+    bool isOneWay = false;      // One‑way platforms (collide downward only)
+    bool isHazard = false;      // Damages the player (spikes, lava, traps)
+    bool isLadder = false;      // Allows vertical climbing
+    bool isSlope = false;       // Sloped tile (future physics integration)
+    bool isBreakable = false;   // Can be destroyed by player or events
+
+
+    // -------------------------------------------------------------------------
+    // Custom Properties (Editor‑Defined)
+    // -------------------------------------------------------------------------
+    // Arbitrary key/value pairs for future expansion.
+    // Useful for:
+    //   - Scripted interactions
+    //   - Tile variants
+    //   - Editor metadata
+    //   - Procedural generation tags
+    //
+    // Not currently used by the engine, but included for flexibility.
+    // -------------------------------------------------------------------------
     std::unordered_map<std::string, std::string> customProperties;
 };
+
