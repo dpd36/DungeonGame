@@ -1,6 +1,10 @@
 #include "Game.h"
 #include <iostream>
 
+// Forward declarations for test code
+#include "Generation/TestChunkLoading.h"
+
+
 Game::Game(SDL_Window* w, SDL_Renderer* r)
     : window(w), renderer(r),
       player(400.0f, 300.0f),

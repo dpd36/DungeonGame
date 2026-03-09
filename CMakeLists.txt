@@ -13,6 +13,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # ------------------------------------------------------------
 set(GAME_SOURCES
     src/main.cpp
+    # Player system
     src/Player/Player.cpp
     src/Player/InputHandler/InputHandler.cpp
     src/Player/JumpController/JumpController.cpp
@@ -25,16 +26,19 @@ set(GAME_SOURCES
     src/Player/PlayerFSM/PlayerStates/PlayerGroundedState.cpp
     src/Player/PlayerFSM/PlayerStates/PlayerJumpingState.cpp
     src/Player/PlayerFSM/PlayerStates/PlayerAttackingState.cpp
-
+    # Tilemap system
     src/Tilemap/Tilemap.cpp
     src/Tilemap/TilemapLoader.cpp
-
     src/Collision/Collision.cpp
-
+    # Chunk generation system
+    src/Generation/TestChunkLoading.cpp
+    src/Generation/ChunkTemplate.cpp
+    src/Generation/ChunkTemplateLoader.cpp
+    src/Generation/ChunkRegistry.cpp
     # Enemy system
     src/Enemy/Enemy.cpp
     src/EnemyHealth/EnemyHealth.cpp
-
+    # Game core
     src/Game/Game.cpp
 
 )
@@ -53,13 +57,18 @@ endif()
 # ------------------------------------------------------------
 target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}
+    ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/Player
     ${CMAKE_SOURCE_DIR}/Player/PlayerStates
     ${CMAKE_SOURCE_DIR}/Tilemap
     ${CMAKE_SOURCE_DIR}/Collision
 
+    # Third-party libraries
+    ${CMAKE_SOURCE_DIR}/Thirdparty/Include
+
     # Enemy include folder
     ${CMAKE_SOURCE_DIR}/Enemy
+
 )
 
 # ------------------------------------------------------------
@@ -75,6 +84,18 @@ target_link_libraries(dungeon_game PRIVATE
 if(PKG_CONFIG_FOUND AND SDL2_FOUND)
     target_link_libraries(tests PRIVATE PkgConfig::SDL2)
 endif()
+
+
+# ------------------------------------------------------------
+# Post-build: Copy Assets folder to output directory
+# ------------------------------------------------------------
+add_custom_command(TARGET dungeon_game POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/Assets
+        $<TARGET_FILE_DIR:dungeon_game>/Assets
+)
+
+
 
 # ------------------------------------------------------------
 # End of CMakeLists.txt

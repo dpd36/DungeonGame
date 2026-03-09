@@ -1,0 +1,23 @@
+{
+  "id": "chunk_deadend",
+  "width": 8,
+  "height": 6,
+  "difficulty": 1,
+  "biome": "default",
+
+  "entrances": {
+    "left": true,
+    "right": false,
+    "top": false,
+    "bottom": false
+  },
+
+  "tiles": [
+    [1,1,1,1,1,1,1,1],
+    [1,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,1],
+    [1,0,0,0,0,0,0,1],
+    [1,1,1,1,1,1,1,1]
+  ]
+}
