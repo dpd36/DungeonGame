@@ -59,3 +59,37 @@ $RECYCLE.BIN/
 *.user
 *.userprefs
 *.suo
+
+# ============================
+# Debug Configuration Files
+# ============================
+# Debug config These allow developers to 
+# have Local debug configs that are 
+# not shared or overwritten by others.
+
+# Canonical config stays tracked
+!config/DebugConfig.json
+
+# Local developer overrides (ignored)
+config/*.local.json
+config/DebugConfig.local.json
+
+# ============================
+# Editor Layout Files
+# ============================
+
+# Keep the default layout tracked
+!Tilemap_editor/config/layouts/default_editor_layout.ini
+
+# Ignore all user-specific or auto-generated layouts
+Tilemap_editor/config/layouts/*.local.ini
+Tilemap_editor/config/layouts/*.autosave.ini
+Tilemap_editor/config/layouts/*.backup.ini
+Tilemap_editor/config/layouts/*.tmp
+
+# If the editor ever writes dynamic layouts:
+Tilemap_editor/config/layouts/user_*.ini
+
+# Logs (runtime-generated)
+logs/
+*.log
