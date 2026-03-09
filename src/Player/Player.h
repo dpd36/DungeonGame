@@ -90,10 +90,16 @@ public:
     static constexpr float ATTACK_DURATION = 0.25f;
     static constexpr float ATTACK_COOLDOWN = 0.35f;
     static constexpr float ATTACK_RANGE = 40.0f;
+    static constexpr float DAMAGE_COOLDOWN = 0.6f;
+    static constexpr float KNOCKBACK_FORCE = -400.0f;
 
     // Damage flash
     float damageFlashTimer = 0.0f;
     static constexpr float DAMAGE_FLASH_DURATION = 0.2f;
+
+    // Damage handling
+    float damageCooldownTimer = 0.0f;
+    float damageKnockbackVelocity = 0.0f;
 
     std::unique_ptr<PlayerFSM> fsm;
 };
