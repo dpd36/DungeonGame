@@ -132,6 +132,7 @@ target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}/Collision
     ${CMAKE_SOURCE_DIR}/Item
     ${CMAKE_SOURCE_DIR}/Enemy
+
 )
 
 
