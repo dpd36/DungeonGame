@@ -3,6 +3,8 @@
 
 // Forward declarations for test code
 #include "Generation/TestChunkLoading.h"
+#include "DebugSystem/DebugConfig.h"
+#include "DebugSystem/DebugOverlay.h"
 
 
 Game::Game(SDL_Window* w, SDL_Renderer* r)
@@ -24,6 +26,9 @@ Game::~Game()
 bool Game::Init()
 {
     if (!window || !renderer) return false;
+    // Load debug configuration first
+    DebugSystem::Get().LoadConfig();
+    
     return true;
 }
 
@@ -131,6 +136,9 @@ void Game::Render() const
     SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
     SDL_Rect ground = {0, 570, 800, 30};
     SDL_RenderFillRect(renderer, &ground);
+
+    // Debug overlay
+    DebugOverlay::Get().Draw(renderer);
 
     // Player
     player.Render(renderer);
