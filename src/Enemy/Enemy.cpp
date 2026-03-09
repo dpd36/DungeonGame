@@ -4,9 +4,8 @@
 #include <iostream>
 
 Enemy::Enemy(float startX, float groundY)
+    : x(startX), y(groundY)
 {
-    x = startX;
-    y = groundY;
 }
 
 float Enemy::DistanceToPlayer(float playerX) const
@@ -16,113 +15,99 @@ float Enemy::DistanceToPlayer(float playerX) const
 
 void Enemy::Update(float dt, Player& player)
 {
-    // "We read the player's position from the Player object."
     float playerX = player.GetX();
 
-    // Cooldown timer counts down
-    if (attackCooldownTimer > 0.0f) {
-        attackCooldownTimer -= dt;
-        if (attackCooldownTimer < 0.0f) attackCooldownTimer = 0.0f;
-    }
+    if (attackCooldownTimer > 0.0f) attackCooldownTimer -= dt;
+    if (attackWindupTimer   > 0.0f) attackWindupTimer   -= dt;
 
-    // Windup timer counts down (visual flash)
-    if (attackWindupTimer > 0.0f) {
-        attackWindupTimer -= dt;
-        if (attackWindupTimer < 0.0f) attackWindupTimer = 0.0f;
+    SDL_Rect enemyRect = GetRect();
+    attackHitbox.SetPosition(enemyRect, direction > 0);  // face same direction as movement
+    attackHitbox.Update(dt);
+
+    // Make player take damage (future player death)
+    if (attackHitbox.IsActive()) {
+        SDL_Rect playerRect = player.GetPlayerRect();
+        if (SDL_HasIntersection(&attackHitbox.GetRect(), &playerRect)) {
+            player.TakeDamage();
+        }
     }
 
     float dist = DistanceToPlayer(playerX);
 
-    // Decide state based on distance
-    if (dist <= ATTACK_RANGE && player.IsOnGround() ) {
+    if (dist <= ATTACK_RANGE && player.IsOnGround()) {
         state = EnemyState::Attack;
-    }
-    else if (dist <= AGGRO_RANGE) {
+    } else if (dist <= AGGRO_RANGE) {
         state = EnemyState::Chase;
-    }
-    else {
+    } else {
         state = EnemyState::Patrol;
     }
 
-    // Run the chosen behavior
-    switch (state)
-    {
-        case EnemyState::Patrol:
-            UpdatePatrol(dt);
-            break;
-
-        case EnemyState::Chase:
-            UpdateChase(dt, playerX);
-            break;
-
-        case EnemyState::Attack:
-            TryAttack(dt, playerX, player);
-            break;
+    switch (state) {
+        case EnemyState::Patrol:  UpdatePatrol(dt); break;
+        case EnemyState::Chase:   UpdateChase(dt, playerX); break;
+        case EnemyState::Attack:  TryAttack(dt, playerX, player); break;
     }
 
-    // Apply movement
     x += velocityX * dt;
 
-    // Keep enemy inside patrol area
     if (x < patrolMinX) x = patrolMinX;
     if (x > patrolMaxX) x = patrolMaxX;
 }
 
 void Enemy::UpdatePatrol(float /*dt*/)
 {
-    // Kid: "Enemy walks back and forth."
     velocityX = direction * PATROL_SPEED;
-
     if (x <= patrolMinX) direction = 1;
     if (x >= patrolMaxX) direction = -1;
 }
 
 void Enemy::UpdateChase(float /*dt*/, float playerX)
 {
-    // Kid: "Enemy moves toward the player."
     direction = (playerX > x) ? 1 : -1;
     velocityX = direction * CHASE_SPEED;
 }
 
 void Enemy::TryAttack(float /*dt*/, float /*playerX*/, Player& player)
 {
-    // Kid: "Enemy stops to swing."
     velocityX = 0.0f;
 
-    // Attack only if cooldown is ready
     if (attackCooldownTimer <= 0.0f)
     {
         attackCooldownTimer = ATTACK_COOLDOWN;
-        attackWindupTimer = ATTACK_WINDUP;
+        attackWindupTimer   = ATTACK_WINDUP;
 
         std::cout << "[Enemy] Attack!\n";
 
-        // NEW: make player flash purple (you must have Player::TakeDamage())
+        SDL_Rect enemyRect = GetRect();
+        attackHitbox.SetPosition(enemyRect, direction > 0);
+        attackHitbox.Activate();
+
         player.TakeDamage();
     }
 }
 
 void Enemy::Render(SDL_Renderer* renderer) const
 {
-    // Colors for quick testing
+    if (IsDead()) return;
+
+    // State color for body
     if (attackWindupTimer > 0.0f) {
         SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255); // purple attacking
-    }
-    else if (state == EnemyState::Chase) {
+    } else if (state == EnemyState::Chase) {
         SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255); // yellow chasing
-    }
-    else {
+    } else {
         SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255);   // blue patrol
     }
 
-    SDL_Rect rect = {
+    SDL_Rect bodyRect = {
         static_cast<int>(x - width / 2.0f),
         static_cast<int>(y - height),
         static_cast<int>(width),
         static_cast<int>(height)
     };
+    SDL_RenderFillRect(renderer, &bodyRect);
 
-    SDL_RenderFillRect(renderer, &rect);
+    attackHitbox.Render(renderer);
 }
 
 SDL_Rect Enemy::GetRect() const
