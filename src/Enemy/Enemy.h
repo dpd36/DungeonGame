@@ -4,9 +4,10 @@
 #include <SDL2/SDL.h>
 #include <vector>
 #include <memory>
-#include "EnemyHealth/EnemyHealth.h"
 #include "Item/Item.h"
 #include "Item/LootTable.h"
+#include "../Player/AttackHitbox/AttackHitbox.h"
+#include "../EnemyHealth/EnemyHealth.h"
 
 class Player;
 
