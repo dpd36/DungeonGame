@@ -109,11 +109,18 @@ find_package(OpenGL REQUIRED)
 # ------------------------------------------------------------
 target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}
+    ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/Player
     ${CMAKE_SOURCE_DIR}/Player/PlayerStates
     ${CMAKE_SOURCE_DIR}/Tilemap
     ${CMAKE_SOURCE_DIR}/Collision
+
+    # Third-party libraries
+    ${CMAKE_SOURCE_DIR}/Thirdparty/Include
+
+    # Enemy include folder
     ${CMAKE_SOURCE_DIR}/Enemy
+
 )
 
 
@@ -141,6 +148,17 @@ target_link_libraries(imgui PUBLIC
     $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
     $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
 )
+
+
+# ------------------------------------------------------------
+# Post-build: Copy Assets folder to output directory
+# ------------------------------------------------------------
+add_custom_command(TARGET dungeon_game POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/Assets
+        $<TARGET_FILE_DIR:dungeon_game>/Assets
+)
+
 
 
 # ------------------------------------------------------------
