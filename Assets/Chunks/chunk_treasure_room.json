@@ -1,0 +1,23 @@
+{
+  "id": "chunk_treasure_room",
+  "width": 8,
+  "height": 6,
+  "difficulty": 1,
+  "biome": "default",
+
+  "entrances": {
+    "left": false,
+    "right": true,
+    "top": false,
+    "bottom": false
+  },
+
+  "tiles": [
+    [1,1,1,1,1,1,1,1],
+    [1,0,0,0,0,0,0,1],
+    [1,0,0,2,2,0,0,1],
+    [1,0,0,2,2,0,0,1],
+    [1,0,0,0,0,0,0,1],
+    [1,1,1,1,1,1,1,1]
+  ]
+}
