@@ -24,6 +24,7 @@
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
+#include <iostream>
 
 using json = nlohmann::json;
 namespace fs = std::filesystem;
@@ -55,6 +56,11 @@ ChunkTemplate ChunkTemplateLoader::LoadFromFile(const std::string& filepath)
     {
         throw std::runtime_error("ChunkTemplateLoader: Failed to open file: " + filepath);
     }
+
+    //test code
+    std::cout << "DEBUG: Loading from absolute path: " 
+          << std::filesystem::absolute(filepath) << "\n";
+
 
     json j;
     file >> j;
