@@ -71,6 +71,11 @@ void Player::UpdatePhysics(float dt)
         if (damageFlashTimer < 0.0f) damageFlashTimer = 0.0f;
     }
 
+    if (damageCooldownTimer > 0.0f) {
+        damageCooldownTimer -= dt;
+        if (damageCooldownTimer < 0.0f) damageCooldownTimer = 0.0f;
+    }
+
     // 2. Triggers (dash & attack)
     if (dashCooldown <= 0.0f)
     {
