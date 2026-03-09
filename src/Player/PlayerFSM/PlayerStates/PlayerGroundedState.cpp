@@ -2,17 +2,18 @@
 #include "PlayerGroundedState.h"
 #include "../PlayerFSM.h"
 #include <algorithm>
-#include "StateDebug.h"
+#include "DebugSystem/FSMLog.h"
+
 
 
 void PlayerGroundedState::Enter() {
-    FSM_LOG("Enter: Grounded");
+    FSM_LOG("FSM: Enter Grounded");
     // Reset vertical velocity when touching ground
     player.velocityY = 0.0f;
 }
 
 void PlayerGroundedState::Update(float dt) {
-    FSM_LOG("Update: Grounded");
+    FSM_LOG("FSM: Update Grounded");
     // -----------------------------
     // Horizontal Movement
     // -----------------------------
@@ -69,14 +70,19 @@ void PlayerGroundedState::Update(float dt) {
     // State Transitions
     // -----------------------------
     if (oldOnGround && !player.onGround && player.velocityY < 0.0f) {
+        FSM_LOG("FSM: Grounded → Jumping (left ground while moving upward)");
         fsm.ChangeState(PlayerStateID::Jumping);
-        return; // state changed, avoid using this after transition
+        return; 
     }
 
     if (!player.onGround) {
-        fsm.ChangeState(player.velocityY < 0.0f
-                        ? PlayerStateID::Jumping
-                        : PlayerStateID::Falling);
-        return; // state changed, avoid using this after transition
+        if (player.velocityY < 0.0f) {
+            FSM_LOG("FSM: Grounded → Jumping (velocityY < 0)");
+            fsm.ChangeState(PlayerStateID::Jumping);
+        } else {
+            FSM_LOG("FSM: Grounded → Falling (velocityY >= 0)");
+            fsm.ChangeState(PlayerStateID::Falling);
+        }
+        return;
     }
 }
