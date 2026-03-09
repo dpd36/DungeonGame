@@ -20,6 +20,8 @@ CTestTestfile.cmake
 
 # vcpkg installed libraries (but NOT the vcpkg.json manifest)
 vcpkg_installed/
+vcpkg/vcpkg/
+vcpkg/
 
 # Executables (but NOT DLLs)
 *.exe
