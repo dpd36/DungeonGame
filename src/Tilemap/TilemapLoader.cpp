@@ -1,45 +1,59 @@
 /**
  * TilemapLoader.cpp
  * -----------------
- * Implements the TilemapLoader class, which is responsible for constructing
- * Tilemap objects. In a full engine, this loader would parse external map
- * files (JSON, TMX, CSV, etc.) and populate tile metadata accordingly.
+ * Implements the TilemapLoader class, responsible for constructing Tilemap
+ * objects. In a full engine, this loader will parse external map files
+ * (JSON, TMX, CSV, etc.) and populate tile metadata accordingly.
  *
- * SCRUM-64 Context:
+ * Context:
  * -----------------
- * The project currently has no tilemap loading system. To support tile-level
- * collision properties (solid tiles, one-way tiles), we must introduce a
- * minimal loader that can create a Tilemap and assign collision metadata.
+ * This loader is the first system that assigns collision metadata to tiles.
+ * It demonstrates how tile properties should be initialized and provides a
+ * stable foundation for future file‑based map loading.
  *
- * This implementation provides:
- *  - A simple "test map" generator for early engine development.
- *  - A clear example of how tile collision properties should be assigned.
- *  - A foundation that can later be replaced with real file-based loading.
- *
- * Future Expansion:
+ * Responsibilities:
  * -----------------
- * This loader can be extended to:
- *  - Load maps from JSON or TMX files.
- *  - Support multiple layers (collision, background, decoration).
- *  - Integrate with procedural generation systems.
- *  - Read custom tile properties from external editors like Tiled.
+ *  - Create Tilemap instances.
+ *  - Assign tile IDs and collision metadata.
+ *  - Provide a simple test map for early engine development.
+ *
+ * Forward Compatibility:
+ * ----------------------
+ * Even though the current sprint does not require hazards, ladders, slopes,
+ * or breakable tiles, initializing these fields now ensures:
+ *   - The editor (SCRUM‑96) can expose them immediately.
+ *   - No schema migrations are needed later.
+ *   - All tiles start with predictable, safe defaults.
  */
 
 #include "TilemapLoader.h"
-#include <iostream> // Optional: for debug output
+#include <iostream> // Optional debug output
+
+
+
+//-------------------------------------------------------------
+// TEMPORARY TEST MAP LOADER (Delete after editor is implemented)
+//-------------------------------------------------------------
 
 
 /**
- * TilemapLoader::LoadTestMap()
- * ----------------------------
+ * LoadTestMap()
+ * -------------
  * Creates a simple 10×10 tilemap for testing collision behavior.
  *
  * Layout:
- *  - Border tiles (outer edges) are solid walls.
- *  - Interior tiles are empty (non-solid).
+ *   - Border tiles (outer edges) are solid walls.
+ *   - Interior tiles are empty (non‑solid).
  *
- * This allows the player to move freely inside the map while being blocked
- * by the outer boundary — perfect for testing AABB collision integration.
+ * This map is intentionally simple:
+ *   - It validates AABB collision resolution.
+ *   - It ensures the player cannot leave the test area.
+ *   - It demonstrates how tile metadata is assigned.
+ *
+ * Future Expansion:
+ *   - Replace this with JSON/TMX loading.
+ *   - Add multiple layers (collision, background, decoration).
+ *   - Load custom properties from external editors like Tiled.
  */
 Tilemap TilemapLoader::LoadTestMap()
 {
@@ -55,18 +69,32 @@ Tilemap TilemapLoader::LoadTestMap()
 
             Tile& tile = map.GetTile(x, y);
 
-            // Assign a simple ID for demonstration
-            tile.id = 1;
+            // -----------------------------------------------------------------
+            // Tile Identification
+            // -----------------------------------------------------------------
+            tile.id = 1; // Arbitrary placeholder ID for demonstration
 
-            // Make the border tiles solid
+
+            // -----------------------------------------------------------------
+            // Collision Metadata Assignment
+            // -----------------------------------------------------------------
+            // Border tiles are solid; interior tiles are empty.
             bool isBorder =
                 (x == 0) || (x == width - 1) ||
                 (y == 0) || (y == height - 1);
 
             tile.isSolid = isBorder;
 
-            // Example: no one-way platforms in this test map
+            // One‑way platforms are not used in this test map
             tile.isOneWay = false;
+
+            // Forward‑compatible fields (all disabled for now)
+            tile.isHazard = false;
+            tile.isLadder = false;
+            tile.isSlope = false;
+            tile.isBreakable = false;
+
+            // Custom properties remain empty
         }
     }
 
