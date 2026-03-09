@@ -136,26 +136,37 @@ SDL_Rect Player::GetPlayerRect() const
 
 void Player::Render(SDL_Renderer* renderer) const
 {
-    // State-based color
-    switch (fsm->GetStateID())
-    {
-        case PlayerStateID::Jumping:
-        case PlayerStateID::Falling:
-            SDL_SetRenderDrawColor(renderer, 255, 165, 0, 255);  // orange
-            break;
+    Uint8 r = 255, g = 255, b = 255;
 
-        case PlayerStateID::Dashing:
-            SDL_SetRenderDrawColor(renderer, 0, 255, 255, 255);  // cyan
-            break;
+    if (damageFlashTimer > 0.0f) {
+        // Brief bright white-yellow flash when hit
+        r = 255;
+        g = 220;
+        b = 100;
+    } else {
+        // Normal state colors
+        switch (fsm->GetStateID())
+        {
+            case PlayerStateID::Jumping:
+            case PlayerStateID::Falling:
+                r = 255; g = 165; b = 0;   // orange
+                break;
 
-        case PlayerStateID::Attacking:
-            SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255);  // magenta
-            break;
+            case PlayerStateID::Dashing:
+                r = 0; g = 255; b = 255;   // cyan
+                break;
 
-        default:
-            SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);  // red
-            break;
+            case PlayerStateID::Attacking:
+                r = 255; g = 0; b = 255;   // magenta
+                break;
+
+            default:
+                r = 255; g = 0; b = 0;     // red
+                break;
+        }
     }
+
+    SDL_SetRenderDrawColor(renderer, r, g, b, 255);
 
     SDL_Rect rect = GetPlayerRect();
     SDL_RenderFillRect(renderer, &rect);
