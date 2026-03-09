@@ -1,0 +1,20 @@
+{
+    "logging": {
+        "enabled": true,
+        "level": "info",
+        "fsm" : true
+    },
+    "rendering": {
+        "showGrid": false,
+        "showChunkBounds": false,
+        "showTileIDs": false
+    },
+    "editor": {
+        "showDebugOverlay": true,
+        "snapToGrid": true
+    },
+    "paths": {
+        "assetRoot": "Assets/",
+        "editorLayoutDir": "Tilemap_editor/config/layouts/"
+    }
+}
