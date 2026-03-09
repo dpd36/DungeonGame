@@ -2,14 +2,13 @@
 #include "PlayerJumpingState.h"
 #include "../PlayerFSM.h"
 #include <algorithm>
-#include "StateDebug.h"
+#include "DebugSystem/FSMLog.h"
+
 
 
 void PlayerJumpingState::Update(float dt) {
-    FSM_LOG("Update: Jumping");
-    // Debug: log pointers to help diagnose EXC_BAD_ACCESS when reading player
-    // std::cout << "[DBG] PlayerJumpingState this=" << this
-    //           << " player_ptr=" << &player << std::endl;
+    FSM_LOG("FSM: Update Jumping");
+    
     // -----------------------------
     // Air Movement
     // -----------------------------
@@ -37,11 +36,13 @@ void PlayerJumpingState::Update(float dt) {
     // State Transitions
     // -----------------------------
     if (player.velocityY >= 0.0f) {
+        FSM_LOG("FSM: Jumping → Falling (velocityY >= 0)");
         fsm.ChangeState(PlayerStateID::Falling);
         return; // avoid accessing this after state change
     }
 
     if (player.onGround) {
+        FSM_LOG("FSM: Jumping → Grounded (onGround == true)");
         fsm.ChangeState(PlayerStateID::Grounded);
         return; // avoid accessing this after state change
     }

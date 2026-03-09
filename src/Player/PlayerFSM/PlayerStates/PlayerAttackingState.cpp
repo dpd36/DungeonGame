@@ -2,11 +2,12 @@
 #include "PlayerAttackingState.h"
 #include "../PlayerFSM.h"
 #include <algorithm>
-#include "StateDebug.h"
+#include "DebugSystem/FSMLog.h"
+
 
 
 void PlayerAttackingState::Enter() {
-    FSM_LOG("Enter: Attacking");
+    FSM_LOG("FSM: Enter Attacking");
 
     player.isAttacking = true;
     player.attackTimer = player.ATTACK_DURATION;
@@ -21,7 +22,7 @@ void PlayerAttackingState::Enter() {
 }
 
 void PlayerAttackingState::Update(float dt) {
-    FSM_LOG("Update: Attacking");
+    FSM_LOG("FSM: Update Attacking");
 
     player.attackTimer -= dt;
 
@@ -38,9 +39,13 @@ void PlayerAttackingState::Update(float dt) {
     if (player.attackTimer <= 0.0f) {
         player.velocityX = 0.0f;
 
-        fsm.ChangeState(player.onGround
-                        ? PlayerStateID::Grounded
-                        : PlayerStateID::Falling);
+        if (player.onGround) {
+            FSM_LOG("FSM: Attacking → Grounded (attackTimer expired, onGround == true)");
+            fsm.ChangeState(PlayerStateID::Grounded);
+        } else {
+            FSM_LOG("FSM: Attacking → Falling (attackTimer expired, onGround == false)");
+            fsm.ChangeState(PlayerStateID::Falling);
+        }
         return;
     }
 }
