@@ -161,5 +161,18 @@ void Player::Render(SDL_Renderer* renderer) const
 
 void Player::TakeDamage()
 {
-    damageFlashTimer = DAMAGE_FLASH_DURATION;
+    if (damageCooldownTimer > 0.0f) {
+        return; // still in cooldown → ignore hit
+    }
+
+    // Apply damage reaction
+    damageFlashTimer = DAMAGE_FLASH_DURATION * 1.5f;   // longer flash for visibility
+    damageCooldownTimer = DAMAGE_COOLDOWN;
+
+    // Brief knockback (direction depends on facing or enemy position later)
+    // For now: simple upward + away from attack direction
+    velocityY += KNOCKBACK_FORCE;           // upward push
+    velocityX += facingRight ? -200.0f : 200.0f;  // away from facing
+
+    std::cout << "[Player] Hit! Health decreased (flash & knockback)\n";
 }
