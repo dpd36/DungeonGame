@@ -1,5 +1,8 @@
 #include "PlayerFSM.h"
 #include <iostream>
+#include "StateNames.h"
+#include "DebugSystem/FSMLog.h"
+#include "DebugSystem/DebugOverlay.h"
 
 // Include all concrete state classes
 #include "PlayerStates/PlayerGroundedState.h"
@@ -33,6 +36,11 @@ void PlayerFSM::Update(float dt) {
 void PlayerFSM::ChangeState(PlayerStateID newID) {
     if (newID == currentID)
         return; // No transition needed
+
+    // Global FSM transition log
+    FSM_LOG("FSM: " + StateName(currentID) + " → " + StateName(newID));
+
+    DebugOverlay::Get().SetCurrentStateName(StateName(newID));
 
     // Exit old state
     currentState->Exit();
