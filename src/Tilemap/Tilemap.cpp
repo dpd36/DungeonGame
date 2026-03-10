@@ -31,6 +31,7 @@
 
 #include "Tilemap.h"
 #include <stdexcept>   // for std::runtime_error
+#include <iostream>    // for debug printing
 
 
 /**
@@ -51,17 +52,31 @@
  *   - Using a flat vector improves iteration performance.
  *   - Default initialization ensures predictable behavior.
  */
-Tilemap::Tilemap(int width, int height)
-    : width(width), height(height)
+Tilemap::Tilemap(int width, int height,int tileSizePx)
+    : width(width), height(height),tileSizePx(32)
 {
     if (width <= 0 || height <= 0) {
         throw std::runtime_error("Tilemap dimensions must be positive");
+    }
+     if (tileSizePx <= 0) {
+        throw std::runtime_error("Tile size must be positive");
     }
 
     // Allocate the tile grid (stored as a 1D vector for cache efficiency)
     tiles.resize(width * height);
 }
 
+/**
+ * GetIndex(x, y)
+ * --------------
+ * Converts 2D tile coordinates to the row-major flat index:
+ * index = y * width + x
+ * Keeping this logic in one function reduces the chance of indexing bugs.
+ */
+int Tilemap::GetIndex(int x, int y) const
+{
+    return y * width + x;
+}
 
 /**
  * Tile& GetTile(int x, int y)
