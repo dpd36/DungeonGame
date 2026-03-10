@@ -90,7 +90,101 @@ struct Tile {
     // Not currently used by the engine, but included for flexibility.
     // -------------------------------------------------------------------------
     std::unordered_map<std::string, std::string> customProperties;
+
     /**
+     * MakeFromType(type)
+     * ------------------
+     * Factory helper that creates a Tile configured from a logical TileType.
+     *
+     * Why this helps:
+     * - Centralizes how tile metadata is initialized.
+     * - Prevents tile setup logic from being duplicated everywhere.
+     * - Makes the code easier to extend later without editing many files.
+     */
+    static Tile MakeFromType(TileType tileType)
+    {
+        Tile tile;
+        tile.SetType(tileType);
+        return tile;
+    }
+
+    /**
+     * SetType(type)
+     * -------------
+     * Reconfigures this tile's metadata to match the requested TileType.
+     *
+     * This keeps tile-creation rules in one place, which supports OCP:
+     * when a new tile type is added later, this switch is one of the only
+     * places that needs to be extended.
+     */
+    void SetType(TileType tileType)
+    {
+        // Reset all metadata to safe defaults first.
+        type = tileType;
+        id = 0;
+        isSolid = false;
+        isOneWay = false;
+        isHazard = false;
+        isLadder = false;
+        isSlope = false;
+        isBreakable = false;
+        customProperties.clear();
+
+        switch (tileType) {
+            case TileType::Empty:
+                id = 0;
+                break;
+
+            case TileType::Floor:
+                id = 1;
+                isSolid = true;     // Following assignment requirement
+                break;
+
+            case TileType::Wall:
+                id = 2;
+                isSolid = true;
+                break;
+
+            case TileType::ExitDoor:
+                id = 3;
+                break;
+
+            case TileType::Spike:
+                id = 4;
+                isHazard = true;
+                break;
+
+            case TileType::Decoration:
+                id = 5;
+                break;
+        }
+    }
+
+    /**
+     * IsSolidType(type)
+     * -----------------
+     * Returns whether a logical tile type should be treated as solid.
+     *
+     * NOTE:
+     * The assignment requirement explicitly says Floor and Wall are solid.
+     * That is why Floor returns true here.
+     */
+    static bool IsSolidType(TileType tileType)
+    {
+        switch (tileType) {
+            case TileType::Floor:
+            case TileType::Wall:
+                return true;
+
+            case TileType::Empty:
+            case TileType::ExitDoor:
+            case TileType::Spike:
+            case TileType::Decoration:
+            default:
+                return false;
+        }
+    }
+
     /**
      * ToDebugChar(type)
      * -----------------
