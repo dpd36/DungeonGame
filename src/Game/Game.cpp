@@ -3,6 +3,7 @@
 
 // Forward declarations for test code
 #include "Generation/TestChunkLoading.h"
+#include "DebugSystem/DebugConfigLoader.h"
 #include "DebugSystem/DebugConfig.h"
 #include "DebugSystem/DebugOverlay.h"
 
@@ -26,8 +27,13 @@ Game::~Game()
 bool Game::Init()
 {
     if (!window || !renderer) return false;
-    // Load debug configuration first
-    DebugSystem::Get().LoadConfig();
+    // Load debug configuration
+    DebugConfigLoader loader;
+    loader.LoadFromFile("Config/DebugConfig.json");
+    DebugConfig config = loader.GetConfig();
+
+    // Apply config to overlay
+    DebugOverlay::Get().ApplyConfig(config);
     
     return true;
 }
@@ -45,11 +51,22 @@ void Game::Run()
         if (frameTime > 0.1f) frameTime = 0.1f;
         accumulator += frameTime;
 
-        // Events
+        // -------------------------
+        // Event handling
+        // -------------------------
         while (SDL_PollEvent(&event))
         {
             if (event.type == SDL_QUIT) {
                 running = false;
+            }
+
+            if (event.type == SDL_KEYDOWN)
+            {
+                bool ctrlHeld =
+                    (SDL_GetModState() & KMOD_LCTRL) ||
+                    (SDL_GetModState() & KMOD_RCTRL);
+
+                DebugOverlay::Get().HandleToggleKey(event.key.keysym.sym, ctrlHeld);
             }
         }
 
