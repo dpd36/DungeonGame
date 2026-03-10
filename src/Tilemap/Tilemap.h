@@ -33,6 +33,7 @@
 #pragma once
 #include <vector>
 #include "Tile.h"
+#include <SDL2/SDL.h>
 
 class Tilemap {
 public:
@@ -45,6 +46,17 @@ public:
     int width;                  // Number of tiles horizontally
     int height;                 // Number of tiles vertically
 
+
+    /**
+     * tileSizePx
+     * ----------
+     * Width/height of one tile in pixels.
+     * - Matches the transparent container style of the existing class.
+     * - Keeps integration simple with rendering and collision systems.
+     * Default:
+     * - 32 pixels
+     */
+    int tileSizePx;
 
     // -------------------------------------------------------------------------
     // Tile Storage
@@ -64,7 +76,7 @@ public:
     // -------------------------------------------------------------------------
     // Allocates a tilemap of the given size.
     // All tiles are default‑initialized (id = 0, all metadata = false).
-    Tilemap(int width, int height);
+    Tilemap(int width, int height, int tileSizePx);
 
 
     // -------------------------------------------------------------------------
