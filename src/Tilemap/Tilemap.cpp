@@ -217,3 +217,30 @@ bool Tilemap::IsInBounds(int x, int y) const
     return x >= 0 && x < width &&
            y >= 0 && y < height;
 }
+
+/**
+ * PrintToConsole()
+ * ----------------
+ * Prints the map in a simple text format for debugging.
+ *
+ * Example output:
+ * W W W W W
+ * W . . . W
+ * W . E . W
+ * W W W W W
+ *
+ * This directly supports the assignment requirement to verify tile placement.
+ */
+void Tilemap::PrintToConsole() const
+{
+    std::cout << "Tilemap (" << width << " x " << height
+              << "), tileSizePx = " << tileSizePx << "\n";
+
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const Tile& tile = GetTile(x, y);
+            std::cout << Tile::ToDebugChar(tile.type) << ' ';
+        }
+        std::cout << '\n';
+    }
+}
