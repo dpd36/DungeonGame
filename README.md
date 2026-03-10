@@ -14,6 +14,7 @@
 - [Features](#features)
 - [Contributions](#contributions)
 - [Next Steps](#next-steps-for-sprint-2)
+- ➡️ [Architecture Proposal](Documentation/Architecture/ProgramLayout.md)
 
 ## General Information
 
