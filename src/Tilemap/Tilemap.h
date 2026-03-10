@@ -101,5 +101,24 @@ public:
     // Returns true if (x, y) is inside the tilemap.
     // This is essential for preventing invalid memory access.
     bool IsInBounds(int x, int y) const;
+
+    /**
+     * PrintToConsole()
+     * ----------------
+     * Prints the tilemap using one character per tile.
+     *
+     * This is useful for and quick debugging.
+     */
+    void PrintToConsole() const;
+
+private:
+    /**
+     * GetIndex(x, y)
+     * --------------
+     * Converts 2D grid coordinates into the flat vector index.
+     *
+     * Kept private because callers should not rely on storage details directly.
+     */
+    int GetIndex(int x, int y) const;
 };
 
