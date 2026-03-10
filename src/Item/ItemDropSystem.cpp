@@ -1,6 +1,6 @@
 #include "ItemDropSystem.h"
 #include "Item.h"
-#include "Player/Player.h"
+#include "../Player/Player.h"
 #include <iostream>
 
 ItemDropSystem::ItemDropSystem()

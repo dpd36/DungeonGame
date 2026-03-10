@@ -41,6 +41,12 @@ set(GAME_SOURCES
     # Game core
     src/Game/Game.cpp
 
+    # Item system
+    src/Item/Item.cpp
+    src/Item/HealthPotion.cpp
+    src/Item/ItemDropSystem.cpp
+    src/Item/LootTable.cpp
+
 )
 
 # ------------------------------------------------------------
@@ -62,6 +68,7 @@ target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}/Player/PlayerStates
     ${CMAKE_SOURCE_DIR}/Tilemap
     ${CMAKE_SOURCE_DIR}/Collision
+    ${CMAKE_SOURCE_DIR}/Item
 
     # Third-party libraries
     ${CMAKE_SOURCE_DIR}/Thirdparty/Include

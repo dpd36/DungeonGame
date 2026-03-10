@@ -8,8 +8,8 @@
 void PlayerJumpingState::Update(float dt) {
     FSM_LOG("Update: Jumping");
     // Debug: log pointers to help diagnose EXC_BAD_ACCESS when reading player
-    std::cout << "[DBG] PlayerJumpingState this=" << this
-              << " player_ptr=" << &player << std::endl;
+    // std::cout << "[DBG] PlayerJumpingState this=" << this
+    //           << " player_ptr=" << &player << std::endl;
     // -----------------------------
     // Air Movement
     // -----------------------------

@@ -1,5 +1,6 @@
 #include "Enemy.h"
 #include "../Player/Player.h"
+#include "../Item/LootTable.h"
 #include <cmath>
 #include <iostream>
 
@@ -7,6 +8,9 @@ Enemy::Enemy(float startX, float groundY)
 {
     x = startX;
     y = groundY;
+    lootTable = std::make_unique<BasicEnemyLootTable>();
+    
+    std::cout << "[Enemy] Spawned at (" << x << ", " << y << ")" << std::endl;
 }
 
 float Enemy::DistanceToPlayer(float playerX) const
@@ -133,4 +137,14 @@ SDL_Rect Enemy::GetRect() const
         static_cast<int>(width),
         static_cast<int>(height)
     };
+}
+std::vector<std::unique_ptr<Item>> Enemy::GenerateLoot() const
+{
+    if (!lootTable) {
+        std::cerr << "[Enemy] Warning: No loot table!" << std::endl;
+        return {};  // Return empty vector
+    }
+    
+    std::cout << "[Enemy] Generating loot at (" << x << ", " << y << ")" << std::endl;
+    return lootTable->GenerateLoot(x, y);
 }
