@@ -58,15 +58,45 @@
 Tilemap TilemapLoader::LoadTestMap()
 {
     const int width = 10;
-    const int height = 10;
+    const int height = 6;
+    const int tileSizePx = 32;
 
     // Create a tilemap of the desired size
-    Tilemap map(width, height);
+    Tilemap map(width, height,tileSizePx);
 
     // Populate the map with tiles
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
+             map.SetTileType(x, y, TileType::Empty);
+        }
+    }
 
+     // Create solid wall borders around the test map.
+    for (int x = 0; x < width; x++) {
+        map.SetTileType(x, 0, TileType::Wall);
+        map.SetTileType(x, height - 1, TileType::Wall);
+    }
+
+    for (int y = 0; y < height; y++) {
+        map.SetTileType(0, y, TileType::Wall);
+        map.SetTileType(width - 1, y, TileType::Wall);
+    }
+
+    // Add a small floor path to validate non-empty interior placement.
+    map.SetTileType(1, 1, TileType::Floor);
+    map.SetTileType(2, 1, TileType::Floor);
+    map.SetTileType(3, 1, TileType::Floor);
+    map.SetTileType(4, 1, TileType::Floor);
+    map.SetTileType(4, 2, TileType::Floor);
+    map.SetTileType(4, 3, TileType::Floor);
+    map.SetTileType(5, 3, TileType::Floor);
+    map.SetTileType(6, 3, TileType::Floor);
+
+    // Add an exit door near the lower-right interior.
+    map.SetTileType(8, 4, TileType::ExitDoor);
+    return map;
+}
+/*
             Tile& tile = map.GetTile(x, y);
 
             // -----------------------------------------------------------------
@@ -100,3 +130,4 @@ Tilemap TilemapLoader::LoadTestMap()
 
     return map;
 }
+*/
