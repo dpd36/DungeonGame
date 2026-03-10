@@ -27,6 +27,22 @@
 #include <unordered_map>
 #include <string>
 
+/**
+ * TileType
+ * - TileType is the high-level category; metadata defines behavior.
+ */
+enum class TileType {
+    Empty = 0,
+    Floor,
+    Wall,
+    ExitDoor,
+
+    // Optional future expansion
+    Spike,
+    Decoration
+};
+
+
 struct Tile {
 
     // -------------------------------------------------------------------------
@@ -36,6 +52,12 @@ struct Tile {
     // It does NOT imply behavior — behavior is defined by the metadata below.
     int id = 0;
 
+    /**
+     * Logical tile category used by generators, debugging, and rendering logic.
+     * - It gives each tile a readable base type.
+     * - It avoids relying only on arbitrary integer IDs.
+     */
+    TileType type = TileType::Empty;
 
     // -------------------------------------------------------------------------
     // Collision & Gameplay Metadata
