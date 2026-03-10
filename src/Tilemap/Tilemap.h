@@ -94,6 +94,53 @@ public:
     Tile& GetTile(int x, int y);
     const Tile& GetTile(int x, int y) const;
 
+    /**
+     * GetTileSafe(x, y)
+     * -----------------
+     * Returns a copy of the tile at (x, y).
+     * - If out of bounds, return an Empty tile
+     * - Never crash
+     * We return the value?
+     * - We need a safe return for out-of-bounds cases.
+     * - Returning a copy avoids returning invalid references.
+     */
+    Tile GetTileSafe(int x, int y) const;
+
+    /**
+     * SetTile(x, y, tile)
+     * -------------------
+     * Safely writes a full tile into the map.
+     * If out of bounds:
+     * - does nothing
+     * - does not crash
+     */
+    void SetTile(int x, int y, const Tile& tile);
+
+    /**
+     * SetTileType(x, y, type)
+     * -----------------------
+     * Convenience helper that creates a tile from a logical type
+     * and stores it at the requested location.
+     */
+    void SetTileType(int x, int y, TileType type);
+
+    /**
+     * GetTileRect(x, y)
+     * -----------------
+     * Returns the world-space rectangle for the tile at grid position (x, y).
+     * Example:
+     * - x = 2, y = 3, tileSizePx = 32
+     * - rect = {64, 96, 32, 32}
+     */
+    SDL_Rect GetTileRect(int x, int y) const;
+
+    /**
+     * IsSolid(type)
+     * -------------
+     * Logical helper required by the assignment.
+     * Delegates to Tile::IsSolidType().
+     */
+    bool IsSolid(TileType type) const;
 
     // -------------------------------------------------------------------------
     // Bounds Checking
