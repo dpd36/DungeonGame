@@ -40,6 +40,10 @@ set(GAME_SOURCES
     src/EnemyHealth/EnemyHealth.cpp
     # Game core
     src/Game/Game.cpp
+    # Debug system
+    src/DebugSystem/DebugOverlay.cpp
+    src/DebugSystem/DebugConfigLoader.cpp
+
 
     # Item system
     src/Item/Item.cpp
