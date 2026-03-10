@@ -1,11 +1,12 @@
 #pragma once
 
 #include <iostream>
-#include "DebugConfig.h"
+#include "DebugOverlay.h"   // same folder, so no path prefix needed
 
 #define FSM_LOG(x) \
     do { \
-        if (DebugSystem::Get().Config().fsmLogging) { \
+        if (DebugOverlay::Get().GetConfig().logging.fsm) { \
             std::cout << x << std::endl; \
         } \
     } while (0)
+
