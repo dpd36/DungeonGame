@@ -3,6 +3,9 @@
 
 // Forward declarations for test code
 #include "Generation/TestChunkLoading.h"
+#include "DebugSystem/DebugConfigLoader.h"
+#include "DebugSystem/DebugConfig.h"
+#include "DebugSystem/DebugOverlay.h"
 
 
 Game::Game(SDL_Window* w, SDL_Renderer* r)
@@ -24,6 +27,14 @@ Game::~Game()
 bool Game::Init()
 {
     if (!window || !renderer) return false;
+    // Load debug configuration
+    DebugConfigLoader loader;
+    loader.LoadFromFile("Config/DebugConfig.json");
+    DebugConfig config = loader.GetConfig();
+
+    // Apply config to overlay
+    DebugOverlay::Get().ApplyConfig(config);
+    
     return true;
 }
 
@@ -40,11 +51,22 @@ void Game::Run()
         if (frameTime > 0.1f) frameTime = 0.1f;
         accumulator += frameTime;
 
-        // Events
+        // -------------------------
+        // Event handling
+        // -------------------------
         while (SDL_PollEvent(&event))
         {
             if (event.type == SDL_QUIT) {
                 running = false;
+            }
+
+            if (event.type == SDL_KEYDOWN)
+            {
+                bool ctrlHeld =
+                    (SDL_GetModState() & KMOD_LCTRL) ||
+                    (SDL_GetModState() & KMOD_RCTRL);
+
+                DebugOverlay::Get().HandleToggleKey(event.key.keysym.sym, ctrlHeld);
             }
         }
 
@@ -131,6 +153,9 @@ void Game::Render() const
     SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
     SDL_Rect ground = {0, 570, 800, 30};
     SDL_RenderFillRect(renderer, &ground);
+
+    // Debug overlay
+    DebugOverlay::Get().Draw(renderer);
 
     // Player
     player.Render(renderer);

@@ -2,11 +2,12 @@
 #include "PlayerFallingState.h"
 #include "../PlayerFSM.h"
 #include <algorithm>
-#include "StateDebug.h"
+#include "DebugSystem/FSMLog.h"
+
 
 
 void PlayerFallingState::Update(float dt) {
-    FSM_LOG("Update: Falling");
+    FSM_LOG("FSM: Update Falling");
     // -----------------------------
     // Air Movement (same as Jumping)
     // -----------------------------
@@ -26,6 +27,8 @@ void PlayerFallingState::Update(float dt) {
     // -----------------------------
     // Landing Transition
     // -----------------------------
-    if (player.onGround)
+    if (player.onGround){
+        FSM_LOG("FSM: Falling → Grounded (onGround == true)");
         fsm.ChangeState(PlayerStateID::Grounded);
+    }
 }
