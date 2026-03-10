@@ -8,6 +8,9 @@
     "overlay": {
         "enabled": true,
 
+        "opacity": 1.0,
+        "scale": 1.0,
+
         "player": {
             "position": true,
             "velocity": true,
@@ -54,7 +57,7 @@
 
     "paths": {
         "assetRoot": "Assets/",
-        "editorLayoutDir": "Tilemap_editor/config/layouts/"
+        "editorLayoutDir": "Config/Editor_layouts/"
     }
 }
 
