@@ -113,6 +113,90 @@ const Tile& Tilemap::GetTile(int x, int y) const
     return tiles[y * width + x];
 }
 
+/**
+ * Tile GetTileSafe(int x, int y) const
+ * ------------------------------------
+ * Behavior:
+ * - returns the requested tile if in bounds
+ * - returns an Empty tile if out of bounds
+ * Why a copy instead of a reference?
+ * - references cannot safely refer to a temporary fallback tile
+ * - a returned copy is simple and safe
+ */
+Tile Tilemap::GetTileSafe(int x, int y) const
+{
+    if (!IsInBounds(x, y)) {
+        return Tile::MakeFromType(TileType::Empty);
+    }
+
+    return GetTile(x, y);
+}
+
+
+/**
+ * SetTile(x, y, tile)
+ * -------------------
+ * Safely updates a tile in the map
+ * Out-of-bounds writes are ignored to prevent crashes.
+ */
+void Tilemap::SetTile(int x, int y, const Tile& tile)
+{
+    if (!IsInBounds(x, y)) {
+        return;
+    }
+
+    tiles[GetIndex(x, y)] = tile;
+}
+
+
+/**
+ * SetTileType(x, y, type)
+ * -----------------------
+ * Convenience method that creates a tile from a logical type and stores it.
+ *
+ * This centralizes type-based tile creation and avoids duplicating setup logic.
+ */
+void Tilemap::SetTileType(int x, int y, TileType type)
+{
+    if (!IsInBounds(x, y)) {
+        return;
+    }
+
+    tiles[GetIndex(x, y)] = Tile::MakeFromType(type);
+}
+
+
+/**
+ * GetTileRect(x, y)
+ * -----------------
+ * Returns the world-space rectangle for the given tile.
+ *
+ * This supports:
+ * - rendering
+ * - collision debugging
+ * - future editor tools
+ */
+SDL_Rect Tilemap::GetTileRect(int x, int y) const
+{
+    SDL_Rect rect;
+    rect.x = x * tileSizePx;
+    rect.y = y * tileSizePx;
+    rect.w = tileSizePx;
+    rect.h = tileSizePx;
+    return rect;
+}
+
+
+/**
+ * IsSolid(type)
+ * -------------
+ * Returns whether the logical tile type is considered solid.
+ */
+bool Tilemap::IsSolid(TileType type) const
+{
+    return Tile::IsSolidType(type);
+}
+
 
 /**
  * bool IsInBounds(int x, int y) const
