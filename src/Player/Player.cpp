@@ -71,6 +71,11 @@ void Player::UpdatePhysics(float dt)
         if (damageFlashTimer < 0.0f) damageFlashTimer = 0.0f;
     }
 
+    if (damageCooldownTimer > 0.0f) {
+        damageCooldownTimer -= dt;
+        if (damageCooldownTimer < 0.0f) damageCooldownTimer = 0.0f;
+    }
+
     // 2. Triggers (dash & attack)
     if (dashCooldown <= 0.0f)
     {
@@ -131,26 +136,37 @@ SDL_Rect Player::GetPlayerRect() const
 
 void Player::Render(SDL_Renderer* renderer) const
 {
-    // State-based color
-    switch (fsm->GetStateID())
-    {
-        case PlayerStateID::Jumping:
-        case PlayerStateID::Falling:
-            SDL_SetRenderDrawColor(renderer, 255, 165, 0, 255);  // orange
-            break;
+    Uint8 r = 255, g = 255, b = 255;
 
-        case PlayerStateID::Dashing:
-            SDL_SetRenderDrawColor(renderer, 0, 255, 255, 255);  // cyan
-            break;
+    if (damageFlashTimer > 0.0f) {
+        // Brief bright white-yellow flash when hit
+        r = 255;
+        g = 220;
+        b = 100;
+    } else {
+        // Normal state colors
+        switch (fsm->GetStateID())
+        {
+            case PlayerStateID::Jumping:
+            case PlayerStateID::Falling:
+                r = 255; g = 165; b = 0;   // orange
+                break;
 
-        case PlayerStateID::Attacking:
-            SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255);  // magenta
-            break;
+            case PlayerStateID::Dashing:
+                r = 0; g = 255; b = 255;   // cyan
+                break;
 
-        default:
-            SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);  // red
-            break;
+            case PlayerStateID::Attacking:
+                r = 255; g = 0; b = 255;   // magenta
+                break;
+
+            default:
+                r = 255; g = 0; b = 0;     // red
+                break;
+        }
     }
+
+    SDL_SetRenderDrawColor(renderer, r, g, b, 255);
 
     SDL_Rect rect = GetPlayerRect();
     SDL_RenderFillRect(renderer, &rect);
@@ -161,5 +177,18 @@ void Player::Render(SDL_Renderer* renderer) const
 
 void Player::TakeDamage()
 {
-    damageFlashTimer = DAMAGE_FLASH_DURATION;
+    if (damageCooldownTimer > 0.0f) {
+        return; // still in cooldown → ignore hit
+    }
+
+    // Apply damage reaction
+    damageFlashTimer = DAMAGE_FLASH_DURATION * 1.5f;   // longer flash for visibility
+    damageCooldownTimer = DAMAGE_COOLDOWN;
+
+    // Brief knockback (direction depends on facing or enemy position later)
+    // For now: simple upward + away from attack direction
+    velocityY += KNOCKBACK_FORCE;           // upward push
+    velocityX += facingRight ? -200.0f : 200.0f;  // away from facing
+
+    std::cout << "[Player] Hit! Health decreased (flash & knockback)\n";
 }

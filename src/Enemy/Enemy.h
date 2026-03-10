@@ -3,21 +3,19 @@
 
 #include <SDL2/SDL.h>
 #include "../EnemyHealth/EnemyHealth.h"
+#include "../Player/AttackHitbox/AttackHitbox.h"
 #include <vector>
 #include <memory>
 #include "../Item/Item.h"
 #include "../Item/LootTable.h"
 
-// forward declaration (avoids circular include problems)
 class Player;
 
 class Enemy {
 public:
     Enemy(float startX, float groundY);
 
-    // Update now takes Player& so we can call player.TakeDamage()
     void Update(float dt, Player& player);
-
     void Render(SDL_Renderer* renderer) const;
 
     SDL_Rect GetRect() const;
@@ -34,13 +32,13 @@ private:
     float height = 30.0f;
 
     float velocityX = 0.0f;
-    int direction = 1; // 1 = right, -1 = left
+    int direction = 1;
 
     float patrolMinX = 100.0f;
     float patrolMaxX = 700.0f;
 
-    float attackCooldownTimer = 0.0f; // counts down to 0
-    float attackWindupTimer   = 0.0f; // short flash while attacking
+    float attackCooldownTimer = 0.0f;
+    float attackWindupTimer   = 0.0f;
 
     enum class EnemyState {
         Patrol,
@@ -51,6 +49,8 @@ private:
     EnemyState state = EnemyState::Patrol;
 
     EnemyHealth health{100.0f};
+
+    AttackHitbox attackHitbox;
 
     std::unique_ptr<LootTable> lootTable;
 
