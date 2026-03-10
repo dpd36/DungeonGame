@@ -59,6 +59,10 @@ set(GAME_SOURCES
 
     # Game root
     src/Game/Game.cpp
+    # Debug system
+    src/DebugSystem/DebugOverlay.cpp
+    src/DebugSystem/DebugConfigLoader.cpp
+
 
     # Item system
     src/Item/Item.cpp
