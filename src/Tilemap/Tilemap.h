@@ -93,6 +93,12 @@ public:
     // All tiles are default‑initialized (id = 0, all metadata = false).
     Tilemap(int width, int height, int tileSizePx);
 
+    // ---------------------------------------------------------------------
+    // Dimension Accessors
+    // ---------------------------------------------------------------------
+    int GetWidth() const;
+    int GetHeight() const;
+    int GetTileSizePx() const;
 
     // -------------------------------------------------------------------------
     // Tile Accessors
@@ -147,7 +153,7 @@ public:
      * - x = 2, y = 3, tileSizePx = 32
      * - rect = {64, 96, 32, 32}
      */
-    SDL_Rect GetTileRect(int x, int y) const;
+    IntRect GetTileRect(int x, int y) const;
 
     /**
      * IsSolid(type)
@@ -164,16 +170,22 @@ public:
     // This is essential for preventing invalid memory access.
     bool IsInBounds(int x, int y) const;
 
-    /**
-     * PrintToConsole()
-     * ----------------
-     * Prints the tilemap using one character per tile.
-     *
-     * This is useful for and quick debugging.
-     */
-    void PrintToConsole() const;
 
 private:
+
+  // ---------------------------------------------------------------------
+    // Internal Dimensions
+    // ---------------------------------------------------------------------
+    int width;
+    int height;
+    int tileSizePx;
+
+    // ---------------------------------------------------------------------
+    // Tile Storage
+    // ---------------------------------------------------------------------
+    // Stored in row-major order
+    std::vector<Tile> tiles;
+
     /**
      * GetIndex(x, y)
      * --------------
