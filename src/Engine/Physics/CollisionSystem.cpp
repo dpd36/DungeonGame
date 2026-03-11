@@ -1,5 +1,5 @@
 /**
- * Collision.cpp
+ * CollisionSystem.cpp
  * -------------
  * Implements the collision utilities declared in Collision.h.
  *
@@ -19,7 +19,7 @@
  * expand as new tile types are introduced.
  */
 
-#include "Collision.h"
+#include "CollisionSystem.h"
 #include <cmath>
 
 static constexpr int TILE_SIZE = 32;

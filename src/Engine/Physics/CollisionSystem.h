@@ -1,5 +1,5 @@
 /**
- * Collision.h
+ * CollisionSystem.h
  * -----------
  * Declares collision utilities used by the engine, including:
  *   - AABB intersection tests
