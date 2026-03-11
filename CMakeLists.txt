@@ -66,16 +66,16 @@ set(GAME_SOURCES
 
 
     # Item system
-    Item/Item.cpp
-    Item/HealthPotion.cpp
-    Item/ItemDropSystem.cpp
-    Item/LootTable.cpp
+    src/Item/Item.cpp
+    src/Item/HealthPotion.cpp
+    src/Item/ItemDropSystem.cpp
+    src/Item/LootTable.cpp
 
-    # Item system
-    Item/Item.cpp
-    Item/HealthPotion.cpp
-    Item/ItemDropSystem.cpp
-    Item/LootTable.cpp
+    # # Item system
+    # src/Item/Item.cpp
+    # src/Item/HealthPotion.cpp
+    # src/Item/ItemDropSystem.cpp
+    # src/Item/LootTable.cpp
 
 )
 
