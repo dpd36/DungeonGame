@@ -194,25 +194,25 @@ void Tilemap::SetTileType(int x, int y, TileType type)
 }
 
 
+
 /**
  * GetTileRect(x, y)
  * -----------------
  * Returns the world-space rectangle for the given tile.
  *
- * This supports:
- * - rendering
- * - collision debugging
- * - future editor tools
+ * Tilemap uses IntRect to avoid coupling engine data to SDL.
  */
-SDL_Rect Tilemap::GetTileRect(int x, int y) const
+IntRect Tilemap::GetTileRect(int x, int y) const
 {
-    SDL_Rect rect;
-    rect.x = x * tileSizePx;
-    rect.y = y * tileSizePx;
-    rect.w = tileSizePx;
-    rect.h = tileSizePx;
-    return rect;
+    return IntRect{
+        x * tileSizePx,
+        y * tileSizePx,
+        tileSizePx,
+        tileSizePx
+    };
 }
+
+
 
 
 /**
