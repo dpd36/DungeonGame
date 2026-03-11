@@ -27,7 +27,6 @@
  */
 
 #include "TilemapLoader.h"
-#include <iostream> // Optional debug output
 
 
 
@@ -58,7 +57,7 @@
 Tilemap TilemapLoader::LoadTestMap()
 {
     const int width = 10;
-    const int height = 6;
+    const int height = 10;
     const int tileSizePx = 32;
 
     // Create a tilemap of the desired size
@@ -82,18 +81,6 @@ Tilemap TilemapLoader::LoadTestMap()
         map.SetTileType(width - 1, y, TileType::Wall);
     }
 
-    // Add a small floor path to validate non-empty interior placement.
-    map.SetTileType(1, 1, TileType::Floor);
-    map.SetTileType(2, 1, TileType::Floor);
-    map.SetTileType(3, 1, TileType::Floor);
-    map.SetTileType(4, 1, TileType::Floor);
-    map.SetTileType(4, 2, TileType::Floor);
-    map.SetTileType(4, 3, TileType::Floor);
-    map.SetTileType(5, 3, TileType::Floor);
-    map.SetTileType(6, 3, TileType::Floor);
-
-    // Add an exit door near the lower-right interior.
-    map.SetTileType(8, 4, TileType::ExitDoor);
     return map;
 }
 /*
