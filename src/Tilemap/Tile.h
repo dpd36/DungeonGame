@@ -53,7 +53,7 @@ struct Tile {
     int id = 0;
 
     /**
-     * Logical tile category used by generators, debugging, and rendering logic.
+     * Logical tile category used by generators, and game play logic
      * - It gives each tile a readable base type.
      * - It avoids relying only on arbitrary integer IDs.
      */
@@ -185,40 +185,4 @@ struct Tile {
         }
     }
 
-    /**
-     * ToDebugChar(type)
-     * -----------------
-     * Returns a single printable character used to debug the map in console.
-     */
-    static char ToDebugChar(TileType tileType)
-    {
-        switch (tileType) {
-            case TileType::Empty:      return '.';
-            case TileType::Floor:      return 'F';
-            case TileType::Wall:       return 'W';
-            case TileType::ExitDoor:   return 'E';
-            case TileType::Spike:      return 'S';
-            case TileType::Decoration: return 'D';
-            default:                   return '?';
-        }
-    }
-
-    /**
-     * ToString(type)
-     * --------------
-     * Returns a readable name for logs and debugging.
-     */
-    static const char* ToString(TileType tileType)
-    {
-        switch (tileType) {
-            case TileType::Empty:      return "Empty";
-            case TileType::Floor:      return "Floor";
-            case TileType::Wall:       return "Wall";
-            case TileType::ExitDoor:   return "ExitDoor";
-            case TileType::Spike:      return "Spike";
-            case TileType::Decoration: return "Decoration";
-            default:                   return "Unknown";
-        }
-    }
 };
-
