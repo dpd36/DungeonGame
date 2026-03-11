@@ -1,60 +1,70 @@
 #pragma once
 #include <SDL.h>
-#include "Tilemap.h"        // Game/World
-#include "TextureManager.h" // Engine/Rendering
+#include "Tilemap.h"          // Game/World data (read-only)
+#include "TextureManager.h"   // Engine/Rendering
+#include "TileRenderer.h"     // Engine/Rendering subsystem
 
 // ============================================================================
-// TileRenderer
+// Renderer
 // ----------------------------------------------------------------------------
-// RESPONSIBILITIES:
-//   • Render the entire tilemap to the screen using a tileset texture.
-//   • Convert tilemap grid coordinates (x,y) into WORLD-SPACE pixel positions.
-//   • Select the correct source rectangle from the tileset based on TileType.
-//   • Issue SDL_RenderCopy calls for each visible tile.
+// PURPOSE:
+//   High-level rendering system for the engine. Owns the SDL_Renderer and
+//   delegates tile rendering to TileRenderer.
 //
-// ARCHITECTURAL NOTES:
-//   • This class belongs to ENGINE/RENDERING.
-//   • Game code must NEVER call SDL_RenderCopy directly.
-//   • TileRenderer performs NO game logic, NO physics, NO JSON parsing.
-//   • TileRenderer does NOT own textures — TextureManager owns all textures.
-//   • TileRenderer does NOT modify the Tilemap — it is read-only.
+// ARCHITECTURAL ROLE:
+//   • Belongs to ENGINE/RENDERING.
+//   • Game code NEVER touches SDL_Renderer or SDL_RenderCopy directly.
+//   • Renderer owns all rendering subsystems (TileRenderer, TextureManager).
+//   • Renderer exposes clean, high-level draw functions to the game layer.
+//
+// RESPONSIBILITIES:
+//   • Initialize SDL window + renderer.
+//   • Clear and present the frame.
+//   • Load and store the tileset texture.
+//   • Delegate tilemap drawing to TileRenderer.
+//   • Keep SDL hidden from Game.cpp.
+//
+// NON‑RESPONSIBILITIES (STRICT):
+//   • No game logic.
+//   • No physics or collision.
+//   • No JSON parsing.
+//   • No world modification.
+//   • No asset ownership beyond textures.
 //
 // FUTURE EXTENSIONS (NOT IN SCRUM‑43):
-//   • Camera transforms (subtract camera.x, camera.y from world coords)
-//   • Culling (skip tiles outside the viewport)
-//   • Animated tiles / autotiling
-//   • Lighting passes or shader-based rendering
-//
-// CURRENT LIMITATIONS (SCRUM‑43):
-//   • Renders the full map every frame (no optimization).
-//   • Uses world coordinates directly (no camera offset).
-//   • Hardcoded TileType → srcRect mapping.
+//   • Camera transforms
+//   • Culling
+//   • Lighting / shaders
+//   • UI rendering
+//   • Sprite batching
 //
 // ============================================================================
-class TileRenderer
+class Renderer
 {
 public:
-    // RenderTilemap
-    // ------------------------------------------------------------------------
-    // Draws the entire tilemap using the provided SDL renderer and tileset.
-    //
-    // PARAMETERS:
-    //   renderer  - SDL_Renderer used for drawing (owned by Engine::Renderer)
-    //   tileset   - SDL_Texture containing the tile spritesheet
-    //   map       - Tilemap containing tile types in a 2D grid
-    //   tileSize  - Pixel size of each tile (default: 32x32)
-    //
-    // BEHAVIOR:
-    //   • Iterates through every tile in the map.
-    //   • Skips TileType::Empty.
-    //   • Computes destination rect in WORLD COORDINATES:
-    //         dest.x = x * tileSize
-    //         dest.y = y * tileSize
-    //   • Calls SDL_RenderCopy(renderer, tileset, &srcRect, &destRect)
-    //
-    // ------------------------------------------------------------------------
-    static void RenderTilemap(SDL_Renderer* renderer,
-                              SDL_Texture* tileset,
-                              const Tilemap& map,
-                              int tileSize = 32);
+    Renderer();
+    ~Renderer();
+
+    // Initialize SDL window + renderer
+    bool Init(const char* title, int width, int height);
+
+    // Frame control
+    void Clear();
+    void Present();
+
+    // High-level tilemap rendering entry point
+    void RenderTilemap(const Tilemap& map);
+
+    // Accessor for TextureManager (loading tileset, etc.)
+    TextureManager& GetTextureManager() { return mTextureManager; }
+
+private:
+    SDL_Window*   mWindow       = nullptr;
+    SDL_Renderer* mRenderer     = nullptr;
+
+    TextureManager mTextureManager;  // Owns textures
+    TileRenderer*  mTileRenderer = nullptr; // Subsystem (borrows mRenderer)
+
+    SDL_Texture*   mTileset     = nullptr;  // Loaded by TextureManager
 };
+

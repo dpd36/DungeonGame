@@ -1,99 +1,224 @@
-#include "TileRenderer.h"
+#include "Renderer.h"
+#include <iostream>
+
+// ============================================================================
+// Renderer (ENGINE/RENDERING)
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   The high-level rendering system for the engine. Renderer owns the
+//   SDL_Window, SDL_Renderer, TextureManager, and all rendering subsystems
+//   (including TileRenderer). Game code interacts ONLY with Renderer and never
+//   touches SDL directly.
+//
+// RESPONSIBILITIES:
+//   • Initialize SDL video subsystem.
+//   • Create and manage the SDL window + renderer.
+//   • Own TextureManager (loads and stores textures).
+//   • Own TileRenderer (low-level tile drawing subsystem).
+//   • Provide high-level rendering entry points (Clear, Present, RenderTilemap).
+//   • Keep SDL completely hidden from Game.cpp.
+//
+// ARCHITECTURAL NOTES:
+//   • Renderer belongs to ENGINE/RENDERING.
+//   • Game code must NEVER call SDL_RenderCopy, SDL_RenderPresent, etc.
+//   • Renderer delegates tile drawing to TileRenderer.
+//   • Renderer owns textures; TileRenderer only uses them.
+//   • Renderer is the ONLY class allowed to access SDL_Renderer.
+//
+// FUTURE EXTENSIONS (NOT IN SCRUM‑43):
+//   • Camera system (world → screen transforms).
+//   • Render batching.
+//   • Lighting/shader pipeline.
+//   • UI rendering subsystem.
+//   • Multiple render passes (world, UI, debug).
+//
+// ============================================================================
+
+Renderer::Renderer()
+    : mWindow(nullptr),
+      mRenderer(nullptr),
+      mTileset(nullptr),
+      mTileRenderer(nullptr)
+{
+    // Constructor intentionally empty — initialization happens in Init().
+}
+
+Renderer::~Renderer()
+{
+    // ------------------------------------------------------------------------
+    // Destroy tileset texture (if loaded)
+    // ------------------------------------------------------------------------
+    if (mTileset)
+    {
+        SDL_DestroyTexture(mTileset);
+        mTileset = nullptr;
+    }
+
+    // ------------------------------------------------------------------------
+    // Destroy TileRenderer subsystem
+    // ------------------------------------------------------------------------
+    delete mTileRenderer;
+    mTileRenderer = nullptr;
+
+    // ------------------------------------------------------------------------
+    // Destroy SDL renderer + window
+    // ------------------------------------------------------------------------
+    if (mRenderer)
+    {
+        SDL_DestroyRenderer(mRenderer);
+        mRenderer = nullptr;
+    }
+
+    if (mWindow)
+    {
+        SDL_DestroyWindow(mWindow);
+        mWindow = nullptr;
+    }
+
+    // ------------------------------------------------------------------------
+    // Shutdown SDL
+    // ------------------------------------------------------------------------
+    SDL_Quit();
+}
+
+// ============================================================================
+// Init
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Initialize SDL, create the window + renderer, construct TileRenderer, and
+//   load the tileset texture via TextureManager.
+//
+// PARAMETERS:
+//   title  - Window title string
+//   width  - Window width in pixels
+//   height - Window height in pixels
+//
+// RETURNS:
+//   true  - Initialization succeeded
+//   false - Initialization failed (error printed to stderr)
+//
+// ARCHITECTURAL NOTES:
+//   • Renderer owns the SDL_Renderer and passes it to TileRenderer.
+//   • TextureManager loads textures but does NOT own the SDL_Renderer.
+//   • Tileset is loaded once and reused every frame.
+//
+// ============================================================================
+bool Renderer::Init(const char* title, int width, int height)
+{
+    // ------------------------------------------------------------------------
+    // Initialize SDL video subsystem
+    // ------------------------------------------------------------------------
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    {
+        std::cerr << "[Renderer] SDL_Init failed: " << SDL_GetError() << "\n";
+        return false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Create SDL window
+    // ------------------------------------------------------------------------
+    mWindow = SDL_CreateWindow(
+        title,
+        SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED,
+        width,
+        height,
+        SDL_WINDOW_SHOWN
+    );
+
+    if (!mWindow)
+    {
+        std::cerr << "[Renderer] SDL_CreateWindow failed: "
+                  << SDL_GetError() << "\n";
+        return false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Create SDL renderer (hardware accelerated + vsync)
+    // ------------------------------------------------------------------------
+    mRenderer = SDL_CreateRenderer(
+        mWindow,
+        -1,
+        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
+    );
+
+    if (!mRenderer)
+    {
+        std::cerr << "[Renderer] SDL_CreateRenderer failed: "
+                  << SDL_GetError() << "\n";
+        return false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Create TileRenderer subsystem (borrows mRenderer)
+    // ------------------------------------------------------------------------
+    mTileRenderer = new TileRenderer(mRenderer);
+
+    // ------------------------------------------------------------------------
+    // Load tileset texture (TextureManager owns the loading logic)
+    // ------------------------------------------------------------------------
+    mTileset = mTextureManager.LoadTexture(mRenderer, "assets/tileset.png");
+
+    if (!mTileset)
+    {
+        std::cerr << "[Renderer] Failed to load tileset texture.\n";
+        return false;
+    }
+
+    return true;
+}
+
+// ============================================================================
+// Clear
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Clear the screen to a solid color (currently black).
+//
+// ARCHITECTURAL NOTES:
+//   • Game code must NOT call SDL_RenderClear directly.
+//   • Renderer controls the frame lifecycle.
+//
+// ============================================================================
+void Renderer::Clear()
+{
+    SDL_SetRenderDrawColor(mRenderer, 0, 0, 0, 255);
+    SDL_RenderClear(mRenderer);
+}
+
+// ============================================================================
+// Present
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Present the backbuffer to the screen.
+//
+// ARCHITECTURAL NOTES:
+//   • Game code must NOT call SDL_RenderPresent directly.
+//   • Renderer controls the frame lifecycle.
+//
+// ============================================================================
+void Renderer::Present()
+{
+    SDL_RenderPresent(mRenderer);
+}
 
 // ============================================================================
 // RenderTilemap
 // ----------------------------------------------------------------------------
 // PURPOSE:
-//   Render the entire tilemap using a tileset texture. This function is the
-//   lowest-level tile drawing routine in the engine and is responsible for
-//   issuing SDL_RenderCopy calls for each tile.
+//   High-level entry point for tilemap rendering. Game.cpp calls this function,
+//   and Renderer delegates the actual tile drawing to TileRenderer.
 //
-// RESPONSIBILITIES:
-//   • Loop through the tilemap grid (width × height).
-//   • Skip empty tiles to avoid unnecessary draw calls.
-//   • Determine the correct source rectangle in the tileset based on TileType.
-//   • Compute the destination rectangle in WORLD COORDINATES.
-//   • Draw the tile using SDL_RenderCopy.
-//
-// WHAT "WORLD COORDINATES" MEANS (SCRUM‑43):
-//   • No camera yet — world space == screen space.
-//   • Tile at (x,y) is drawn at pixel (x * tileSize, y * tileSize).
-//   • Camera offset will be added in a future task.
-//
-// ARCHITECTURAL CONSTRAINTS:
-//   • This function must NOT modify the Tilemap.
-//   • This function must NOT perform game logic.
-//   • This function must NOT load textures (TextureManager does that).
-//   • This function must NOT access SDL directly outside Engine/Rendering.
-//
-// FUTURE WORK (NOT IN THIS TASK):
-//   • Camera transforms
-//   • Culling
-//   • Animated tiles
-//   • Autotiling
+// ARCHITECTURAL NOTES:
+//   • Game code never touches SDL_RenderCopy.
+//   • Renderer ensures tileset + TileRenderer are valid before drawing.
+//   • TileRenderer handles world-space math + tile selection.
 //
 // ============================================================================
-void TileRenderer::RenderTilemap(SDL_Renderer* renderer,
-                                 SDL_Texture* tileset,
-                                 const Tilemap& map,
-                                 int tileSize)
+void Renderer::RenderTilemap(const Tilemap& map)
 {
-    if (!renderer || !tileset)
+    if (!mTileRenderer || !mTileset)
         return;
 
-    const int width  = map.GetWidth();
-    const int height = map.GetHeight();
-
-    for (int y = 0; y < height; ++y)
-    {
-        for (int x = 0; x < width; ++x)
-        {
-            TileType type = map.GetTile(x, y);
-
-            // Skip empty tiles entirely
-            if (type == TileType::Empty)
-                continue;
-
-            // -------------------------------------------------------------
-            // 1. Determine source rectangle (which tile in the tileset)
-            // -------------------------------------------------------------
-            SDL_Rect src{};
-
-            switch (type)
-            {
-                case TileType::Floor:
-                    src = { 0, 0, tileSize, tileSize };
-                    break;
-
-                case TileType::Wall:
-                    src = { tileSize, 0, tileSize, tileSize };
-                    break;
-
-                default:
-                    continue;
-            }
-
-            // -------------------------------------------------------------
-            // 2. Compute destination rectangle (WORLD COORDS FOR NOW)
-            //
-            // World coordinate = tile index × tile size
-            //
-            // Example:
-            //   tileSize = 32
-            //   tile at (5,3) → pixel (160, 96)
-            //
-            // No camera offset yet — that comes in a later task.
-            // -------------------------------------------------------------
-            SDL_Rect dst;
-            dst.x = x * tileSize;
-            dst.y = y * tileSize;
-            dst.w = tileSize;
-            dst.h = tileSize;
-
-            // -------------------------------------------------------------
-            // 3. Draw the tile
-            // -------------------------------------------------------------
-            SDL_RenderCopy(renderer, tileset, &src, &dst);
-        }
-    }
+    mTileRenderer->RenderTilemap(mTileset, map);
 }
+
