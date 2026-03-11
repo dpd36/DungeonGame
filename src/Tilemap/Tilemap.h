@@ -54,39 +54,6 @@ class Tilemap {
 public:
 
     // -------------------------------------------------------------------------
-    // Dimensions
-    // -------------------------------------------------------------------------
-    // Width and height are measured in tiles, not pixels.
-    // These values are immutable after construction.
-    int width;                  // Number of tiles horizontally
-    int height;                 // Number of tiles vertically
-
-
-    /**
-     * tileSizePx
-     * ----------
-     * Width/height of one tile in pixels.
-     * - Matches the transparent container style of the existing class.
-     * - Keeps integration simple with rendering and collision systems.
-     * Default:
-     * - 32 pixels
-     */
-    int tileSizePx;
-
-    // -------------------------------------------------------------------------
-    // Tile Storage
-    // -------------------------------------------------------------------------
-    // Tiles are stored in a flat vector for cache efficiency.
-    // Indexing formula: index = y * width + x
-    //
-    // This layout:
-    //   - Improves iteration performance (tight loops in collision/rendering).
-    //   - Simplifies serialization.
-    //   - Matches common tilemap formats (Tiled, JSON arrays).
-    std::vector<Tile> tiles;
-
-
-    // -------------------------------------------------------------------------
     // Constructor
     // -------------------------------------------------------------------------
     // Allocates a tilemap of the given size.
