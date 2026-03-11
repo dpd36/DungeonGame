@@ -33,7 +33,22 @@
 #pragma once
 #include <vector>
 #include "Tile.h"
-#include <SDL2/SDL.h>
+
+/**
+ * IntRect
+ * -------
+ * Simple engine-side rectangle type used by Tilemap.
+ *
+ * Tilemap must remain independent from SDL and rendering-layer types.
+ * Conversion to SDL_Rect should happen in renderer or debug systems.
+ */
+struct IntRect
+{
+    int x;
+    int y;
+    int w;
+    int h;
+};
 
 class Tilemap {
 public:
