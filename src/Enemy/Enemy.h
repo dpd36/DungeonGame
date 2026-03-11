@@ -54,10 +54,6 @@ private:
 
     EnemyHealth health{100.0f};
 
-    AttackHitbox attackHitbox;
-
-    std::unique_ptr<LootTable> lootTable;
-
     static constexpr float PATROL_SPEED    = 90.0f;
     static constexpr float CHASE_SPEED     = 130.0f;
     static constexpr float AGGRO_RANGE     = 220.0f;
