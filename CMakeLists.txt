@@ -69,16 +69,6 @@ set(GAME_SOURCES
     src/Item/HealthPotion.cpp
     src/Item/ItemDropSystem.cpp
     src/Item/LootTable.cpp
-<<<<<<< HEAD
-
-    # # Item system
-    # src/Item/Item.cpp
-    # src/Item/HealthPotion.cpp
-    # src/Item/ItemDropSystem.cpp
-    # src/Item/LootTable.cpp
-=======
->>>>>>> origin/scrum-96-tile-palette
-
 )
 
 # ------------------------------------------------------------
