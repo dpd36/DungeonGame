@@ -31,7 +31,6 @@
 
 #include "Tilemap.h"
 #include <stdexcept>   // for std::runtime_error
-#include <iostream>    // for debug printing
 
 
 /**
@@ -53,7 +52,7 @@
  *   - Default initialization ensures predictable behavior.
  */
 Tilemap::Tilemap(int width, int height,int tileSizePx)
-    : width(width), height(height),tileSizePx(32)
+    : width(width), height(height),tileSizePx(tileSizePx)
 {
     if (width <= 0 || height <= 0) {
         throw std::runtime_error("Tilemap dimensions must be positive");
@@ -64,6 +63,35 @@ Tilemap::Tilemap(int width, int height,int tileSizePx)
 
     // Allocate the tile grid (stored as a 1D vector for cache efficiency)
     tiles.resize(width * height);
+}
+
+/**
+ * GetWidth()
+ * ----------
+ * Returns the map width in tiles.
+ */
+int Tilemap::GetWidth() const
+{
+    return width;
+}
+
+/**
+ * GetHeight()
+ * -----------
+ * Returns the map height in tiles.
+ */
+int Tilemap::GetHeight() const
+{
+    return height;
+}
+/**
+ * GetTileSizePx()
+ * ---------------
+ * Returns the tile size in pixels.
+ */
+int Tilemap::GetTileSizePx() const
+{
+    return tileSizePx;
 }
 
 /**
