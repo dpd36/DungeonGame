@@ -82,7 +82,7 @@ int main(int argc, char** argv)
     io.ConfigViewportsNoTaskBarIcon = false;
 
     ImGui_ImplSDL2_InitForOpenGL(window, gl_context);
-    ImGui_ImplOpenGL3_Init("#version 150");
+    ImGui_ImplOpenGL3_Init("#version 120");
 
     // ---------------------------------------------------------------------
     // Create and initialize the Editor Application
