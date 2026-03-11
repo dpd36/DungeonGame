@@ -92,6 +92,15 @@ target_link_libraries(dungeon_game PRIVATE
     $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
 )
 
+# ------------------------------------------------------------
+# JSON library (nlohmann)
+# ------------------------------------------------------------
+# We use the single-header nlohmann/json.hpp provided by vcpkg or
+# package manager.  Make sure the target is linked so that the
+# include path is injected into all compilation units that need it.
+find_package(nlohmann_json CONFIG REQUIRED)
+target_link_libraries(dungeon_game PRIVATE nlohmann_json::nlohmann_json)
+
 # Optional pkg-config fallback (Linux/macOS)
 if(PKG_CONFIG_FOUND AND SDL2_FOUND)
     target_link_libraries(tests PRIVATE PkgConfig::SDL2)

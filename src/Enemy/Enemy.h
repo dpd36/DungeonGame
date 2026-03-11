@@ -48,6 +48,10 @@ private:
 
     EnemyState state = EnemyState::Patrol;
 
+    std::unique_ptr<LootTable> lootTable;
+
+    AttackHitbox attackHitbox;
+
     EnemyHealth health{100.0f};
 
     static constexpr float PATROL_SPEED    = 90.0f;
