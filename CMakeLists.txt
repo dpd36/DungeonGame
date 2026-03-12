@@ -164,8 +164,8 @@ target_link_libraries(imgui PUBLIC
 # ------------------------------------------------------------
 # Tilemap Editor (SCRUM‑91 / SCRUM‑92)
 # ------------------------------------------------------------
-add_subdirectory(Tilemap_editor)
 
+# add_subdirectory(Tilemap_editor)
 
 # ------------------------------------------------------------
 # End of CMakeLists.txt
