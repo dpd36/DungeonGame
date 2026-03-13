@@ -35,6 +35,7 @@ set(GAME_SOURCES
     src/Generation/ChunkTemplate.cpp
     src/Generation/ChunkTemplateLoader.cpp
     src/Generation/ChunkRegistry.cpp
+    src/Generation/Random.cpp
     # Enemy system
     src/Enemy/Enemy.cpp
     src/EnemyHealth/EnemyHealth.cpp
