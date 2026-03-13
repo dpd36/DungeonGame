@@ -7,7 +7,8 @@ enum class GameState {
     MENU,
     PLAYING,
     PAUSED,
-    GAME_OVER
+    GAME_OVER,
+    NO_CHANGE
 };
 
 class IGameState
