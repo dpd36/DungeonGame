@@ -30,7 +30,7 @@ void TestChunkLoading()
         if (!registry.GetAll().empty())
         {
             std::cout << "\n=== First Chunk Debug Print ===\n";
-            registry.GetAll()[0].PrintDebug();
+            registry.GetAll()[0]->PrintDebug();
         }
 
         std::cout << "\nSCRUM-29 test completed successfully.\n";
