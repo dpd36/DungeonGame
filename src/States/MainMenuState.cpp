@@ -40,7 +40,11 @@ void MainMenuState::Render(SDL_Renderer* renderer)
 
 void MainMenuState::HandleEvents(const Uint8* keys)
 {
-    // Handle input for navigating the menu
+    bool enterPressed = keys[SDL_SCANCODE_RETURN] || keys[SDL_SCANCODE_KP_ENTER];
+
+    if (enterPressed && !prevSelectedPressed) {
+        nextState = GameState::PLAYING;
+    }
 }
 
 void MainMenuState::OnEnter()
