@@ -2,55 +2,81 @@ cmake_minimum_required(VERSION 3.20)
 
 project(dungeongame LANGUAGES CXX)
 
-# ------------------------------------------------------------
-# C++ standard
-# ------------------------------------------------------------
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # ------------------------------------------------------------
-# Source files (explicit, safe, no recursion)
+# Source files (explicit, matches your real src/ tree)
 # ------------------------------------------------------------
 set(GAME_SOURCES
-    src/main.cpp
-    # Player system
-    src/Player/Player.cpp
-    src/Player/InputHandler/InputHandler.cpp
-    src/Player/JumpController/JumpController.cpp
-    src/Player/PlayerFSM/PlayerFSM.cpp
-    src/Player/CombatComponent/CombatComponent.cpp
-    src/Player/AttackHitbox/AttackHitbox.cpp
-    src/Player/PlayerFSM/PlayerStates/PlayerState.h
-    src/Player/PlayerFSM/PlayerStates/PlayerDashingState.cpp
-    src/Player/PlayerFSM/PlayerStates/PlayerFallingState.cpp
-    src/Player/PlayerFSM/PlayerStates/PlayerGroundedState.cpp
-    src/Player/PlayerFSM/PlayerStates/PlayerJumpingState.cpp
-    src/Player/PlayerFSM/PlayerStates/PlayerAttackingState.cpp
-    # Tilemap system
-    src/Tilemap/Tilemap.cpp
-    src/Tilemap/TilemapLoader.cpp
-    src/Collision/Collision.cpp
-    # Chunk generation system
-    src/Generation/TestChunkLoading.cpp
-    src/Generation/ChunkTemplate.cpp
-    src/Generation/ChunkTemplateLoader.cpp
-    src/Generation/ChunkRegistry.cpp
-    # Enemy system
-    src/Enemy/Enemy.cpp
-    src/EnemyHealth/EnemyHealth.cpp
-    # Game core
-    src/Game/Game.cpp
-    # Debug system
-    src/DebugSystem/DebugOverlay.cpp
-    src/DebugSystem/DebugConfigLoader.cpp
+    # Entry point
+    ${PROJECT_SOURCE_DIR}/src/Main.cpp
 
+    # Engine/Core
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/Game.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/SDLWrapper.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/Time.cpp
 
-    # Item system
-    src/Item/Item.cpp
-    src/Item/HealthPotion.cpp
-    src/Item/ItemDropSystem.cpp
-    src/Item/LootTable.cpp
+    # Engine/DebugSystem
+    ${PROJECT_SOURCE_DIR}/src/Engine/DebugSystem/DebugOverlay.cpp
 
+    # Engine/Input
+    ${PROJECT_SOURCE_DIR}/src/Engine/Input/InputHandler.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Input/InputSystem.cpp
+
+    # Engine/Physics
+    ${PROJECT_SOURCE_DIR}/src/Engine/Physics/CollisionSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Physics/TilemapCollision.cpp
+
+    # Engine/Rendering
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Camera.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Renderer.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TextureManager.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TileRenderer.cpp
+
+    # Engine/Resources
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/AssetLoader.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/ChunkTemplateLoader.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/DebugConfig.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/DebugConfigLoader.cpp
+
+    # Game/Player
+    ${PROJECT_SOURCE_DIR}/src/Game/Player/Player.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Player/AttackHitbox/AttackHitbox.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Player/CombatComponent/CombatComponent.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Player/JumpController/JumpController.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerFSM.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerAttackingState.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerDashingState.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerFallingState.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerGroundedState.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerJumpingState.cpp
+
+    # Game/Systems/Enemy
+    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Enemy/Enemy.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Enemy/EnemyHealth.cpp
+
+    # Game/Systems/Item
+    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Item/HealthPotion.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Item/Item.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Item/ItemDropSystem.cpp
+
+    # Game/Systems/Level
+    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Level/LevelSystem.cpp
+
+    # Game/Systems/Loot
+    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Loot/LootTable.cpp
+
+    # Game/World
+    ${PROJECT_SOURCE_DIR}/src/Game/World/Chunk.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/ChunkRegistry.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/ChunkTemplate.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/Tilemap.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapLoader.cpp
+
+    # Tests
+    ${PROJECT_SOURCE_DIR}/src/Tests/TestChunkLoading.cpp
+    ${PROJECT_SOURCE_DIR}/src/Tests/tests.cpp
 )
 
 # ------------------------------------------------------------
@@ -66,43 +92,35 @@ endif()
 # Include directories
 # ------------------------------------------------------------
 target_include_directories(dungeon_game PRIVATE
-    ${CMAKE_SOURCE_DIR}
-    ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_SOURCE_DIR}/Player
-    ${CMAKE_SOURCE_DIR}/Player/PlayerStates
-    ${CMAKE_SOURCE_DIR}/Tilemap
-    ${CMAKE_SOURCE_DIR}/Collision
-    ${CMAKE_SOURCE_DIR}/Item
-
-    # Third-party libraries
-    ${CMAKE_SOURCE_DIR}/Thirdparty/Include
-
-    # Enemy include folder
-    ${CMAKE_SOURCE_DIR}/Enemy
-
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/Engine
+    ${PROJECT_SOURCE_DIR}/src/Game
+    ${PROJECT_SOURCE_DIR}/src/Tests
+    ${PROJECT_SOURCE_DIR}/Thirdparty/Include
 )
 
 # ------------------------------------------------------------
-# SDL2 (vcpkg CONFIG mode)
+# SDL2 + extensions
 # ------------------------------------------------------------
 find_package(SDL2 CONFIG REQUIRED)
+find_package(SDL2_image CONFIG REQUIRED)
+find_package(SDL2_mixer CONFIG REQUIRED)
+find_package(SDL2_ttf CONFIG REQUIRED)
 
 target_link_libraries(dungeon_game PRIVATE
     SDL2::SDL2
     SDL2::SDL2main
+    $<IF:$<TARGET_EXISTS:SDL2_image::SDL2_image>,SDL2_image::SDL2_image,SDL2_image::SDL2_image-static>
+    $<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer::SDL2_mixer-static>
+    $<IF:$<TARGET_EXISTS:SDL2_ttf::SDL2_ttf>,SDL2_ttf::SDL2_ttf,SDL2_ttf::SDL2_ttf-static>
 )
 
-if(PKG_CONFIG_FOUND AND SDL2_FOUND)
-    target_link_libraries(tests PRIVATE PkgConfig::SDL2)
-endif()
-
-
 # ------------------------------------------------------------
-# Post-build: Copy Assets folder to output directory
+# Copy Assets
 # ------------------------------------------------------------
 add_custom_command(TARGET dungeon_game POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_SOURCE_DIR}/Assets
+        ${PROJECT_SOURCE_DIR}/src/Assets
         $<TARGET_FILE_DIR:dungeon_game>/Assets
 )
 
