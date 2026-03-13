@@ -12,12 +12,12 @@ class MainMenuState : public IGameState
         MainMenuState(SDL_Renderer* renderer);
         ~MainMenuState();
 
-        void update(float deltaTime) override;
-        void render(SDL_Renderer* renderer) override;
-        void handleEvents(const Uint8 keys) override;
+        void Update(float deltaTime) override;
+        void Render(SDL_Renderer* renderer) override;
+        void HandleEvents(const Uint8 keys) override;
 
-        void onEnter() override;
-        void onExit() override;
+        void OnEnter() override;
+        void OnExit() override;
 
         GameState GetNextState() const override;
 
