@@ -1,7 +1,9 @@
 #pragma once
 
 #include <iostream>
-#include "DebugOverlay.h"   // same folder, so no path prefix needed
+
+#include "Engine/DebugSystem/DebugOverlay.h"
+
 
 #define FSM_LOG(x) \
     do { \

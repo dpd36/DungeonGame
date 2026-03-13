@@ -1,8 +1,10 @@
-#include "Enemy.h"
-#include "../Player/Player.h"
-#include "../Item/LootTable.h"
+#include "Game/Systems/Enemy/Enemy.h"
+#include "Game/Player/Player.h"
+#include "Game/Systems/Loot/LootTable.h"
+
 #include <cmath>
 #include <iostream>
+
 
 Enemy::Enemy(float startX, float groundY)
     : x(startX), y(groundY)

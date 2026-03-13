@@ -2,7 +2,9 @@
 #define COMBAT_COMPONENT_H
 
 #include <SDL2/SDL.h>
-#include "../AttackHitbox/AttackHitbox.h"
+
+#include "Game/Player/AttackHitbox/AttackHitbox.h"
+
 
 class CombatComponent {
 public:

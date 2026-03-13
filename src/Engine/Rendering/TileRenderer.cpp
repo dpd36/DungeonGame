@@ -1,4 +1,5 @@
-#include "TileRenderer.h"
+#include "Engine/Rendering/TileRenderer.h"
+
 
 // ============================================================================
 // TileRenderer::RenderTilemap
@@ -35,6 +36,9 @@
 //   • Autotiling / bitmasking
 //
 // ============================================================================
+
+
+/*
 TileRenderer::TileRenderer(SDL_Renderer* renderer)
     : mRenderer(renderer)
 {
@@ -99,3 +103,5 @@ void TileRenderer::RenderTilemap(SDL_Texture* tileset,
         }
     }
 }
+
+*/

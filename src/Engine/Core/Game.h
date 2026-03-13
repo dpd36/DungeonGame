@@ -3,9 +3,11 @@
 
 #include <SDL2/SDL.h>
 #include <vector>
-#include "../Player/Player.h"
-#include "../Enemy/Enemy.h"
-#include "../Item/ItemDropSystem.h"
+
+#include "Game/Player/Player.h"
+#include "Game/Systems/Enemy/Enemy.h"
+#include "Game/Systems/Item/ItemDropSystem.h"
+
 
 class Game {
 public:

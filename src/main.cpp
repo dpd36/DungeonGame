@@ -1,6 +1,6 @@
 #include <SDL2/SDL.h>
 #include <iostream>
-#include "Game/Game.h"
+#include "Engine/Core/Game.h"
 
 int main(int argc, char* argv[])
 {

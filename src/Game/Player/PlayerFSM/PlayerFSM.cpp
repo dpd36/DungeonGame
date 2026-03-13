@@ -1,15 +1,16 @@
-#include "PlayerFSM.h"
-#include <iostream>
-#include "StateNames.h"
-#include "DebugSystem/FSMLog.h"
-#include "DebugSystem/DebugOverlay.h"
+#include "Game/Player/PlayerFSM/PlayerFSM.h"
+#include "Game/Player/PlayerFSM/StateNames.h"
+#include "Engine/DebugSystem/FSMLog.h"
+#include "Engine/DebugSystem/DebugOverlay.h"
 
-// Include all concrete state classes
-#include "PlayerStates/PlayerGroundedState.h"
-#include "PlayerStates/PlayerJumpingState.h"
-#include "PlayerStates/PlayerFallingState.h"
-#include "PlayerStates/PlayerDashingState.h"
-#include "PlayerStates/PlayerAttackingState.h"
+// Concrete states
+#include "Game/Player/PlayerFSM/PlayerGroundedState.h"
+#include "Game/Player/PlayerFSM/PlayerJumpingState.h"
+#include "Game/Player/PlayerFSM/PlayerFallingState.h"
+#include "Game/Player/PlayerFSM/PlayerDashingState.h"
+#include "Game/Player/PlayerFSM/PlayerAttackingState.h"
+
+#include <iostream>
 
 /**
  * Initializes the FSM by creating the Grounded state and calling Enter().

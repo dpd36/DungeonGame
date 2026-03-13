@@ -26,8 +26,10 @@
  *   - All tiles start with predictable, safe defaults.
  */
 
-#include "TilemapLoader.h"
-#include <iostream> // Optional debug output
+#include "Game/World/TilemapLoader.h"
+
+#include <iostream>
+
 
 
 

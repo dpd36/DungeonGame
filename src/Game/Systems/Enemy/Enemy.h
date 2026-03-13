@@ -2,12 +2,16 @@
 #define ENEMY_H
 
 #include <SDL2/SDL.h>
-#include "../EnemyHealth/EnemyHealth.h"
-#include "../Player/AttackHitbox/AttackHitbox.h"
+
+#include "Game/Systems/Enemy/EnemyHealth.h"
+#include "Game/Player/AttackHitbox/AttackHitbox.h"
+
 #include <vector>
 #include <memory>
-#include "../Item/Item.h"
-#include "../Item/LootTable.h"
+
+#include "Game/Systems/Item/Item.h"
+#include "Game/Systems/Loot/LootTable.h"
+
 
 class Player;
 

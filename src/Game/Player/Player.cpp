@@ -1,8 +1,9 @@
-#include "Player.h"
-#include "PlayerFSM/PlayerFSM.h"
+#include "Game/Player/Player.h"
+#include "Game/Player/PlayerFSM/PlayerFSM.h"
 #include <iostream>
 #include <algorithm>
 #include <cmath>
+
 
 Player::~Player() = default;
 

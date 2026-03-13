@@ -1,14 +1,16 @@
-#include "DebugConfig.h"
+#include "Engine/Resources/DebugConfig.h"
 
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
 
+
 using nlohmann::json;
 
-DebugSystem& DebugSystem::Get()
+/*
+DebugConfig& DebugConfig::Get()
 {
-    static DebugSystem instance;
+    static DebugConfig instance;
     return instance;
 }
 
@@ -24,12 +26,12 @@ static void ApplyIfExists(const json& j, const char* key, std::string& out)
         out = j[key].get<std::string>();
 }
 
-bool DebugSystem::LoadConfig(const std::string& path)
+bool DebugConfig::LoadConfig(const std::string& path)
 {
     std::ifstream file(path);
     if (!file.is_open())
     {
-        std::cerr << "[DebugSystem] Could not open " << path
+        std::cerr << "[DebugConfig] Could not open " << path
                   << ", using defaults.\n";
         return false;
     }
@@ -41,7 +43,7 @@ bool DebugSystem::LoadConfig(const std::string& path)
     }
     catch (const std::exception& e)
     {
-        std::cerr << "[DebugSystem] Failed to parse " << path
+        std::cerr << "[DebugConfig] Failed to parse " << path
                   << ": " << e.what() << "\nUsing defaults.\n";
         return false;
     }
@@ -91,4 +93,4 @@ bool DebugSystem::LoadConfig(const std::string& path)
     std::cout << "[DebugSystem] Loaded config from " << path << "\n";
     return true;
 }
-
+*/

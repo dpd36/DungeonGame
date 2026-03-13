@@ -1,4 +1,5 @@
-#include "EnemyHealth.h"
+#include "Game/Systems/Enemy/EnemyHealth.h"
+
 
 EnemyHealth::EnemyHealth(float maxHealth)
     : maxHealth(maxHealth), currentHealth(maxHealth)

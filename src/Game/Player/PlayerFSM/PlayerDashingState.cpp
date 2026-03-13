@@ -1,7 +1,8 @@
-#include "../../Player.h"
-#include "PlayerDashingState.h"
-#include "../PlayerFSM.h"
-#include "DebugSystem/FSMLog.h"
+#include "Game/Player/Player.h"
+#include "Game/Player/PlayerFSM/PlayerDashingState.h"
+#include "Game/Player/PlayerFSM/PlayerFSM.h"
+#include "Engine/DebugSystem/FSMLog.h"
+
 
 
 

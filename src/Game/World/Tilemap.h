@@ -32,7 +32,9 @@
 
 #pragma once
 #include <vector>
-#include "Tile.h"
+
+#include "Game/World/Tile.h"
+
 
 class Tilemap {
 public:

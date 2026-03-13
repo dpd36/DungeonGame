@@ -1,6 +1,8 @@
-#include "HealthPotion.h"
-#include "../Player/Player.h"
+#include "Game/Systems/Item/HealthPotion.h"
+#include "Game/Player/Player.h"
+
 #include <iostream>
+
 
 HealthPotion::HealthPotion(float xPos, float yPos)
     : Item(xPos, yPos)

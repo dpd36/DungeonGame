@@ -1,7 +1,8 @@
-#include "DebugOverlay.h"
-#include "DebugConfig.h"
-#include <SDL.h>
+#include "Engine/DebugSystem/DebugOverlay.h"
+#include "Engine/Resources/DebugConfig.h"
+#include <SDL2/SDL.h>
 #include <iostream>
+
 
 DebugOverlay& DebugOverlay::Get()
 {

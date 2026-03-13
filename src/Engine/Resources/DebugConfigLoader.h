@@ -13,7 +13,9 @@
 
 #pragma once
 #include <string>
-#include "DebugConfig.h"
+
+#include "Engine/Resources/DebugConfig.h"
+
 
 // Forward declaration of DebugConfig so we don't over-include
 struct DebugConfig;

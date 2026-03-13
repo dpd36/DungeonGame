@@ -1,8 +1,8 @@
-#include "../../Player.h"
-#include "PlayerAttackingState.h"
-#include "../PlayerFSM.h"
+#include "Game/Player/Player.h"
+#include "Game/Player/PlayerFSM/PlayerAttackingState.h"
+#include "Game/Player/PlayerFSM/PlayerFSM.h"
+#include "Engine/DebugSystem/FSMLog.h"
 #include <algorithm>
-#include "DebugSystem/FSMLog.h"
 
 
 

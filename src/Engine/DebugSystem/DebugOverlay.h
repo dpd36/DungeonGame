@@ -2,7 +2,9 @@
 
 #include <SDL.h>
 #include <string>
-#include "DebugConfig.h"   // Nested configuration tree
+
+#include "Engine/Resources/DebugConfig.h"
+
 
 class DebugOverlay
 {

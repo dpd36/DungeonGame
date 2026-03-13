@@ -1,6 +1,7 @@
-#include "LootTable.h"
-#include "Item.h"
-#include "HealthPotion.h"
+#include "Game/Systems/Loot/LootTable.h"
+#include "Game/Systems/Item/Item.h"
+#include "Game/Systems/Item/HealthPotion.h"
+
 #include <cstdlib>
 #include <iostream>
 

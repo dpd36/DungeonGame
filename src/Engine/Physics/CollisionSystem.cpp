@@ -19,8 +19,9 @@
  * expand as new tile types are introduced.
  */
 
-#include "CollisionSystem.h"
+#include "Engine/Physics/CollisionSystem.h"
 #include <cmath>
+
 
 static constexpr int TILE_SIZE = 32;
 

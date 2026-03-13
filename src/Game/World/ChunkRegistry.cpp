@@ -19,12 +19,13 @@
  * chunk templates.
  */
 
-#include "ChunkRegistry.h"
-#include "ChunkTemplateLoader.h"
+#include "Game/World/ChunkRegistry.h"
+#include "Engine/Resources/ChunkTemplateLoader.h"
 
-#include <algorithm>    // for std::remove_if
-#include <filesystem>   // for directory iteration
-#include <stdexcept>    // for std::runtime_error
+#include <algorithm>
+#include <filesystem>
+#include <stdexcept>
+
 
 namespace fs = std::filesystem;
 

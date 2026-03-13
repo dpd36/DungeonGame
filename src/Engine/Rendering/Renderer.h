@@ -1,8 +1,10 @@
 #pragma once
 #include <SDL.h>
-#include "Tilemap.h"          // Game/World data (read-only)
-#include "TextureManager.h"   // Engine/Rendering
-#include "TileRenderer.h"     // Engine/Rendering subsystem
+
+#include "Game/World/Tilemap.h"
+#include "Engine/Rendering/TextureManager.h"
+#include "Engine/Rendering/TileRenderer.h"
+
 
 // ============================================================================
 // Renderer
@@ -39,6 +41,8 @@
 //   • Sprite batching
 //
 // ============================================================================
+
+/*
 class Renderer
 {
 public:
@@ -68,3 +72,4 @@ private:
     SDL_Texture*   mTileset     = nullptr;  // Loaded by TextureManager
 };
 
+*/

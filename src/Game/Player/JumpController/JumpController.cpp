@@ -1,4 +1,5 @@
-#include "JumpController.h"
+#include "Game/Player/JumpController/JumpController.h"
+
 
 void JumpController::Update(float dt, bool isGrounded, bool jumpPressed, bool jumpHeld, float jumpForce, float& velocityY){
     ResetCoyoteIfGrounded(isGrounded);

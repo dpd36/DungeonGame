@@ -17,10 +17,12 @@
  */
 
 #pragma once
-#include "ChunkTemplate.h"
+#include "Game/World/ChunkTemplate.h"
+#include <SDL2/SDL.h>
 #include <vector>
 #include <optional>
 #include <string>
+
 
 struct Chunk {
     // ── Core Data (from template) ──

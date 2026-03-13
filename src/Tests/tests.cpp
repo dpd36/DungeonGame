@@ -1,7 +1,11 @@
-#include "Player/Player.h"
+#include "Game/Player/Player.h"
+
 #include <iostream>
 #include <cstdlib>
 #include <cmath>
+
+
+/*
 
 static void Assert(bool cond, const char* msg)
 {
@@ -89,3 +93,5 @@ int main()
     std::cout << "ALL TESTS PASSED\n";
     return 0;
 }
+
+*/

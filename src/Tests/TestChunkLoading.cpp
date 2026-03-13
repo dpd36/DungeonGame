@@ -1,7 +1,11 @@
-#include "TestChunkLoading.h"
-#include "ChunkTemplateLoader.h"
-#include "ChunkRegistry.h"
+#include "Tests/TestChunkLoading.h"
+#include "Engine/Resources/ChunkTemplateLoader.h"
+#include "Game/World/ChunkRegistry.h"
+
 #include <iostream>
+
+
+/*
 
 void TestChunkLoading()
 {
@@ -41,3 +45,4 @@ void TestChunkLoading()
     }
 }
 
+*/

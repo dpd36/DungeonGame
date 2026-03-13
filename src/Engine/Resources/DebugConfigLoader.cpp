@@ -1,12 +1,13 @@
-#include "DebugConfigLoader.h"
-#include "DebugConfig.h"
-#include "FSMLog.h"
+#include "Engine/Resources/DebugConfigLoader.h"
+#include "Engine/Resources/DebugConfig.h"
+#include "Engine/DebugSystem/FSMLog.h"
 
 #include <fstream>
 #include <sstream>
 
-#include "../../Thirdparty/Include/nlohmann/json.hpp"
+#include <nlohmann/json.hpp>
 using json = nlohmann::json;
+
 
 // ------------------------------------------------------------
 // Constructor

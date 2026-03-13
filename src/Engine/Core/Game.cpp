@@ -1,11 +1,13 @@
-#include "Game.h"
+#include "Engine/Core/Game.h"
 #include <iostream>
 
 // Forward declarations for test code
-#include "Generation/TestChunkLoading.h"
-#include "DebugSystem/DebugConfigLoader.h"
-#include "DebugSystem/DebugConfig.h"
-#include "DebugSystem/DebugOverlay.h"
+#include "Tests/TestChunkLoading.h"
+
+#include "Engine/Resources/DebugConfigLoader.h"
+#include "Engine/Resources/DebugConfig.h"
+#include "Engine/DebugSystem/DebugOverlay.h"
+
 
 
 Game::Game(SDL_Window* w, SDL_Renderer* r)

@@ -3,7 +3,7 @@
 
 #include <SDL2/SDL.h>
 #include <unordered_map>
-#include <cstdint>  // Uint32
+#include <cstdint>
 
 enum class Action {
     MoveLeft,

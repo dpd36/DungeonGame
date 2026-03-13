@@ -1,6 +1,6 @@
 #pragma once
 #include <string>
-#include "PlayerFSM.h"
+#include "Game/Player/PlayerFSM/PlayerFSM.h"
 
 inline std::string StateName(PlayerStateID id) {
     switch (id) {

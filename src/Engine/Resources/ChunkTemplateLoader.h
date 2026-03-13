@@ -18,9 +18,11 @@
  */
 
 #pragma once
-#include "ChunkTemplate.h"
+#include "Game/World/ChunkTemplate.h"
+
 #include <string>
 #include <vector>
+
 
 class ChunkTemplateLoader
 {

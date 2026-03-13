@@ -1,5 +1,6 @@
 #pragma once
-#include "PlayerState.h"
+#include "Game/Player/PlayerFSM/PlayerState.h"
+
 
 /**
  * Handles grounded movement, sprinting, friction, and jump initiation.

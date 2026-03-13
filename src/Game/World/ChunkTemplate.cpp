@@ -31,9 +31,11 @@
  * Tilemap.cpp, Enemy.cpp, Player.cpp) and to support future expansion.
  */
 
-#include "ChunkTemplate.h"
-#include <iostream>     // for std::cout (debug printing)
-#include <iomanip>      // for std::setw formatting
+#include "Game/World/ChunkTemplate.h"
+
+#include <iostream>
+#include <iomanip>
+
 
 
 /**

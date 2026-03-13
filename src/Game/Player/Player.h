@@ -7,11 +7,12 @@
 
 class PlayerFSM;
 
-#include "JumpController/JumpController.h"
-#include "InputHandler/InputHandler.h"
-#include "InputSnapshot/InputSnapshot.h"
-#include "MoveInput/MoveInput.h"
-#include "CombatComponent/CombatComponent.h"
+// Subsystems
+#include "Game/Player/JumpController/JumpController.h"
+#include "Engine/Input/InputHandler.h"
+#include "Engine/Input/InputSnapshot.h"
+#include "Game/Player/MoveInput/MoveInput.h"
+#include "Game/Player/CombatComponent/CombatComponent.h"
 
 class Player {
 public:

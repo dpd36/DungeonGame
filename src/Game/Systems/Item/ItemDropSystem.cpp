@@ -1,7 +1,9 @@
-#include "ItemDropSystem.h"
-#include "Item.h"
-#include "../Player/Player.h"
+#include "Game/Systems/Item/ItemDropSystem.h"
+#include "Game/Systems/Item/Item.h"
+#include "Game/Player/Player.h"
+
 #include <iostream>
+
 
 ItemDropSystem::ItemDropSystem()
     : items()  // Empty vector of items

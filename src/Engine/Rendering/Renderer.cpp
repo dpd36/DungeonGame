@@ -1,5 +1,6 @@
-#include "Renderer.h"
+#include "Engine/Rendering/Renderer.h"
 #include <iostream>
+
 
 // ============================================================================
 // Renderer (ENGINE/RENDERING)
@@ -34,6 +35,8 @@
 //
 // ============================================================================
 
+
+/*
 Renderer::Renderer()
     : mWindow(nullptr),
       mRenderer(nullptr),
@@ -222,3 +225,4 @@ void Renderer::RenderTilemap(const Tilemap& map)
     mTileRenderer->RenderTilemap(mTileset, map);
 }
 
+*/

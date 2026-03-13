@@ -19,12 +19,14 @@
  * This implementation uses nlohmann::json for parsing.
  */
 
-#include "ChunkTemplateLoader.h"
+#include "Engine/Resources/ChunkTemplateLoader.h"
+
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <filesystem>
 #include <stdexcept>
 #include <iostream>
+
 
 using json = nlohmann::json;
 namespace fs = std::filesystem;

@@ -1,5 +1,6 @@
-#include "CombatComponent.h"
+#include "Game/Player/CombatComponent/CombatComponent.h"
 #include <SDL2/SDL.h>
+
 
 CombatComponent::CombatComponent()
     : isAttacking(false), attackTimer(0.0f), attackCooldown(0.0f), lastAttackType(0)

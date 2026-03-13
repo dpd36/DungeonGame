@@ -1,7 +1,8 @@
 #ifndef HEALTHPOTION_H
 #define HEALTHPOTION_H
 
-#include "Item.h"
+#include "Game/Systems/Item/Item.h"
+
 
 class HealthPotion : public Item {
     public:
