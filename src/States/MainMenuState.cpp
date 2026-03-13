@@ -38,7 +38,7 @@ void MainMenuState::Render(SDL_Renderer* renderer)
     // TODO: Render the title and menu options
 }
 
-void MainMenuState::HandleEvents(const Uint8 keys)
+void MainMenuState::HandleEvents(const Uint8* keys)
 {
     // Handle input for navigating the menu
 }

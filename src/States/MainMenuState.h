@@ -14,7 +14,7 @@ class MainMenuState : public IGameState
 
         void Update(float deltaTime) override;
         void Render(SDL_Renderer* renderer) override;
-        void HandleEvents(const Uint8 keys) override;
+        void HandleEvents(const Uint8* keys) override;
 
         void OnEnter() override;
         void OnExit() override;

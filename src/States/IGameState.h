@@ -18,7 +18,7 @@ public:
 
     virtual void Update(float deltaTime) = 0;
     virtual void Render(SDL_Renderer* renderer) = 0;
-    virtual void HandleEvents(const Uint8 keys) = 0;
+    virtual void HandleEvents(const Uint8* keys) = 0;
 
     virtual void OnEnter() = 0;
     virtual void OnExit() = 0;
