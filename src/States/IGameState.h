@@ -1,5 +1,5 @@
-#ifndef IGAMESTATES_H
-#define IGAMESTATES_H
+#ifndef IGAMESTATE_H
+#define IGAMESTATE_H
 
 #include "SDL2/SDL.h"
 
@@ -10,10 +10,10 @@ enum class GameState {
     GAME_OVER
 };
 
-class IGameStates
+class IGameState
 {
 public:
-    virtual ~IGameStates() = default;
+    virtual ~IGameState() = default;
 
     virtual void update() = 0;
     virtual void render() = 0;
@@ -25,4 +25,4 @@ public:
     virtual GameState GetNextState() const = 0;
 };
 
-#endif // IGAMESTATES_H
+#endif // IGAMESTATE_H
