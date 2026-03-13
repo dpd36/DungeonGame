@@ -21,13 +21,14 @@
 
 #include "ChunkRegistry.h"
 #include "ChunkTemplateLoader.h"
+#include "Random.h"  // for seeded RNG
 
-#include <algorithm>    // for std::remove_if
+#include <algorithm>    // for std::remove_if, std::shuffle
 #include <filesystem>   // for directory iteration
 #include <stdexcept>    // for std::runtime_error
+#include <iostream>     // for debug logging
 
 namespace fs = std::filesystem;
-
 
 /**
  * LoadAll(const std::string& directory)
@@ -65,7 +66,6 @@ void ChunkRegistry::LoadAll(const std::string& directory)
     }
 }
 
-
 /**
  * GetById(const std::string& id)
  * -------------------------------
@@ -81,6 +81,24 @@ ChunkTemplate* ChunkRegistry::GetById(const std::string& id)
     return &chunks[it->second];
 }
 
+/**
+ * GetAll()
+ * --------
+ * Returns a vector of const pointers to all loaded chunk templates.
+ * Useful for random selection, iteration, or when pointer semantics are needed.
+ *
+ * This version is future-proof: it avoids copying large templates and allows
+ * safe pointer-based access without const_cast hacks.
+ */
+std::vector<const ChunkTemplate*> ChunkRegistry::GetAll() const
+{
+    std::vector<const ChunkTemplate*> result;
+    result.reserve(chunks.size());
+    for (const auto& chunk : chunks) {
+        result.push_back(&chunk);
+    }
+    return result;
+}
 
 /**
  * FilterByBiome(const std::string& biome)
@@ -102,7 +120,6 @@ std::vector<ChunkTemplate*> ChunkRegistry::FilterByBiome(const std::string& biom
     return result;
 }
 
-
 /**
  * FilterByDifficulty(int min, int max)
  * ------------------------------------
@@ -122,7 +139,6 @@ std::vector<ChunkTemplate*> ChunkRegistry::FilterByDifficulty(int min, int max)
 
     return result;
 }
-
 
 /**
  * FilterByEntrances(...)
