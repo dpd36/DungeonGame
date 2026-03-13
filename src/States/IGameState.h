@@ -15,9 +15,9 @@ class IGameState
 public:
     virtual ~IGameState() = default;
 
-    virtual void update() = 0;
-    virtual void render() = 0;
-    virtual void handleEvents(SDL_Event& event) = 0;
+    virtual void update(float deltaTime) = 0;
+    virtual void render(SDL_Renderer* renderer) = 0;
+    virtual void handleEvents(const Uint8 keys) = 0;
 
     virtual void onEnter() = 0;
     virtual void onExit() = 0;
