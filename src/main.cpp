@@ -1,54 +1,30 @@
-#include <SDL2/SDL.h>
 #include <iostream>
-#include "Engine/Core/Game.h"
+#include "Engine/Core/GameControlLoop.h"
+#include "Engine/Rendering/Renderer.h"
 
 int main(int argc, char* argv[])
 {
-    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
-        std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
+    // ---------------------------------------------------------
+    // ENGINE Renderer (creates SDL, window, renderer)
+    // ---------------------------------------------------------
+    Renderer engineRenderer;
+    if (!engineRenderer.Init("Dungeon Game", 800, 600)) {
+        std::cerr << "Renderer initialization failed\n";
         return 1;
     }
 
-    SDL_Window* window = SDL_CreateWindow(
-        "Dungeon Game",
-        SDL_WINDOWPOS_CENTERED,
-        SDL_WINDOWPOS_CENTERED,
-        800, 600,
-        SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE
-    );
-    if (!window) {
-        std::cerr << "SDL_CreateWindow failed: " << SDL_GetError() << "\n";
-        SDL_Quit();
-        return 1;
-    }
+    // ---------------------------------------------------------
+    // GameControlLoop owns the game logic and uses the engine renderer
+    // ---------------------------------------------------------
+    GameControlLoop game(&engineRenderer);
 
-    SDL_Renderer* renderer = SDL_CreateRenderer(
-        window, -1,
-        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
-    );
-    if (!renderer) {
-        std::cerr << "SDL_CreateRenderer failed: " << SDL_GetError() << "\n";
-        SDL_DestroyWindow(window);
-        SDL_Quit();
-        return 1;
-    }
-
-    SDL_RenderSetLogicalSize(renderer, 800, 600);
-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "2");
-
-    Game game(window, renderer);
     if (!game.Init()) {
         std::cerr << "Game initialization failed\n";
-        SDL_DestroyRenderer(renderer);
-        SDL_DestroyWindow(window);
-        SDL_Quit();
         return 1;
     }
 
+    // Main loop
     game.Run();
 
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
     return 0;
 }
