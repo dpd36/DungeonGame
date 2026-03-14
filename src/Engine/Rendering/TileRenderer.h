@@ -2,7 +2,10 @@
 #include <SDL.h>
 
 #include "Game/World/Tilemap.h"
-
+#include "Engine/Rendering/Renderer.h"
+#include "Game/Player/Player.h"
+#include "Game/Systems/Enemy/Enemy.h"
+#include "Game/Systems/Item/Item.h"
 
 // ============================================================================
 // TileRenderer
@@ -39,12 +42,14 @@
 class TileRenderer
 {
 public:
+    // ------------------------------------------------------------------------
     // Constructor
     // ------------------------------------------------------------------------
     // Renderer owns the SDL_Renderer and passes it here.
     // TileRenderer does NOT own this pointer.
     explicit TileRenderer(SDL_Renderer* renderer);
 
+    // ------------------------------------------------------------------------
     // RenderTilemap
     // ------------------------------------------------------------------------
     // Draws the entire tilemap using the provided tileset texture.
