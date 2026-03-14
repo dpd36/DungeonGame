@@ -13,7 +13,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Main.cpp
 
     # Engine/Core
-    ${PROJECT_SOURCE_DIR}/src/Engine/Core/Game.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/SDLWrapper.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/Time.cpp
 
