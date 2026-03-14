@@ -1,72 +1,117 @@
+/**
+ * @file ItemDropSystem.cpp
+ * @brief Implementation of the world item management subsystem.
+ *
+ * Responsibilities:
+ *   - Maintain ownership of all active items
+ *   - Perform float-based collision checks with the Player
+ *   - Remove consumed items
+ *   - Provide temporary rendering (simple colored boxes)
+ *
+ * @note 2026-03-13 (Rewrite)
+ *       This file was fully modernized to remove legacy SDL usage
+ *       from gameplay logic and align with the new Engine/Game architecture.
+ */
+
 #include "Game/Systems/Item/ItemDropSystem.h"
 #include "Game/Systems/Item/Item.h"
 #include "Game/Player/Player.h"
 
 #include <iostream>
+#include <SDL2/SDL.h> // Only used for temporary rendering
 
+// ------------------------------------------------------------
+// Constructor / Destructor
+// ------------------------------------------------------------
 
 ItemDropSystem::ItemDropSystem()
-    : items()  // Empty vector of items
 {
-    std::cout << "[ItemDropSystem] Initialized" << std::endl;
+    std::cout << "[ItemDropSystem] Initialized\n";
 }
 
 ItemDropSystem::~ItemDropSystem()
 {
-    std::cout << "[ItemDropSystem] Destroyed (" << items.size() << " items cleaned up)" << std::endl;
-    // Vector destructor handles cleanup automatically
+    std::cout << "[ItemDropSystem] Destroyed (" 
+              << items.size() << " items cleaned up)\n";
 }
+
+// ------------------------------------------------------------
+// Item Management
+// ------------------------------------------------------------
 
 void ItemDropSystem::AddItem(std::unique_ptr<Item> item)
 {
-    if (!item) {
-        std::cerr << "[ItemDropSystem] Warning: Attempted to add null item" << std::endl;
+    if (!item)
+    {
+        std::cerr << "[ItemDropSystem] Warning: Attempted to add null item\n";
         return;
     }
-    
-    std::cout << "[ItemDropSystem] Added item (now " << items.size() + 1 << " items)" << std::endl;
-    items.push_back(std::move(item));  // move = transfer ownership
+
+    std::cout << "[ItemDropSystem] Added item (now " 
+              << items.size() + 1 << " items)\n";
+
+    items.push_back(std::move(item));
 }
 
-void ItemDropSystem::Render(SDL_Renderer* renderer) const
-{
-    // Iterate through all items and call their Render method
-    for (const auto& item : items) {
-        item->Render(renderer);  // Virtual function - calls the correct type's Render
-    }
-}
+// ------------------------------------------------------------
+// Collision Handling
+// ------------------------------------------------------------
 
 void ItemDropSystem::CheckPlayerCollisions(Player& player)
 {
-    // Get player's collision rectangle
-    SDL_Rect playerRect = {
-        static_cast<int>(player.GetX()),
-        static_cast<int>(player.GetY()),
-        static_cast<int>(player.width),
-        static_cast<int>(player.height)
-    };
+    float px, py, pw, ph;
+    player.GetWorldRect(px, py, pw, ph);
 
-    // Check each item - using iterator to safely remove during iteration
     for (auto it = items.begin(); it != items.end(); )
     {
-        SDL_Rect itemRect = (*it)->GetRect();
-        
-        // Check if rectangles overlap (collision detected)
-        if (SDL_HasIntersection(&playerRect, &itemRect))
+        float ix, iy, iw, ih;
+        (*it)->GetWorldRect(ix, iy, iw, ih);
+
+        bool overlap =
+            px < ix + iw &&
+            px + pw > ix &&
+            py < iy + ih &&
+            py + ph > iy;
+
+        if (overlap)
         {
-            std::cout << "[ItemDropSystem] Collision! Player touched item" << std::endl;
-            
-            // Apply the item effect to the player
-            bool shouldRemove = (*it)->Apply(player);
-            
-            // If item was consumed (Apply returned true), remove it
-            if (shouldRemove) {
-                std::cout << "[ItemDropSystem] Item consumed, removing from map" << std::endl;
-                it = items.erase(it);  // erase returns next iterator
+            std::cout << "[ItemDropSystem] Player touched item\n";
+
+            bool consumed = (*it)->Apply(player);
+
+            if (consumed)
+            {
+                std::cout << "[ItemDropSystem] Item consumed, removing\n";
+                it = items.erase(it);
                 continue;
             }
         }
-        
-        ++it;  // Move to next item
+
+        ++it;
     }
 }
+
+// ------------------------------------------------------------
+// Temporary Rendering (to be replaced by SpriteRenderer)
+// ------------------------------------------------------------
+
+void ItemDropSystem::Render(SDL_Renderer* renderer) const
+{
+    SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+
+    for (const auto& item : items)
+    {
+        float x, y, w, h;
+        item->GetWorldRect(x, y, w, h);
+
+        SDL_Rect r = {
+            static_cast<int>(x),
+            static_cast<int>(y),
+            static_cast<int>(w),
+            static_cast<int>(h)
+        };
+
+        SDL_RenderFillRect(renderer, &r);
+    }
+}
+

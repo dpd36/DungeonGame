@@ -1,38 +1,60 @@
-#ifndef ITEM_DROP_SYSTEM_H
-#define ITEM_DROP_SYSTEM_H
+#pragma once
+/**
+ * @file ItemDropSystem.h
+ * @brief Manages all world items: spawning, ownership, collision, and removal.
+ *
+ * This subsystem owns all Item instances currently active in the world.
+ * It provides:
+ *   - Safe item creation and ownership via std::unique_ptr
+ *   - Float-based collision checks with the Player
+ *   - Removal of consumed items
+ *   - A temporary rendering hook (to be replaced by SpriteRenderer)
+ *
+ * @note 2026-03-13 (Rewrite)
+ *       - Removed SDL_Rect usage
+ *       - Removed item->Render() virtual calls
+ *       - Added float-based collision
+ *       - Added GetItems() accessor for Game::Render
+ *       - Modernized to match new Engine/Game architecture
+ */
 
 #include <vector>
 #include <memory>
-#include <SDL2/SDL.h>
 
-// Forward declarations
 class Item;
 class Player;
+struct SDL_Renderer;
 
 class ItemDropSystem
 {
 public:
-    // Constructor - initializes empty item list
     ItemDropSystem();
-    
-    // Destructor - cleans up all items
     ~ItemDropSystem();
 
-    // Add a newly dropped item to the system
+    /**
+     * @brief Adds a new item to the world.
+     * Ownership is transferred into the system.
+     */
     void AddItem(std::unique_ptr<Item> item);
 
-    // Render all items on screen
-    void Render(SDL_Renderer* renderer) const;
-
-    // Check if player collides with any items and apply their effects
+    /**
+     * @brief Checks for collisions between the player and all items.
+     * If an item is consumed, it is removed from the world.
+     */
     void CheckPlayerCollisions(Player& player);
 
-    // Debug: get count of items on map
-    size_t GetItemCount() const { return items.size(); }
+    /**
+     * @brief Temporary rendering function.
+     * Draws simple colored boxes until SpriteRenderer is integrated.
+     */
+    void Render(SDL_Renderer* renderer) const;
+
+    /**
+     * @brief Provides read-only access to all active items.
+     * Used by Game::Render for temporary rendering.
+     */
+    const std::vector<std::unique_ptr<Item>>& GetItems() const { return items; }
 
 private:
-    // Vector of unique_ptr = automatic cleanup when items are removed
     std::vector<std::unique_ptr<Item>> items;
 };
-
-#endif // ITEM_DROP_SYSTEM_H
