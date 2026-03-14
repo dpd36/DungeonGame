@@ -1,0 +1,8 @@
+{
+    "texture": "src/Assets/Textures/basic_tileset.png",
+    "tileWidth": 16,
+    "tileHeight": 16,
+    "columns": 8,
+    "rows": 8
+}
+
