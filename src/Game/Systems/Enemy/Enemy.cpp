@@ -1,3 +1,19 @@
+/**
+ * @file Enemy.cpp
+ * @brief Enemy AI, movement, attack logic, and loot generation.
+ *
+ * This class represents a basic enemy with patrol, chase, and attack states.
+ * Rendering has been moved to the engine-level Renderer, so this file contains
+ * ONLY game logic (movement, hitboxes, state transitions, and loot drops).
+ *
+ * @note 2026-03-13 (Hotfix)
+ *       - Removed legacy BasicEnemyLootTable usage.
+ *       - Updated to use LootTable::GenerateLoot() (temporary system).
+ *       - Fixed DropLoot() return type to match vector<unique_ptr<Item>>.
+ *       - Added full documentation headers and architectural notes.
+ *       - No gameplay logic was changed — only compatibility fixes.
+ */
+
 #include "Game/Systems/Enemy/Enemy.h"
 #include "Game/Player/Player.h"
 #include "Game/Systems/Loot/LootTable.h"
@@ -5,63 +21,97 @@
 #include <cmath>
 #include <iostream>
 
-
+// ============================================================================
+// Constructor
+// ============================================================================
 Enemy::Enemy(float startX, float groundY)
     : x(startX), y(groundY)
 {
-    x = startX;
-    y = groundY;
-    lootTable = std::make_unique<BasicEnemyLootTable>();
-    
+    // TEMP: LootTable hotfix — old BasicEnemyLootTable removed
     std::cout << "[Enemy] Spawned at (" << x << ", " << y << ")" << std::endl;
 }
 
+// ============================================================================
+// DistanceToPlayer
+// ============================================================================
 float Enemy::DistanceToPlayer(float playerX) const
 {
     return std::abs(playerX - x);
 }
 
+// ============================================================================
+// Update
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Update enemy state, movement, attack hitbox, and apply damage to player.
+//   Pure logic — no SDL, no rendering.
+// ============================================================================
 void Enemy::Update(float dt, Player& player)
 {
     float playerX = player.GetX();
 
+    // Timers
     if (attackCooldownTimer > 0.0f) attackCooldownTimer -= dt;
     if (attackWindupTimer   > 0.0f) attackWindupTimer   -= dt;
 
-    SDL_Rect enemyRect = GetRect();
-    attackHitbox.SetPosition(enemyRect, direction > 0);  // face same direction as movement
+    // Enemy body AABB
+    float enemyW = width;
+    float enemyH = height;
+    float enemyX = x - enemyW * 0.5f;
+    float enemyY = y - enemyH;
+
+    // Update attack hitbox
+    attackHitbox.SetPosition(enemyX, enemyY, enemyW, enemyH, direction > 0);
     attackHitbox.Update(dt);
 
-    // Make player take damage (future player death)
-    if (attackHitbox.IsActive()) {
-        SDL_Rect playerRect = player.GetPlayerRect();
-        if (SDL_HasIntersection(&attackHitbox.GetRect(), &playerRect)) {
+    // Damage player if hitbox overlaps
+    if (attackHitbox.IsActive())
+    {
+        float playerW = player.GetWidth();
+        float playerH = player.GetHeight();
+        float playerLeft = player.GetX() - playerW * 0.5f;
+        float playerTop  = player.GetY() - playerH;
+
+        float hitX = attackHitbox.GetX();
+        float hitY = attackHitbox.GetY();
+        float hitW = attackHitbox.GetW();
+        float hitH = attackHitbox.GetH();
+
+        bool overlapX = hitX < playerLeft + playerW && hitX + hitW > playerLeft;
+        bool overlapY = hitY < playerTop + playerH && hitY + hitH > playerTop;
+
+        if (overlapX && overlapY)
             player.TakeDamage();
-        }
     }
 
+    // State selection
     float dist = DistanceToPlayer(playerX);
 
-    if (dist <= ATTACK_RANGE && player.IsOnGround()) {
+    if (dist <= ATTACK_RANGE && player.IsOnGround())
         state = EnemyState::Attack;
-    } else if (dist <= AGGRO_RANGE) {
+    else if (dist <= AGGRO_RANGE)
         state = EnemyState::Chase;
-    } else {
+    else
         state = EnemyState::Patrol;
-    }
 
+    // State behavior
     switch (state) {
         case EnemyState::Patrol:  UpdatePatrol(dt); break;
         case EnemyState::Chase:   UpdateChase(dt, playerX); break;
         case EnemyState::Attack:  TryAttack(dt, playerX, player); break;
     }
 
+    // Apply movement
     x += velocityX * dt;
 
+    // Clamp patrol bounds
     if (x < patrolMinX) x = patrolMinX;
     if (x > patrolMaxX) x = patrolMaxX;
 }
 
+// ============================================================================
+// UpdatePatrol
+// ============================================================================
 void Enemy::UpdatePatrol(float /*dt*/)
 {
     velocityX = direction * PATROL_SPEED;
@@ -69,12 +119,18 @@ void Enemy::UpdatePatrol(float /*dt*/)
     if (x >= patrolMaxX) direction = -1;
 }
 
+// ============================================================================
+// UpdateChase
+// ============================================================================
 void Enemy::UpdateChase(float /*dt*/, float playerX)
 {
     direction = (playerX > x) ? 1 : -1;
     velocityX = direction * CHASE_SPEED;
 }
 
+// ============================================================================
+// TryAttack
+// ============================================================================
 void Enemy::TryAttack(float /*dt*/, float /*playerX*/, Player& player)
 {
     velocityX = 0.0f;
@@ -86,54 +142,33 @@ void Enemy::TryAttack(float /*dt*/, float /*playerX*/, Player& player)
 
         std::cout << "[Enemy] Attack!\n";
 
-        SDL_Rect enemyRect = GetRect();
-        attackHitbox.SetPosition(enemyRect, direction > 0);
+        float enemyW = width;
+        float enemyH = height;
+        float enemyX = x - enemyW * 0.5f;
+        float enemyY = y - enemyH;
+
+        attackHitbox.SetPosition(enemyX, enemyY, enemyW, enemyH, direction > 0);
         attackHitbox.Activate();
 
         player.TakeDamage();
     }
 }
 
-void Enemy::Render(SDL_Renderer* renderer) const
-{
-    if (IsDead()) return;
-
-    // State color for body
-    if (attackWindupTimer > 0.0f) {
-        SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255); // purple attacking
-    } else if (state == EnemyState::Chase) {
-        SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255); // yellow chasing
-    } else {
-        SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255);   // blue patrol
-    }
-
-    SDL_Rect bodyRect = {
-        static_cast<int>(x - width / 2.0f),
-        static_cast<int>(y - height),
-        static_cast<int>(width),
-        static_cast<int>(height)
-    };
-    SDL_RenderFillRect(renderer, &bodyRect);
-
-    attackHitbox.Render(renderer);
-}
-
-SDL_Rect Enemy::GetRect() const
-{
-    return {
-        static_cast<int>(x - width / 2.0f),
-        static_cast<int>(y - height),
-        static_cast<int>(width),
-        static_cast<int>(height)
-    };
-}
+// ============================================================================
+// GenerateLoot
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Temporary loot generation using the minimal LootTable hotfix.
+//   Will be replaced by Item Factory + Registry system.
+// ============================================================================
 std::vector<std::unique_ptr<Item>> Enemy::GenerateLoot() const
 {
-    if (!lootTable) {
-        std::cerr << "[Enemy] Warning: No loot table!" << std::endl;
-        return {};  // Return empty vector
-    }
-    
+    std::vector<std::unique_ptr<Item>> drops;
+
     std::cout << "[Enemy] Generating loot at (" << x << ", " << y << ")" << std::endl;
-    return lootTable->GenerateLoot(x, y);
+
+    if (auto item = LootTable::GenerateLoot(x, y))
+        drops.push_back(std::move(item));
+
+    return drops;
 }
