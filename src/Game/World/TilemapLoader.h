@@ -36,7 +36,7 @@
 #pragma once
 #include "Game/World/Tilemap.h"
 
-
+/*
 class TilemapLoader {
 public:
 
@@ -59,5 +59,8 @@ public:
      * Returns:
      *   A fully initialized Tilemap object.
      */
+/*
     static Tilemap LoadTestMap();
 };
+
+*/

@@ -57,6 +57,9 @@
  *   - Add multiple layers (collision, background, decoration).
  *   - Load custom properties from external editors like Tiled.
  */
+
+
+ /*
 Tilemap TilemapLoader::LoadTestMap()
 {
     const int width = 10;
@@ -102,3 +105,4 @@ Tilemap TilemapLoader::LoadTestMap()
 
     return map;
 }
+*/
