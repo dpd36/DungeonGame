@@ -1,3 +1,8 @@
+#pragma once
+#include "Game/World/TileType.h"
+#include <unordered_map>
+#include <string>
+
 /**
  * Tile.h
  * ------
@@ -23,11 +28,14 @@
  * These fields default to `false` and do not affect existing systems.
  */
 
-#pragma once
-#include <unordered_map>
-#include <string>
-
 struct Tile {
+
+    // -------------------------------------------------------------------------
+    // Rendering Type (NEW)
+    // -------------------------------------------------------------------------
+    // This is used by TileRenderer to determine which sprite to draw.
+    // Defaults to Empty so uninitialized tiles render as blank.
+    TileType type = TileType::Empty;
 
     // -------------------------------------------------------------------------
     // Identification
