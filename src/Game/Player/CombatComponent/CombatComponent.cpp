@@ -1,72 +1,130 @@
 #include "Game/Player/CombatComponent/CombatComponent.h"
-#include <SDL2/SDL.h>
+#include <iostream>
 
+/**
+ * CombatComponent.cpp
+ * -------------------
+ * Implementation of the player's combat mechanics.
+ *
+ * The CombatComponent class manages the player's attack state, including
+ * timing, hitbox management, and damage application. It interacts with the
+ * AttackHitbox class to create temporary hitboxes during attacks and checks
+ * for collisions with enemies.
+ *
+ * This component is a core part of the player's combat system and will be
+ * expanded with additional attack types, combos, and interactions in future
+ * SCRUM tasks.
+ */
 
+// Moved the SDL renderer parameter to the Render function since 
+// CombatComponent should not handle rendering directly.-CD
+
+// ============================================================================
+// Constructor
+// ============================================================================
 CombatComponent::CombatComponent()
-    : isAttacking(false), attackTimer(0.0f), attackCooldown(0.0f), lastAttackType(0)
+    : isAttacking(false),
+      attackTimer(0.0f),
+      attackCooldown(0.0f),
+      lastAttackType(0),
+      hasHitEnemyThisSwing(false)
 {
 }
 
-void CombatComponent::Update(float deltaTime, const SDL_Rect& playerRect, bool facingRight)
+// ============================================================================
+// Update
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Update attack timers and reposition the hitbox relative to the player.
+//   No SDL, no rendering — pure logic.
+// ============================================================================
+void CombatComponent::Update(
+    float deltaTime,
+    float playerX, float playerY,
+    float playerW, float playerH,
+    bool facingRight)
 {
-    // Update cooldown
-    if (attackCooldown > 0.0f) {
+    // Cooldown timer
+    if (attackCooldown > 0.0f)
+    {
         attackCooldown -= deltaTime;
         if (attackCooldown < 0.0f) attackCooldown = 0.0f;
     }
 
-    // Update active attack timer
-    if (isAttacking) {
+    // Active attack timer
+    if (isAttacking)
+    {
         attackTimer -= deltaTime;
-        if (attackTimer <= 0.0f) {
+        if (attackTimer <= 0.0f)
+        {
             isAttacking = false;
-            hasHitEnemyThisSwing = false;  // Reset hit flag when attack ends
+            hasHitEnemyThisSwing = false;
         }
     }
 
-    // Keep the hitbox positioned with the player and update its lifetime
-    hitbox.SetPosition(playerRect, facingRight);
+    // Update hitbox position (pure math)
+    hitbox.SetPosition(playerX, playerY, playerW, playerH, facingRight);
+
+    // Update hitbox lifetime
     hitbox.Update(deltaTime);
 }
 
-void CombatComponent::Render(SDL_Renderer* renderer) const
+// ============================================================================
+// StartAttack
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Begin a new attack if cooldown allows. Activates hitbox immediately.
+// ============================================================================
+bool CombatComponent::StartAttack(
+    int attackType,
+    float playerX, float playerY,
+    float playerW, float playerH,
+    bool facingRight)
 {
-    // Render hitbox for debugging
-    hitbox.Render(renderer);
-}
-
-bool CombatComponent::StartAttack(int attackType, const SDL_Rect& playerRect, bool facingRight)
-{
-    // Can only start if cooldown ready
-    if (attackCooldown > 0.0f) {
+    if (attackCooldown > 0.0f)
         return false;
-    }
 
     isAttacking = true;
     attackTimer = ATTACK_DURATION;
     attackCooldown = ATTACK_COOLDOWN;
     lastAttackType = attackType;
-    hasHitEnemyThisSwing = false;  // Reset for new swing
+    hasHitEnemyThisSwing = false;
 
-    // Position + activate hitbox immediately
-    hitbox.SetPosition(playerRect, facingRight);
+    // Position + activate hitbox
+    hitbox.SetPosition(playerX, playerY, playerW, playerH, facingRight);
     hitbox.Activate();
 
     return true;
 }
 
-bool CombatComponent::CheckAndApplyDamageToEnemy(const SDL_Rect& enemyRect)
+// ============================================================================
+// CheckAndApplyDamageToEnemy
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Check if the active hitbox overlaps an enemy hitbox.
+//   Uses pure AABB math — no SDL.
+// ============================================================================
+bool CombatComponent::CheckAndApplyDamageToEnemy(
+    float enemyX, float enemyY,
+    float enemyW, float enemyH)
 {
-    if (!hitbox.IsActive() || hasHitEnemyThisSwing) {
+    if (!hitbox.IsActive() || hasHitEnemyThisSwing)
         return false;
-    }
 
-    if (SDL_HasIntersection(&hitbox.GetRect(), &enemyRect)) {
-        // Hit detected → apply damage
-        // Here you would call enemy.TakeDamage(ATTACK_DAMAGE);
-        // For now, just mark as hit and return true
+    // AABB collision
+    // Added the getters to access the hitbox's position and size for the collision check.-CD
+    bool overlapX =
+        hitbox.GetX() < enemyX + enemyW &&
+        hitbox.GetX() + hitbox.GetW() > enemyX;
+
+    bool overlapY =
+        hitbox.GetY() < enemyY + enemyH &&
+        hitbox.GetY() + hitbox.GetH() > enemyY;
+
+    if (overlapX && overlapY)
+    {
         hasHitEnemyThisSwing = true;
-        return true;
+        return true; // Enemy takes damage
     }
 
     return false;

@@ -1,25 +1,64 @@
-#ifndef COMBAT_COMPONENT_H
-#define COMBAT_COMPONENT_H
-
-#include <SDL2/SDL.h>
+#pragma once
 
 #include "Game/Player/AttackHitbox/AttackHitbox.h"
 
+/**
+ * CombatComponent.h
+ * -----------------
+ * Handles player combat logic:
+ *   - attack hitbox creation
+ *   - damage values
+ *   - attack timing / cooldowns
+ *
+ * Lives in: Game/Player/CombatComponent
+ * Used by: Player, PlayerFSM
+ *
+ * NOTE:
+ *   Rendering and SDL dependencies have been removed. This component is now
+ *   pure game logic. The engine-level Renderer may draw hitboxes for debugging.
+ */
 
-class CombatComponent {
+class CombatComponent
+{
 public:
     CombatComponent();
     ~CombatComponent() = default;
 
-    // Update with owner/player rect so the component can position hitboxes
-    void Update(float deltaTime, const SDL_Rect& playerRect, bool facingRight);
-    void Render(SDL_Renderer* renderer) const;
+    // ------------------------------------------------------------------------
+    // Update
+    // PURPOSE:
+    //   Update attack timers and reposition the hitbox relative to the player.
+    //   All parameters are pure floats (no SDL).
+    // ------------------------------------------------------------------------
+    void Update(
+        float deltaTime,
+        float playerX, float playerY,
+        float playerW, float playerH,
+        bool facingRight
+    );
 
-    // Attack triggers - caller should provide player rect & facing to immediately position the hitbox
-    bool StartAttack(int attackType, const SDL_Rect& playerRect, bool facingRight);
+    // ------------------------------------------------------------------------
+    // StartAttack
+    // PURPOSE:
+    //   Begin a new attack if cooldown allows. Hitbox is positioned immediately.
+    // ------------------------------------------------------------------------
+    bool StartAttack(
+        int attackType,
+        float playerX, float playerY,
+        float playerW, float playerH,
+        bool facingRight
+    );
 
-    // Check if the active hitbox intersects with an enemy rect and apply damage if so
-    bool CheckAndApplyDamageToEnemy(const SDL_Rect& enemyRect);
+    // ------------------------------------------------------------------------
+    // CheckAndApplyDamageToEnemy
+    // PURPOSE:
+    //   Check if the active hitbox overlaps an enemy hitbox.
+    //   Uses pure AABB math (no SDL).
+    // ------------------------------------------------------------------------
+    bool CheckAndApplyDamageToEnemy(
+        float enemyX, float enemyY,
+        float enemyW, float enemyH
+    );
 
     // Accessors
     bool IsAttacking() const { return isAttacking; }
@@ -27,7 +66,7 @@ public:
     int GetLastAttackType() const { return lastAttackType; }
     float GetAttackTimer() const { return attackTimer; }
 
-    static constexpr float ATTACK_DAMAGE = 25.0f;  // damage per hit
+    static constexpr float ATTACK_DAMAGE = 25.0f;
 
     bool HasHitEnemyThisSwing() const { return hasHitEnemyThisSwing; }
     void ResetHitFlag() { hasHitEnemyThisSwing = false; }
@@ -36,15 +75,13 @@ private:
     bool isAttacking = false;
     float attackTimer = 0.0f;
     float attackCooldown = 0.0f;
-    int lastAttackType = 0;  // Track which attack key was pressed (0=X, 1=C, 2=J, 3=K)
+    int lastAttackType = 0;
 
-    static constexpr float ATTACK_DURATION = 0.15f;   // seconds
-    static constexpr float ATTACK_COOLDOWN = 0.3f;    // seconds
+    static constexpr float ATTACK_DURATION = 0.15f;
+    static constexpr float ATTACK_COOLDOWN = 0.3f;
 
-    bool hasHitEnemyThisSwing = false;  // prevent multi-hits per swing
+    bool hasHitEnemyThisSwing = false;
 
-    // Hitbox used for active attacks
+    // Pure logic hitbox (no SDL)
     AttackHitbox hitbox;
 };
-
-#endif // COMBAT_COMPONENT_H
