@@ -39,6 +39,9 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/ChunkTemplateLoader.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/DebugConfig.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/DebugConfigLoader.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/Tileset.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/TilesetLoader.cpp
+
 
     # Game/Player
     ${PROJECT_SOURCE_DIR}/src/Game/Player/Player.cpp
