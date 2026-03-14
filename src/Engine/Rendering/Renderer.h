@@ -1,30 +1,41 @@
 #pragma once
-#include <SDL.h>
+
+#include <vector>
+#include <memory>
+#include <SDL2/SDL.h>
 
 #include "Game/World/Tilemap.h"
 #include "Engine/Rendering/TextureManager.h"
-#include "Engine/Rendering/TileRenderer.h"
 
+// Forward declarations to avoid circular includes
+class TileRenderer;
+class Player;
+class Enemy;
+class Item;
 
 // ============================================================================
-// Renderer
+// Renderer (ENGINE/RENDERING)
 // ----------------------------------------------------------------------------
 // PURPOSE:
-//   High-level rendering system for the engine. Owns the SDL_Renderer and
-//   delegates tile rendering to TileRenderer.
+//   Centralized rendering system for the entire engine. Renderer owns the
+//   SDL_Window, SDL_Renderer, TextureManager, and all rendering subsystems
+//   (including TileRenderer). Game code interacts ONLY with Renderer and never
+//   touches SDL directly.
 //
 // ARCHITECTURAL ROLE:
 //   • Belongs to ENGINE/RENDERING.
 //   • Game code NEVER touches SDL_Renderer or SDL_RenderCopy directly.
 //   • Renderer owns all rendering subsystems (TileRenderer, TextureManager).
 //   • Renderer exposes clean, high-level draw functions to the game layer.
+//   • Renderer is the ONLY class allowed to access SDL_Renderer.
 //
 // RESPONSIBILITIES:
 //   • Initialize SDL window + renderer.
 //   • Clear and present the frame.
-//   • Load and store the tileset texture.
+//   • Load and store all textures (tileset, player, enemy, item).
 //   • Delegate tilemap drawing to TileRenderer.
-//   • Keep SDL hidden from Game.cpp.
+//   • Render all game entities (player, enemies, items).
+//   • Provide temporary SDL access for DebugOverlay.
 //
 // NON‑RESPONSIBILITIES (STRICT):
 //   • No game logic.
@@ -41,35 +52,57 @@
 //   • Sprite batching
 //
 // ============================================================================
-
-/*
 class Renderer
 {
 public:
     Renderer();
     ~Renderer();
 
-    // Initialize SDL window + renderer
+    // ------------------------------------------------------------------------
+    // Initialization
+    // ------------------------------------------------------------------------
     bool Init(const char* title, int width, int height);
 
-    // Frame control
-    void Clear();
-    void Present();
+    // ------------------------------------------------------------------------
+    // Frame lifecycle
+    // ------------------------------------------------------------------------
+    void Clear();    // Begin frame
+    void Present();  // End frame
 
-    // High-level tilemap rendering entry point
+    // ------------------------------------------------------------------------
+    // Rendering entry points (GAME-LAYER API)
+    // ------------------------------------------------------------------------
     void RenderTilemap(const Tilemap& map);
+    void RenderPlayer(const Player& player);
+    void RenderEnemies(const std::vector<Enemy>& enemies);
+    void RenderItems(const std::vector<std::unique_ptr<Item>>& items);
 
-    // Accessor for TextureManager (loading tileset, etc.)
+    // ------------------------------------------------------------------------
+    // Temporary escape hatch for DebugOverlay
+    // ------------------------------------------------------------------------
+    SDL_Renderer* GetSDLRenderer() const;   // ✔ declaration only
+
+    // Accessor for TextureManager (rarely needed by game code)
     TextureManager& GetTextureManager() { return mTextureManager; }
 
 private:
-    SDL_Window*   mWindow       = nullptr;
-    SDL_Renderer* mRenderer     = nullptr;
+    // ------------------------------------------------------------------------
+    // SDL core objects
+    // ------------------------------------------------------------------------
+    SDL_Window*   mWindow   = nullptr;
+    SDL_Renderer* mRenderer = nullptr;
 
-    TextureManager mTextureManager;  // Owns textures
-    TileRenderer*  mTileRenderer = nullptr; // Subsystem (borrows mRenderer)
+    // ------------------------------------------------------------------------
+    // Rendering subsystems
+    // ------------------------------------------------------------------------
+    TextureManager mTextureManager;          // Loads and stores textures
+    TileRenderer*  mTileRenderer = nullptr;  // Draws tilemaps (borrows mRenderer)
 
-    SDL_Texture*   mTileset     = nullptr;  // Loaded by TextureManager
+    // ------------------------------------------------------------------------
+    // Textures owned by Renderer
+    // ------------------------------------------------------------------------
+    SDL_Texture* mTileset       = nullptr; // Tilemap tileset
+    SDL_Texture* mPlayerTexture = nullptr; // Player sprite
+    SDL_Texture* mEnemyTexture  = nullptr; // Enemy sprite
+    SDL_Texture* mItemTexture   = nullptr; // Dropped item sprite
 };
-
-*/

@@ -1,12 +1,19 @@
 #include "Engine/Rendering/Renderer.h"
+#include "Engine/Rendering/TileRenderer.h"
+
+#include "Game/Player/Player.h"
+#include "Game/Systems/Enemy/Enemy.h"
+#include "Game/Systems/Item/Item.h"
+
 #include <iostream>
+
 
 
 // ============================================================================
 // Renderer (ENGINE/RENDERING)
 // ----------------------------------------------------------------------------
 // PURPOSE:
-//   The high-level rendering system for the engine. Renderer owns the
+//   Centralized rendering system for the entire engine. Renderer owns the
 //   SDL_Window, SDL_Renderer, TextureManager, and all rendering subsystems
 //   (including TileRenderer). Game code interacts ONLY with Renderer and never
 //   touches SDL directly.
@@ -16,15 +23,16 @@
 //   • Create and manage the SDL window + renderer.
 //   • Own TextureManager (loads and stores textures).
 //   • Own TileRenderer (low-level tile drawing subsystem).
-//   • Provide high-level rendering entry points (Clear, Present, RenderTilemap).
+//   • Load and store textures for all game entities (player, enemies, items).
+//   • Provide high-level rendering entry points (Clear, Present, RenderX).
 //   • Keep SDL completely hidden from Game.cpp.
 //
 // ARCHITECTURAL NOTES:
 //   • Renderer belongs to ENGINE/RENDERING.
 //   • Game code must NEVER call SDL_RenderCopy, SDL_RenderPresent, etc.
-//   • Renderer delegates tile drawing to TileRenderer.
-//   • Renderer owns textures; TileRenderer only uses them.
 //   • Renderer is the ONLY class allowed to access SDL_Renderer.
+//   • TileRenderer handles tilemap drawing; Renderer handles entities.
+//   • DebugOverlay is allowed temporary access via GetSDLRenderer().
 //
 // FUTURE EXTENSIONS (NOT IN SCRUM‑43):
 //   • Camera system (world → screen transforms).
@@ -35,13 +43,14 @@
 //
 // ============================================================================
 
-
-/*
 Renderer::Renderer()
     : mWindow(nullptr),
       mRenderer(nullptr),
       mTileset(nullptr),
-      mTileRenderer(nullptr)
+      mTileRenderer(nullptr),
+      mPlayerTexture(nullptr),
+      mEnemyTexture(nullptr),
+      mItemTexture(nullptr)
 {
     // Constructor intentionally empty — initialization happens in Init().
 }
@@ -49,7 +58,14 @@ Renderer::Renderer()
 Renderer::~Renderer()
 {
     // ------------------------------------------------------------------------
-    // Destroy tileset texture (if loaded)
+    // Destroy entity textures
+    // ------------------------------------------------------------------------
+    if (mPlayerTexture) { SDL_DestroyTexture(mPlayerTexture); mPlayerTexture = nullptr; }
+    if (mEnemyTexture)  { SDL_DestroyTexture(mEnemyTexture);  mEnemyTexture  = nullptr; }
+    if (mItemTexture)   { SDL_DestroyTexture(mItemTexture);   mItemTexture   = nullptr; }
+
+    // ------------------------------------------------------------------------
+    // Destroy tileset texture
     // ------------------------------------------------------------------------
     if (mTileset)
     {
@@ -89,21 +105,7 @@ Renderer::~Renderer()
 // ----------------------------------------------------------------------------
 // PURPOSE:
 //   Initialize SDL, create the window + renderer, construct TileRenderer, and
-//   load the tileset texture via TextureManager.
-//
-// PARAMETERS:
-//   title  - Window title string
-//   width  - Window width in pixels
-//   height - Window height in pixels
-//
-// RETURNS:
-//   true  - Initialization succeeded
-//   false - Initialization failed (error printed to stderr)
-//
-// ARCHITECTURAL NOTES:
-//   • Renderer owns the SDL_Renderer and passes it to TileRenderer.
-//   • TextureManager loads textures but does NOT own the SDL_Renderer.
-//   • Tileset is loaded once and reused every frame.
+//   load all textures (tileset, player, enemy, item).
 //
 // ============================================================================
 bool Renderer::Init(const char* title, int width, int height)
@@ -158,13 +160,25 @@ bool Renderer::Init(const char* title, int width, int height)
     mTileRenderer = new TileRenderer(mRenderer);
 
     // ------------------------------------------------------------------------
-    // Load tileset texture (TextureManager owns the loading logic)
+    // Load tileset texture
     // ------------------------------------------------------------------------
     mTileset = mTextureManager.LoadTexture(mRenderer, "assets/tileset.png");
-
     if (!mTileset)
     {
         std::cerr << "[Renderer] Failed to load tileset texture.\n";
+        return false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Load entity textures
+    // ------------------------------------------------------------------------
+    mPlayerTexture = mTextureManager.LoadTexture(mRenderer, "assets/player.png");
+    mEnemyTexture  = mTextureManager.LoadTexture(mRenderer, "assets/enemy.png");
+    mItemTexture   = mTextureManager.LoadTexture(mRenderer, "assets/item.png");
+
+    if (!mPlayerTexture || !mEnemyTexture || !mItemTexture)
+    {
+        std::cerr << "[Renderer] Failed to load one or more entity textures.\n";
         return false;
     }
 
@@ -176,10 +190,6 @@ bool Renderer::Init(const char* title, int width, int height)
 // ----------------------------------------------------------------------------
 // PURPOSE:
 //   Clear the screen to a solid color (currently black).
-//
-// ARCHITECTURAL NOTES:
-//   • Game code must NOT call SDL_RenderClear directly.
-//   • Renderer controls the frame lifecycle.
 //
 // ============================================================================
 void Renderer::Clear()
@@ -194,10 +204,6 @@ void Renderer::Clear()
 // PURPOSE:
 //   Present the backbuffer to the screen.
 //
-// ARCHITECTURAL NOTES:
-//   • Game code must NOT call SDL_RenderPresent directly.
-//   • Renderer controls the frame lifecycle.
-//
 // ============================================================================
 void Renderer::Present()
 {
@@ -208,13 +214,7 @@ void Renderer::Present()
 // RenderTilemap
 // ----------------------------------------------------------------------------
 // PURPOSE:
-//   High-level entry point for tilemap rendering. Game.cpp calls this function,
-//   and Renderer delegates the actual tile drawing to TileRenderer.
-//
-// ARCHITECTURAL NOTES:
-//   • Game code never touches SDL_RenderCopy.
-//   • Renderer ensures tileset + TileRenderer are valid before drawing.
-//   • TileRenderer handles world-space math + tile selection.
+//   High-level entry point for tilemap rendering.
 //
 // ============================================================================
 void Renderer::RenderTilemap(const Tilemap& map)
@@ -225,4 +225,75 @@ void Renderer::RenderTilemap(const Tilemap& map)
     mTileRenderer->RenderTilemap(mTileset, map);
 }
 
-*/
+// ============================================================================
+// RenderPlayer
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Draw the player using the player texture.
+//
+// ============================================================================
+void Renderer::RenderPlayer(const Player& player)
+{
+    SDL_Rect rect;
+    rect.w = static_cast<int>(player.GetWidth());
+    rect.h = static_cast<int>(player.GetHeight());
+    rect.x = static_cast<int>(player.GetX() - rect.w * 0.5f);
+    rect.y = static_cast<int>(player.GetY() - rect.h);
+
+    SDL_RenderCopy(mRenderer, mPlayerTexture, nullptr, &rect);
+}
+
+// ============================================================================
+// RenderEnemies
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Draw all enemies using the enemy texture.
+//
+// ============================================================================
+void Renderer::RenderEnemies(const std::vector<Enemy>& enemies)
+{
+    for (const auto& enemy : enemies)
+    {
+        SDL_Rect rect;
+        rect.w = static_cast<int>(enemy.GetWidth());
+        rect.h = static_cast<int>(enemy.GetHeight());
+        rect.x = static_cast<int>(enemy.GetX() - rect.w * 0.5f);
+        rect.y = static_cast<int>(enemy.GetY() - rect.h);
+
+        SDL_RenderCopy(mRenderer, mEnemyTexture, nullptr, &rect);
+    }
+}
+
+// ============================================================================
+// RenderItems
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Draw all dropped items using the item texture.
+//
+// ============================================================================
+void Renderer::RenderItems(const std::vector<std::unique_ptr<Item>>& items)
+{
+    for (const auto& item : items)
+    {
+        SDL_Rect rect;
+        rect.w = static_cast<int>(item->GetWidth());
+        rect.h = static_cast<int>(item->GetHeight());
+        rect.x = static_cast<int>(item->GetX() - rect.w * 0.5f);
+        rect.y = static_cast<int>(item->GetY() - rect.h);
+
+        SDL_RenderCopy(mRenderer, mItemTexture, nullptr, &rect);
+    }
+}
+
+// ============================================================================
+// GetSDLRenderer
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Temporary escape hatch for DebugOverlay, which still uses SDL directly.
+//   This will be removed once DebugOverlay is migrated into the engine.
+//
+// ============================================================================
+SDL_Renderer* Renderer::GetSDLRenderer() const
+{
+    return mRenderer;
+}
