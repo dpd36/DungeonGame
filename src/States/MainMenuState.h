@@ -2,6 +2,7 @@
 #define MAINMENUSTATE_H
 
 #include "IGameState.h"
+#include "../Buttons/UIButton.h"
 #include <vector>
 #include <SDL2/SDL_ttf.h>
 #include <string>
@@ -29,6 +30,9 @@ class MainMenuState : public IGameState
         std::vector<std::string> m_menuOptions;
         int selectedOption;
         GameState nextState;
+
+        UIButton* startButton;
+        UIButton* exitButton;
 
         bool prevUpPressed;
         bool prevDownPressed;

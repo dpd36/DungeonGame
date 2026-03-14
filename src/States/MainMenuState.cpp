@@ -1,4 +1,5 @@
 #include "MainMenuState.h"
+#include "../Buttons/UIButton.h"
 #include <iostream>
 
 MainMenuState::MainMenuState(SDL_Renderer* renderer)
@@ -7,6 +8,8 @@ MainMenuState::MainMenuState(SDL_Renderer* renderer)
         menuFont(nullptr),
         selectedOption(0),
         nextState(GameState::MENU),
+        startButton(nullptr),
+        exitButton(nullptr),
         prevUpPressed(false),
         prevDownPressed(false),
         prevSelectedPressed(false)
@@ -22,6 +25,8 @@ MainMenuState::~MainMenuState()
     if (menuFont) {
         TTF_CloseFont(menuFont);
     }
+    delete startButton;
+    delete exitButton;
 }
 
 void MainMenuState::Update(float deltaTime)
@@ -36,6 +41,14 @@ void MainMenuState::Render(SDL_Renderer* renderer)
     SDL_RenderClear(m_renderer);
 
     // TODO: Render the title and menu options
+
+    // Render buttons
+    if (startButton) {
+        startButton->Render(renderer);
+    }
+    if (exitButton) {
+        exitButton->Render(renderer);
+    }
 }
 
 void MainMenuState::HandleEvents(const Uint8* keys)
@@ -55,11 +68,32 @@ void MainMenuState::HandleEvents(const Uint8* keys)
     if (downPressed && !prevDownPressed) {
         selectedOption = (selectedOption + 1) % m_menuOptions.size();
     }
+
+    // Handle mouse clicks
+    int mouseX, mouseY;
+    Uint32 mouseState = SDL_GetMouseState(&mouseX, &mouseY);
+    bool leftClick = mouseState & SDL_BUTTON(SDL_BUTTON_LEFT);
+
+    if (leftClick) {
+        if (startButton && startButton->IsClicked(mouseX, mouseY)) {
+            nextState = GameState::PLAYING;
+        } else if (exitButton && exitButton->IsClicked(mouseX, mouseY)) {
+            nextState = GameState::GAME_OVER;
+        }
+    }
+
+    prevUpPressed = upPressed;
+    prevDownPressed = downPressed;
+    prevSelectedPressed = enterPressed;
 }
 
 void MainMenuState::OnEnter()
 {
     std::cout << "Entering Main Menu State" << std::endl;
+    
+    // Create buttons
+    startButton = new UIButton(350, 300, 100, 30); // x, y, width, height
+    exitButton = new UIButton(350, 350, 100, 30);
 }
 
 void MainMenuState::OnExit()
