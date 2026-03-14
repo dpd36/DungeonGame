@@ -1,3 +1,8 @@
+#pragma once
+
+#include <vector>
+#include "Game/World/Tile.h"
+
 /**
  * Tilemap.h
  * ---------
@@ -30,12 +35,6 @@
  *   - Integration with file‑based map loaders (JSON, TMX).
  */
 
-#pragma once
-#include <vector>
-
-#include "Game/World/Tile.h"
-
-
 class Tilemap {
 public:
 
@@ -44,22 +43,21 @@ public:
     // -------------------------------------------------------------------------
     // Width and height are measured in tiles, not pixels.
     // These values are immutable after construction.
-    int width;                  // Number of tiles horizontally
-    int height;                 // Number of tiles vertically
+    int width;      // Number of tiles horizontally
+    int height;     // Number of tiles vertically
 
+    // -------------------------------------------------------------------------
+    // Rendering Metadata (NEW)
+    // -------------------------------------------------------------------------
+    // Pixel size of each tile for rendering. Does not affect collision logic.
+    int tileSizePx = 32;
 
     // -------------------------------------------------------------------------
     // Tile Storage
     // -------------------------------------------------------------------------
     // Tiles are stored in a flat vector for cache efficiency.
     // Indexing formula: index = y * width + x
-    //
-    // This layout:
-    //   - Improves iteration performance (tight loops in collision/rendering).
-    //   - Simplifies serialization.
-    //   - Matches common tilemap formats (Tiled, JSON arrays).
     std::vector<Tile> tiles;
-
 
     // -------------------------------------------------------------------------
     // Constructor
@@ -68,6 +66,11 @@ public:
     // All tiles are default‑initialized (id = 0, all metadata = false).
     Tilemap(int width, int height);
 
+    // -------------------------------------------------------------------------
+    // Accessors (NEW)
+    // -------------------------------------------------------------------------
+    int GetWidth() const  { return width; }
+    int GetHeight() const { return height; }
 
     // -------------------------------------------------------------------------
     // Tile Accessors
@@ -77,19 +80,11 @@ public:
     // IMPORTANT:
     //   - These functions DO NOT perform bounds checking.
     //   - Call IsInBounds(x, y) before using them if safety is required.
-    //
-    // Rationale:
-    //   - Collision and rendering systems call GetTile thousands of times
-    //     per frame; removing bounds checks avoids unnecessary overhead.
     Tile& GetTile(int x, int y);
     const Tile& GetTile(int x, int y) const;
-
 
     // -------------------------------------------------------------------------
     // Bounds Checking
     // -------------------------------------------------------------------------
-    // Returns true if (x, y) is inside the tilemap.
-    // This is essential for preventing invalid memory access.
     bool IsInBounds(int x, int y) const;
 };
-

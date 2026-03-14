@@ -1,69 +1,5 @@
-/**
- * Tilemap.cpp
- * ------------
- * Implements the Tilemap class, which represents a 2D grid of Tile objects.
- *
- * Responsibilities:
- *   - Allocate and store a tile grid.
- *   - Provide fast access to tile metadata.
- *   - Ensure safe bounds checking when needed.
- *
- * Context:
- * -----------------
- * The Tilemap is the backbone of tile‑level collision. Each Tile contains
- * metadata such as:
- *   - isSolid
- *   - isOneWay
- *   - isHazard
- *   - isLadder
- *   - isSlope
- *   - isBreakable
- *
- * The collision system (Collision.cpp) queries this metadata through
- * Tilemap::GetTile() during AABB resolution.
- *
- * Design Notes:
- * -------------
- *   - Tiles are stored in a flat vector for cache locality.
- *   - No bounds checking is performed in GetTile() for performance reasons.
- *   - IsInBounds() is provided for safety when needed.
- */
-
 #include "Game/World/Tilemap.h"
-
 #include <stdexcept>
-
-
-
-/**
- * Constructor: Tilemap(int width, int height)
- * -------------------------------------------
- * Creates a tilemap with the given dimensions.
- *
- * Parameters:
- *   width  - number of tiles horizontally
- *   height - number of tiles vertically
- *
- * Behavior:
- *   - Validates that dimensions are positive.
- *   - Allocates a flat vector of Tile objects sized width * height.
- *   - Tiles are default‑initialized (id = 0, all metadata = false).
- *
- * Rationale:
- *   - Using a flat vector improves iteration performance.
- *   - Default initialization ensures predictable behavior.
- */
-Tilemap::Tilemap(int width, int height)
-    : width(width), height(height)
-{
-    if (width <= 0 || height <= 0) {
-        throw std::runtime_error("Tilemap dimensions must be positive");
-    }
-
-    // Allocate the tile grid (stored as a 1D vector for cache efficiency)
-    tiles.resize(width * height);
-}
-
 
 /**
  * Tile& GetTile(int x, int y)
@@ -87,8 +23,7 @@ Tilemap::Tilemap(int width, int height)
 Tile& Tilemap::GetTile(int x, int y)
 {
     return tiles[y * width + x];
-}
-
+};
 
 /**
  * const Tile& GetTile(int x, int y) const
@@ -98,8 +33,7 @@ Tile& Tilemap::GetTile(int x, int y)
 const Tile& Tilemap::GetTile(int x, int y) const
 {
     return tiles[y * width + x];
-}
-
+};
 
 /**
  * bool IsInBounds(int x, int y) const
@@ -119,4 +53,4 @@ bool Tilemap::IsInBounds(int x, int y) const
 {
     return x >= 0 && x < width &&
            y >= 0 && y < height;
-}
+};
