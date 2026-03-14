@@ -99,40 +99,47 @@ void Game::Update(float dt)
 
 void Game::FixedUpdate(float fixedDt)
 {
+    // --- Player physics ---
     player.UpdatePhysics(fixedDt);
 
+    // --- Enemy updates ---
     for (auto& enemy : enemies) {
         enemy.Update(fixedDt, player);
     }
 
+    // --- Temporary ground collision (until PhysicsSystem exists) ---
     ApplyGroundCollision(player);
 
-    // Collision & damage
+    // --- Combat: Player attacks Enemy ---
     for (auto it = enemies.begin(); it != enemies.end(); )
     {
-        if (player.combat.CheckAndApplyDamageToEnemy(it->GetRect()))
+        float ex, ey, ew, eh;
+        it->GetWorldRect(ex, ey, ew, eh);
+
+        if (player.combat.CheckAndApplyDamageToEnemy(ex, ey, ew, eh))
         {
             it->TakeDamage(player.combat.ATTACK_DAMAGE);
 
             if (it->IsDead()) {
-                std::cout << "Enemy defeated!" << std::endl;
-                
-                // Generate loot from the defeated enemy
+                std::cout << "Enemy defeated!\n";
+
                 auto loot = it->GenerateLoot();
                 for (auto& item : loot) {
                     dropSystem.AddItem(std::move(item));
                 }
-                
+
                 it = enemies.erase(it);
                 continue;
             }
         }
+
         ++it;
     }
 
-    // Check if player picked up any items
+    // --- Item pickup ---
     dropSystem.CheckPlayerCollisions(player);
 }
+
 
 void Game::ApplyGroundCollision(Player& player)
 {
@@ -151,27 +158,56 @@ void Game::Render() const
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
 
-    // Ground
+    // --- Ground (temporary) ---
     SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
     SDL_Rect ground = {0, 570, 800, 30};
     SDL_RenderFillRect(renderer, &ground);
 
-    // Debug overlay
+    // --- Debug overlay ---
     DebugOverlay::Get().Draw(renderer);
 
-    // Player
-    player.Render(renderer);
+    // --- Player (temporary box renderer) ---
+    {
+        float px, py, pw, ph;
+        player.GetWorldRect(px, py, pw, ph);
 
-    // Enemies
-    for (const auto& enemy : enemies) {
-        enemy.Render(renderer);
+        SDL_FRect playerRect = { px, py, pw, ph };
+        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255); // green
+        SDL_RenderFillRectF(renderer, &playerRect);
     }
 
-    // Items
-    dropSystem.Render(renderer);
+    // --- Enemies (temporary box renderer) ---
+    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+    for (const auto& enemy : enemies)
+    {
+        float ex = enemy.GetX() - enemy.GetWidth() * 0.5f;
+        float ey = enemy.GetY() - enemy.GetHeight();
+        float ew = enemy.GetWidth();
+        float eh = enemy.GetHeight();
 
-    SDL_RenderPresent(renderer);
+        SDL_FRect enemyRect = { ex, ey, ew, eh };
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255); // red
+        SDL_RenderFillRectF(renderer, &enemyRect);
+    }
+
+    // --- Items (temporary box renderer) ---
+    SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
+
+    for (const auto& item : dropSystem.GetItems())
+    {
+        float x, y, w, h;
+        item->GetWorldRect(x, y, w, h);
+
+        SDL_Rect r = { static_cast<int>(x),
+                    static_cast<int>(y),
+                    static_cast<int>(w),
+                    static_cast<int>(h) };
+
+        SDL_RenderFillRect(renderer, &r);
+    }
+
 }
+
 
 void Game::Shutdown()
 {
@@ -188,4 +224,20 @@ static void ApplyGroundCollision(Player& player)
         player.SetVelocityY(0.0f);
         player.SetOnGround(true);
     }
+}
+// PlayerRenderer.h
+class PlayerRenderer {
+public:
+    void Draw(SDL_Renderer* r, const Player& p) const;
+};
+
+// PlayerRenderer.cpp
+void PlayerRenderer::Draw(SDL_Renderer* r, const Player& p) const
+{
+    float x, y, w, h;
+    p.GetWorldRect(x, y, w, h);
+
+    SDL_Rect rect = {(int)x, (int)y, (int)w, (int)h};
+    SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
+    SDL_RenderFillRect(r, &rect);
 }
