@@ -1,24 +1,22 @@
+/**
+ * @file HealthPotion.cpp
+ * @brief Implementation of a simple health-restoring item.
+ */
+
 #include "Game/Systems/Item/HealthPotion.h"
 #include "Game/Player/Player.h"
 
-#include <iostream>
-
-
-HealthPotion::HealthPotion(float xPos, float yPos)
-    : Item(xPos, yPos)
+HealthPotion::HealthPotion(float x, float y, int healAmount, int spriteId)
+    : Item(x, y, "HealthPotion", spriteId),
+      healAmount(healAmount)
 {
-}
-
-void HealthPotion::Render(SDL_Renderer* renderer) const
-{
-    // Draw as a red square
-    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-    SDL_Rect rect = GetRect();
-    SDL_RenderFillRect(renderer, &rect);
 }
 
 bool HealthPotion::Apply(Player& player)
 {
-    std::cout << "[HealthPotion] Player picked up health potion" << std::endl;
-    return true;  // Item consumed
+    // TEMP: No health system implemented yet.
+    // Potion is consumed but has no effect.
+
+    //player.AddHealth(healAmount);   // or whatever your Player uses
+    return true;                    
 }

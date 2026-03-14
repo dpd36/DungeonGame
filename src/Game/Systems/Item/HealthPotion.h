@@ -1,17 +1,26 @@
-#ifndef HEALTHPOTION_H
-#define HEALTHPOTION_H
+#pragma once
+/**
+ * @file HealthPotion.h
+ * @brief A simple consumable item that restores player health.
+ *
+ * @note Updated 2026-03-13 to match new Item architecture.
+ */
 
 #include "Game/Systems/Item/Item.h"
 
+class Player;
 
-class HealthPotion : public Item {
-    public:
-        HealthPotion(float xPos, float yPos);
-        void Render(SDL_Renderer* renderer) const override;
-        bool Apply(Player& player) override;  // Returns true if item was consumed
+class HealthPotion : public Item
+{
+public:
+    HealthPotion(float x, float y, int healAmount, int spriteId = -1);
 
-    private:
-        // Could add fields like heal amount, etc. For now it's just a placeholder.
+    /**
+     * @brief Applies the potion effect to the player.
+     * @return true (potion is always consumed)
+     */
+    bool Apply(Player& player) override;
+
+private:
+    int healAmount = 25;
 };
-
-#endif // HEALTHPOTION_H
