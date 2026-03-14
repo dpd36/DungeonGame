@@ -41,9 +41,19 @@ void MainMenuState::Render(SDL_Renderer* renderer)
 void MainMenuState::HandleEvents(const Uint8* keys)
 {
     bool enterPressed = keys[SDL_SCANCODE_RETURN] || keys[SDL_SCANCODE_KP_ENTER];
+    bool upPressed = keys[SDL_SCANCODE_UP];
+    bool downPressed = keys[SDL_SCANCODE_DOWN];
 
     if (enterPressed && !prevSelectedPressed) {
         nextState = GameState::PLAYING;
+    }
+
+    if (upPressed && !prevUpPressed) {
+        selectedOption = (selectedOption - 1 + m_menuOptions.size()) % m_menuOptions.size();
+    }
+
+    if (downPressed && !prevDownPressed) {
+        selectedOption = (selectedOption + 1) % m_menuOptions.size();
     }
 }
 
