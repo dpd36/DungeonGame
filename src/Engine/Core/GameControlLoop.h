@@ -1,18 +1,27 @@
-#ifndef GAME_H
-#define GAME_H
+#pragma once
 
-#include <SDL2/SDL.h>
 #include <vector>
+#include <SDL2/SDL.h>
 
+#include "Engine/Rendering/Renderer.h"
+#include "Engine/DebugSystem/DebugOverlay.h"
+#include "Engine/Resources/DebugConfig.h"
+#include "Engine/Resources/DebugConfigLoader.h"
+
+// Player
 #include "Game/Player/Player.h"
+
+// Enemy system
 #include "Game/Systems/Enemy/Enemy.h"
+
+// Item drop system
 #include "Game/Systems/Item/ItemDropSystem.h"
 
-
-class Game {
+class GameControlLoop
+{
 public:
-    Game(SDL_Window* window, SDL_Renderer* renderer);
-    ~Game();
+    // Constructor (DECLARATION ONLY)
+    GameControlLoop(Renderer* renderer);
 
     bool Init();
     void Run();
@@ -26,9 +35,11 @@ private:
     void Render() const;
 
     SDL_Window* window = nullptr;
-    SDL_Renderer* renderer = nullptr;
+    Renderer* renderer = nullptr;
 
-    Player player;
+    // Player requires (float, float), so we store a pointer
+    Player* player = nullptr;
+
     std::vector<Enemy> enemies;
     ItemDropSystem dropSystem;
 
@@ -36,9 +47,8 @@ private:
     const float PHYSICS_STEP = 1.0f / 60.0f;
     float accumulator = 0.0f;
     Uint64 prevCounter = 0;
-    const double freq = 0.0;
+    double freq = 0.0;
 
     bool running = true;
 };
 
-#endif // GAME_H
