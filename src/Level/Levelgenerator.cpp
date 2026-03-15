@@ -81,3 +81,27 @@ LevelData LevelGenerator::GenerateLevel(std::optional<int> seed)
         return result;
     }
 }
+
+// ========== PIPELINE STAGE 1: SEED INITIALIZATION ==========
+
+void LevelGenerator::InitializeSeed(std::optional<int> seed)
+{
+    LogDebug("Stage 1: Seed Initialization");
+    
+    if (seed.has_value())
+    {
+        context.seed = seed.value();
+        LogDebug("  Using provided seed: " + std::to_string(context.seed));
+    }
+    else
+    {
+        // Generate random seed using system time
+        context.seed = static_cast<int>(std::time(nullptr));
+        LogDebug("  Generated random seed: " + std::to_string(context.seed));
+    }
+    
+    // Seed the RNG for deterministic generation
+    context.rng.seed(context.seed);
+    
+    LogDebug("  RNG seeded deterministically");
+}
