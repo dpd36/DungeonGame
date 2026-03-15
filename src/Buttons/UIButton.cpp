@@ -1,10 +1,16 @@
 #include "UIButton.h"
 #include <SDL2/SDL.h>
 
-UIButton::UIButton(int x, int y, int width, int height)
+UIButton::UIButton(int x, int y, int width, int height, const std::string& text, TTF_Font* font, SDL_Renderer* renderer)
     : Button(x, y, width, height)
 {
     // Additional initialization if needed
+}
+UIButton::~UIButton()
+{
+    if (textTexture) {
+        SDL_DestroyTexture(textTexture);
+    }
 }
 
 void UIButton::Render(SDL_Renderer* renderer)
