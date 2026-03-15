@@ -318,3 +318,43 @@ void LevelGenerator::ValidatePlayability(Tilemap& tilemap)
         }
     }
 }
+
+// ========== HELPER METHODS ==========
+
+std::unique_ptr<Tilemap> LevelGenerator::BuildTilemapFromChunks()
+{
+    LogDebug("Building final tilemap from chunks");
+    
+    auto tilemap = std::make_unique<Tilemap>(targetWidth, targetHeight);
+    
+    for (const auto& chunk : context.generatedChunks)
+    {
+        if (chunk.gridX < 0 || chunk.gridY < 0) 
+        {
+            LogDebug("  Warning: Chunk " + std::to_string(chunk.id) + " has invalid grid position");
+            continue;
+        }
+        
+        int baseX = chunk.gridX * chunkWidth;
+        int baseY = chunk.gridY * chunkHeight;
+        
+        for (int cy = 0; cy < chunk.height; ++cy)
+        {
+            for (int cx = 0; cx < chunk.width; ++cx)
+            {
+                int worldX = baseX + cx;
+                int worldY = baseY + cy;
+                
+                if (tilemap->IsInBounds(worldX, worldY))
+                {
+                    // FIXED: Using GetTile which returns a reference
+                    // This assigns the chunk's tile directly to the tilemap's tile
+                    tilemap->GetTile(worldX, worldY) = chunk.GetTile(cx, cy);
+                }
+            }
+        }
+    }
+    
+    LogDebug("  Tilemap built: " + std::to_string(targetWidth) + "x" + std::to_string(targetHeight));
+    return tilemap;
+}
