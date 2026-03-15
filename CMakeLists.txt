@@ -52,6 +52,8 @@ set(GAME_SOURCES
     src/Item/ItemDropSystem.cpp
     src/Item/LootTable.cpp
 
+    src/Level/Levelgenerator.cpp
+
 )
 
 # ------------------------------------------------------------
