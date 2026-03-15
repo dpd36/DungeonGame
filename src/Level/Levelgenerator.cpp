@@ -4,7 +4,7 @@
  * Implements the modular pipeline level generator.
  */
 
-#include "LevelGenerator.h"
+#include "Levelgenerator.h"
 #include <iostream>
 #include <ctime>
 #include <algorithm>
@@ -130,7 +130,7 @@ void LevelGenerator::SelectChunks()
         LogDebug("  No chunk sources registered, using default selection");
         for (int i = 0; i < totalChunks; ++i)
         {
-            context.selectedChunkTemplates.push_back("chunk_default_" + std::to_string(i % 3));
+            context.selectedChunkTemplates.push_back("chunk_default_" + std::to_string(i));
             context.selectedChunkIds.push_back(i);
         }
     }
@@ -174,9 +174,12 @@ void LevelGenerator::GenerateChunks()
     {
         // Default generator creates empty chunks
         LogDebug("  No chunk generators registered, using default generation");
-        
+         // ADD THIS DIAGNOSTIC RIGHT HERE
+    LogDebug("  DEBUG: About to generate " + std::to_string(context.selectedChunkTemplates.size()) + " chunks");
+
         for (size_t i = 0; i < context.selectedChunkTemplates.size(); ++i)
         {
+            LogDebug("    DEBUG: Loop iteration i = " + std::to_string(i));
             Chunk chunk;
             chunk.id = static_cast<int>(i);
             chunk.width = chunkWidth;
@@ -188,8 +191,10 @@ void LevelGenerator::GenerateChunks()
             // Default Tile constructor creates Empty tile
             
             context.generatedChunks.push_back(chunk);
+           
             LogDebug("  Generated chunk " + std::to_string(i) + ": " + chunk.templateName);
         }
+        LogDebug("  DEBUG: Loop finished. Total chunks generated: " + std::to_string(context.generatedChunks.size()));
     }
     else
     {
@@ -207,6 +212,7 @@ void LevelGenerator::GenerateChunks()
             chunk.width = chunkWidth;  // Ensure consistent dimensions
             chunk.height = chunkHeight;
             context.generatedChunks.push_back(chunk);
+            LogDebug("    Generated chunk " + std::to_string(i) + ": " + chunk.templateName);
         }
     }
     
