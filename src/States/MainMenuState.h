@@ -10,7 +10,7 @@
 class MainMenuState : public IGameState
 {
     public:
-        MainMenuState(SDL_Renderer* renderer);
+        MainMenuState(SDL_Window* window, SDL_Renderer* renderer);
         ~MainMenuState();
 
         void Update(float deltaTime) override;
@@ -23,6 +23,7 @@ class MainMenuState : public IGameState
         GameState GetNextState() const override;
 
     private:
+        SDL_Window* window;
         SDL_Renderer* m_renderer;
         TTF_Font* titleFont;
         TTF_Font* menuFont;
@@ -34,9 +35,13 @@ class MainMenuState : public IGameState
         UIButton* startButton;
         UIButton* exitButton;
 
+        SDL_Texture* titleTexture;
+
         bool prevUpPressed;
         bool prevDownPressed;
         bool prevSelectedPressed;
+
+        void renderText(const char* text, TTF_Font* font, SDL_Color color, int x, int y, SDL_Renderer* renderer);
 };
 
 #endif // MAINMENUSTATE_H

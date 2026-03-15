@@ -13,6 +13,8 @@ MainMenuState::MainMenuState(SDL_Renderer* renderer)
         prevUpPressed(false),
         prevDownPressed(false),
         prevSelectedPressed(false)
+        window(window), 
+        titleTexture(nullptr)
 {
     m_menuOptions = {"Start Game", "Exit"};
 }
@@ -27,6 +29,9 @@ MainMenuState::~MainMenuState()
     }
     delete startButton;
     delete exitButton;
+    if (titleTexture) {
+        SDL_DestroyTexture(titleTexture);
+    }
 }
 
 void MainMenuState::Update(float deltaTime)
@@ -143,10 +148,16 @@ void MainMenuState::OnEnter()
     if (!menuFont) {
         std::cerr << "Failed to load menu font: " << TTF_GetError() << std::endl;
     }
+    // Button positions
+    const int buttonWidth = 150;
+    const int buttonHeight = 40;
+    const int centerX = 400 - buttonWidth / 2;
+    const int startY = 300;
+    const int exitY = 360;
     
     // Create buttons
-    startButton = new UIButton(350, 300, 100, 30); // x, y, width, height
-    exitButton = new UIButton(350, 350, 100, 30); // x, y, width, height
+    startButton = new UIButton(centerX, startY, buttonWidth, buttonHeight, "Start Game", menuFont, m_renderer);
+    exitButton = new UIButton(centerX, exitY, buttonWidth, buttonHeight, "Exit", menuFont, m_renderer);
 }
 
 void MainMenuState::OnExit()
@@ -157,4 +168,20 @@ void MainMenuState::OnExit()
 GameState MainMenuState::GetNextState() const
 {
     return nextState;
+}
+
+void MainMenuState::renderText(const char* text, TTF_Font* font, SDL_Color color, int x, int y, SDL_Renderer* renderer)
+{
+    if (!font) return;
+    
+    SDL_Surface* surface = TTF_RenderText_Solid(font, text, color);
+    if (surface) {
+        SDL_Texture* texture = SDL_CreateTextureFromSurface(renderer, surface);
+        if (texture) {
+            SDL_Rect rect = {x, y, surface->w, surface->h};
+            SDL_RenderCopy(renderer, texture, nullptr, &rect);
+            SDL_DestroyTexture(texture);
+        }
+        SDL_FreeSurface(surface);
+    }
 }
