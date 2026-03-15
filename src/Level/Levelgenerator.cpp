@@ -358,3 +358,69 @@ std::unique_ptr<Tilemap> LevelGenerator::BuildTilemapFromChunks()
     LogDebug("  Tilemap built: " + std::to_string(targetWidth) + "x" + std::to_string(targetHeight));
     return tilemap;
 }
+
+bool LevelGenerator::ValidatePathExists(const Tilemap& tilemap) const
+{
+    // Find entrance and exit positions
+    std::pair<int, int> entrancePos = {-1, -1};
+    std::pair<int, int> exitPos = {-1, -1};
+    
+    for (int y = 0; y < targetHeight; ++y)
+    {
+        for (int x = 0; x < targetWidth; ++x)
+        {
+            if (!tilemap.IsInBounds(x, y)) continue;
+            
+            const Tile& tile = tilemap.GetTile(x, y);
+            if (tile.id == TILE_ENTRANCE)
+                entrancePos = {x, y};
+            else if (tile.id == TILE_EXIT)
+                exitPos = {x, y};
+        }
+    }
+    
+    if (entrancePos.first == -1 || exitPos.first == -1)
+        return false;
+    
+    // BFS to find path
+    std::vector<std::vector<bool>> visited(targetHeight, 
+                                           std::vector<bool>(targetWidth, false));
+    std::queue<std::pair<int, int>> queue;
+    
+    // Directions: up, right, down, left
+    const int dx[] = {0, 1, 0, -1};
+    const int dy[] = {-1, 0, 1, 0};
+    
+    queue.push(entrancePos);
+    visited[entrancePos.second][entrancePos.first] = true;
+    
+    while (!queue.empty())
+    {
+        auto [x, y] = queue.front();
+        queue.pop();
+        
+        // Check if we reached the exit
+        if (x == exitPos.first && y == exitPos.second)
+            return true;
+        
+        // Check all four directions
+        for (int dir = 0; dir < 4; ++dir)
+        {
+            int newX = x + dx[dir];
+            int newY = y + dy[dir];
+            
+            if (!tilemap.IsInBounds(newX, newY)) continue;
+            if (visited[newY][newX]) continue;
+            
+            const Tile& tile = tilemap.GetTile(newX, newY);
+            // Can walk on non-solid tiles or exit
+            if (!tile.isSolid || tile.id == TILE_EXIT)
+            {
+                visited[newY][newX] = true;
+                queue.push({newX, newY});
+            }
+        }
+    }
+    
+    return false; // No path found
+}
