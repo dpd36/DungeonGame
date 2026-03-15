@@ -333,3 +333,57 @@ private:
     std::vector<std::shared_ptr<ChunkStitcher>> chunkStitchers;
     std::vector<std::shared_ptr<LevelValidator>> validators;
 };
+
+// ========== INTERFACES FOR EXTENSION ==========
+
+/**
+ * ChunkSource Interface
+ * ---------------------
+ * Responsible for selecting which chunks to use.
+ */
+class ChunkSource
+{
+public:
+    virtual ~ChunkSource() = default;
+    virtual std::vector<std::string> SelectChunks(GenerationContext& context, int count) = 0;
+    virtual std::string GetName() const = 0;
+};
+
+/**
+ * ChunkGenerator Interface
+ * ------------------------
+ * Responsible for generating individual chunk data.
+ */
+class ChunkGenerator
+{
+public:
+    virtual ~ChunkGenerator() = default;
+    virtual Chunk GenerateChunk(GenerationContext& context, const std::string& chunkId) = 0;
+    virtual std::string GetName() const = 0;
+};
+
+/**
+ * ChunkStitcher Interface
+ * -----------------------
+ * Responsible for connecting chunks into a coherent level.
+ */
+class ChunkStitcher
+{
+public:
+    virtual ~ChunkStitcher() = default;
+    virtual void StitchChunks(GenerationContext& context, std::vector<Chunk>& chunks) = 0;
+    virtual std::string GetName() const = 0;
+};
+
+/**
+ * LevelValidator Interface
+ * ------------------------
+ * Responsible for verifying level playability.
+ */
+class LevelValidator
+{
+public:
+    virtual ~LevelValidator() = default;
+    virtual bool Validate(GenerationContext& context, const Tilemap& tilemap) = 0;
+    virtual std::string GetName() const = 0;
+};
