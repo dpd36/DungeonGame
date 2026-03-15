@@ -122,3 +122,46 @@ struct LevelData
     // Destructor
     ~LevelData() = default;
 };
+
+/**
+ * GenerationContext
+ * -----------------
+ * Shared context passed through pipeline stages.
+ */
+struct GenerationContext
+{
+    // Configuration
+    int seed;                          // Current seed
+    int levelWidth;                    // Target level width (in tiles)
+    int levelHeight;                    // Target level height (in tiles)
+    int chunkWidth;                     // Standard chunk width
+    int chunkHeight;                     // Standard chunk height
+    int tileSize;                       // Tile size in pixels
+    
+    // Stage 1: Seed initialized here
+    
+    // Stage 2: Chunk Selection output
+    std::vector<std::string> selectedChunkTemplates;
+    std::vector<int> selectedChunkIds;
+    
+    // Stage 3: Chunk Generation output
+    std::vector<Chunk> generatedChunks;
+    
+    // Stage 4: Stitching output (positions set in chunks)
+    
+    // Stage 5: Validation result
+    bool playable = false;
+    
+    // Random number generator (seeded deterministically)
+    std::mt19937 rng;
+    
+    // Constructor
+    GenerationContext(int width, int height, int chunkW, int chunkH, int tileSz)
+        : levelWidth(width)
+        , levelHeight(height)
+        , chunkWidth(chunkW)
+        , chunkHeight(chunkH)
+        , tileSize(tileSz)
+        , rng(0) // Will be reseeded during seed initialization
+    {}
+};
