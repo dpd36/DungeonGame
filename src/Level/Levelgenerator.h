@@ -165,3 +165,171 @@ struct GenerationContext
         , rng(0) // Will be reseeded during seed initialization
     {}
 };
+
+/**
+ * LevelGenerator
+ * --------------
+ * Main generator class with modular pipeline stages.
+ */
+class LevelGenerator
+{
+public:
+    /**
+     * Constructor
+     * -----------
+     * @param levelWidth  Target level width in tiles
+     * @param levelHeight Target level height in tiles
+     * @param chunkWidth  Standard chunk width in tiles
+     * @param chunkHeight Standard chunk height in tiles
+     * @param tileSize    Tile size in pixels
+     * @throws std::invalid_argument if dimensions are invalid
+     */
+    LevelGenerator(int levelWidth, int levelHeight, 
+                   int chunkWidth, int chunkHeight, int tileSize);
+    
+    /**
+     * Destructor
+     */
+    ~LevelGenerator() = default;
+    
+    /**
+     * GenerateLevel
+     * -------------
+     * Main public API - runs the entire generation pipeline.
+     * @param seed Optional seed (if not provided, random seed generated)
+     * @return Complete LevelData with tilemap and metadata
+     */
+    LevelData GenerateLevel(std::optional<int> seed = std::nullopt);
+    
+    /**
+     * GetLastContext
+     * --------------
+     * Returns the context from the last generation run.
+     * Useful for debugging and preview mode.
+     */
+    const GenerationContext& GetLastContext() const { return context; }
+    
+    // ========== EXTENSION POINTS ==========
+    
+    /**
+     * RegisterChunkSource
+     * -------------------
+     * Add a custom chunk source (for biome selection, difficulty scaling, etc.)
+     */
+    void RegisterChunkSource(std::shared_ptr<ChunkSource> source);
+    
+    /**
+     * RegisterChunkGenerator
+     * ----------------------
+     * Add a custom chunk generator (for procedural generation algorithms)
+     */
+    void RegisterChunkGenerator(std::shared_ptr<ChunkGenerator> generator);
+    
+    /**
+     * RegisterChunkStitcher
+     * ---------------------
+     * Add a custom stitcher (for different connection patterns)
+     */
+    void RegisterChunkStitcher(std::shared_ptr<ChunkStitcher> stitcher);
+    
+    /**
+     * RegisterValidator
+     * -----------------
+     * Add a custom validator (for different playability criteria)
+     */
+    void RegisterValidator(std::shared_ptr<LevelValidator> validator);
+    
+    /**
+     * SetDebugMode
+     * ------------
+     * Enable/disable debug output
+     */
+    void SetDebugMode(bool enabled) { debugMode = enabled; }
+
+    // Disable copy
+    LevelGenerator(const LevelGenerator&) = delete;
+    LevelGenerator& operator=(const LevelGenerator&) = delete;
+
+private:
+    // ========== PIPELINE STAGES ==========
+    
+    /**
+     * Stage 1: InitializeSeed
+     * -----------------------
+     * Sets up deterministic random generation.
+     * @param seed Optional seed (generates random if not provided)
+     */
+    void InitializeSeed(std::optional<int> seed);
+    
+    /**
+     * Stage 2: SelectChunks
+     * ---------------------
+     * Chooses which chunks to use for generation.
+     */
+    void SelectChunks();
+    
+    /**
+     * Stage 3: GenerateChunks
+     * -----------------------
+     * Generates individual chunk data.
+     */
+    void GenerateChunks();
+    
+    /**
+     * Stage 4: StitchChunks
+     * ---------------------
+     * Connects chunks into a coherent level layout.
+     */
+    void StitchChunks();
+    
+    /**
+     * Stage 5: ValidatePlayability
+     * ----------------------------
+     * Verifies the level is traversable.
+     * @param tilemap The tilemap to validate
+     */
+    void ValidatePlayability(Tilemap& tilemap);
+    
+    // ========== HELPER METHODS ==========
+    
+    /**
+     * BuildTilemapFromChunks
+     * ----------------------
+     * Helper method to assemble final tilemap from stitched chunks.
+     * @return Unique pointer to the assembled tilemap
+     */
+    std::unique_ptr<Tilemap> BuildTilemapFromChunks();
+    
+    /**
+     * ValidatePathExists
+     * ------------------
+     * Performs BFS to check if entrance can reach exit.
+     * @param tilemap The tilemap to validate
+     * @return True if a valid path exists
+     */
+    bool ValidatePathExists(const Tilemap& tilemap) const;
+    
+    /**
+     * LogDebug
+     * --------
+     * Output debug information if debug mode is enabled.
+     */
+    void LogDebug(const std::string& message) const;
+    
+    // Configuration
+    int targetWidth;
+    int targetHeight;
+    int chunkWidth;
+    int chunkHeight;
+    int tileSize;
+    bool debugMode = false;
+    
+    // Current generation context
+    GenerationContext context;
+    
+    // Extension points
+    std::vector<std::shared_ptr<ChunkSource>> chunkSources;
+    std::vector<std::shared_ptr<ChunkGenerator>> chunkGenerators;
+    std::vector<std::shared_ptr<ChunkStitcher>> chunkStitchers;
+    std::vector<std::shared_ptr<LevelValidator>> validators;
+};
