@@ -30,6 +30,7 @@ void PlayingState::OnEnter()
 void PlayingState::OnExit()
 {
     std::cout << "Exiting Playing State" << std::endl;
+    nextState = GameState::NO_CHANGE;
 }
 
 GameState PlayingState::GetNextState() const

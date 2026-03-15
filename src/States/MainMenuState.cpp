@@ -7,7 +7,7 @@ MainMenuState::MainMenuState(SDL_Window* window, SDL_Renderer* renderer)
         titleFont(nullptr),
         menuFont(nullptr),
         selectedOption(0),
-        nextState(GameState::MENU),
+        nextState(GameState::NO_CHANGE),
         startButton(nullptr),
         exitButton(nullptr),
         prevUpPressed(false),
@@ -68,10 +68,6 @@ void MainMenuState::HandleEvents(const Uint8* keys)
     bool upPressed = keys[SDL_SCANCODE_UP];
     bool downPressed = keys[SDL_SCANCODE_DOWN];
 
-    if (enterPressed && !prevSelectedPressed) {
-        nextState = GameState::PLAYING;
-    }
-
     if (upPressed && !prevUpPressed) {
         selectedOption = (selectedOption - 1 + m_menuOptions.size()) % m_menuOptions.size();
     }
@@ -97,7 +93,7 @@ void MainMenuState::HandleEvents(const Uint8* keys)
 
     // Update button states
     if (startButton) {
-        if (startButton->IsHovered(mouseX, mouseY)) {
+        if (startButton->IsHovered(logicalX, logicalY)) {
             startButton->SetState(ButtonState::HOVER);
             if (leftClick) {
                 startButton->SetState(ButtonState::CLICKED);
@@ -109,7 +105,7 @@ void MainMenuState::HandleEvents(const Uint8* keys)
     }
 
     if (exitButton) {
-        if (exitButton->IsHovered(mouseX, mouseY)) {
+        if (exitButton->IsHovered(logicalX, logicalY)) {
             exitButton->SetState(ButtonState::HOVER);
             if (leftClick) {
                 exitButton->SetState(ButtonState::CLICKED);
@@ -165,6 +161,7 @@ void MainMenuState::OnEnter()
 void MainMenuState::OnExit()
 {
     std::cout << "Exiting Main Menu State" << std::endl;
+    nextState = GameState::NO_CHANGE;
 }
 
 GameState MainMenuState::GetNextState() const
