@@ -161,3 +161,54 @@ void LevelGenerator::SelectChunks()
     
     LogDebug("  Selected " + std::to_string(context.selectedChunkTemplates.size()) + " chunks");
 }
+
+// ========== PIPELINE STAGE 3: CHUNK GENERATION ==========
+
+void LevelGenerator::GenerateChunks()
+{
+    LogDebug("Stage 3: Chunk Generation");
+    
+    context.generatedChunks.clear();
+    
+    if (chunkGenerators.empty())
+    {
+        // Default generator creates empty chunks
+        LogDebug("  No chunk generators registered, using default generation");
+        
+        for (size_t i = 0; i < context.selectedChunkTemplates.size(); ++i)
+        {
+            Chunk chunk;
+            chunk.id = static_cast<int>(i);
+            chunk.width = chunkWidth;
+            chunk.height = chunkHeight;
+            chunk.templateName = context.selectedChunkTemplates[i];
+            
+            // Fill with default tiles
+            chunk.tiles.resize(chunkWidth * chunkHeight);
+            // Default Tile constructor creates Empty tile
+            
+            context.generatedChunks.push_back(chunk);
+            LogDebug("  Generated chunk " + std::to_string(i) + ": " + chunk.templateName);
+        }
+    }
+    else
+    {
+        // Round-robin assignment of generators to chunks
+        LogDebug("  Using " + std::to_string(chunkGenerators.size()) + " chunk generators in round-robin");
+        
+        for (size_t i = 0; i < context.selectedChunkTemplates.size(); ++i)
+        {
+            auto& generator = chunkGenerators[i % chunkGenerators.size()];
+            LogDebug("    Generator " + generator->GetName() + " creating chunk from template: " + 
+                     context.selectedChunkTemplates[i]);
+            
+            Chunk chunk = generator->GenerateChunk(context, context.selectedChunkTemplates[i]);
+            chunk.id = static_cast<int>(i);
+            chunk.width = chunkWidth;  // Ensure consistent dimensions
+            chunk.height = chunkHeight;
+            context.generatedChunks.push_back(chunk);
+        }
+    }
+    
+    LogDebug("  Generated " + std::to_string(context.generatedChunks.size()) + " chunks");
+}
