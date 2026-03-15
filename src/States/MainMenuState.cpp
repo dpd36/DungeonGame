@@ -109,10 +109,15 @@ void MainMenuState::OnEnter()
         std::cerr << "Failed to load title font: " << TTF_GetError() << std::endl;
     }
     
+    // Load menu font
+    menuFont = TTF_OpenFont("Assets/Fonts/Groovy Pixel Demo.ttf", 24);
+    if (!menuFont) {
+        std::cerr << "Failed to load menu font: " << TTF_GetError() << std::endl;
+    }
     
     // Create buttons
     startButton = new UIButton(350, 300, 100, 30); // x, y, width, height
-    exitButton = new UIButton(350, 350, 100, 30);
+    exitButton = new UIButton(350, 350, 100, 30); // x, y, width, height
 }
 
 void MainMenuState::OnExit()
