@@ -105,3 +105,59 @@ void LevelGenerator::InitializeSeed(std::optional<int> seed)
     
     LogDebug("  RNG seeded deterministically");
 }
+
+// ========== PIPELINE STAGE 2: CHUNK SELECTION ==========
+
+void LevelGenerator::SelectChunks()
+{
+    LogDebug("Stage 2: Chunk Selection");
+    
+    // Calculate number of chunks needed
+    int chunksX = (targetWidth + chunkWidth - 1) / chunkWidth;
+    int chunksY = (targetHeight + chunkHeight - 1) / chunkHeight;
+    int totalChunks = chunksX * chunksY;
+    
+    LogDebug("  Need " + std::to_string(totalChunks) + " chunks (" 
+             + std::to_string(chunksX) + "x" + std::to_string(chunksY) + ")");
+    
+    // Clear previous selections
+    context.selectedChunkTemplates.clear();
+    context.selectedChunkIds.clear();
+    
+    if (chunkSources.empty())
+    {
+        // Default behavior: use placeholder chunk names
+        LogDebug("  No chunk sources registered, using default selection");
+        for (int i = 0; i < totalChunks; ++i)
+        {
+            context.selectedChunkTemplates.push_back("chunk_default_" + std::to_string(i % 3));
+            context.selectedChunkIds.push_back(i);
+        }
+    }
+    else
+    {
+        // Distribute chunk count across sources
+        int chunksPerSource = totalChunks / static_cast<int>(chunkSources.size());
+        int remainingChunks = totalChunks % static_cast<int>(chunkSources.size());
+        
+        int chunkId = 0;
+        for (size_t sourceIdx = 0; sourceIdx < chunkSources.size(); ++sourceIdx)
+        {
+            int chunksForThisSource = chunksPerSource + (sourceIdx < static_cast<size_t>(remainingChunks) ? 1 : 0);
+            
+            LogDebug("  Using chunk source: " + chunkSources[sourceIdx]->GetName() + 
+                     " (providing " + std::to_string(chunksForThisSource) + " chunks)");
+            
+            auto selected = chunkSources[sourceIdx]->SelectChunks(context, chunksForThisSource);
+            
+            // Add templates and assign unique IDs
+            for (const auto& templateName : selected)
+            {
+                context.selectedChunkTemplates.push_back(templateName);
+                context.selectedChunkIds.push_back(chunkId++);
+            }
+        }
+    }
+    
+    LogDebug("  Selected " + std::to_string(context.selectedChunkTemplates.size()) + " chunks");
+}
