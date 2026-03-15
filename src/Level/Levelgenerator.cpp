@@ -212,3 +212,52 @@ void LevelGenerator::GenerateChunks()
     
     LogDebug("  Generated " + std::to_string(context.generatedChunks.size()) + " chunks");
 }
+
+// ========== PIPELINE STAGE 4: CHUNK STITCHING ==========
+
+void LevelGenerator::StitchChunks()
+{
+    LogDebug("Stage 4: Chunk Stitching");
+    
+    int chunksX = (targetWidth + chunkWidth - 1) / chunkWidth;
+    int chunksY = (targetHeight + chunkHeight - 1) / chunkHeight;
+    int expectedChunks = chunksX * chunksY;
+    
+    if (static_cast<int>(context.generatedChunks.size()) != expectedChunks)
+    {
+        LogDebug("Warning: Generated " + std::to_string(context.generatedChunks.size()) + 
+                 " chunks but expected " + std::to_string(expectedChunks));
+    }
+    
+    if (chunkStitchers.empty())
+    {
+        // Default stitcher: simple grid layout
+        LogDebug("  No chunk stitchers registered, using default grid layout");
+        
+        int chunkIndex = 0;
+        for (int y = 0; y < chunksY; ++y)
+        {
+            for (int x = 0; x < chunksX; ++x)
+            {
+                if (chunkIndex < static_cast<int>(context.generatedChunks.size()))
+                {
+                    context.generatedChunks[chunkIndex].gridX = x;
+                    context.generatedChunks[chunkIndex].gridY = y;
+                    LogDebug("  Placed chunk " + std::to_string(chunkIndex) + 
+                             " at grid (" + std::to_string(x) + "," + std::to_string(y) + ")");
+                    chunkIndex++;
+                }
+            }
+        }
+    }
+    else
+    {
+        for (auto& stitcher : chunkStitchers)
+        {
+            LogDebug("  Using chunk stitcher: " + stitcher->GetName());
+            stitcher->StitchChunks(context, context.generatedChunks);
+        }
+    }
+    
+    LogDebug("  Stitching complete, chunks positioned");
+}
