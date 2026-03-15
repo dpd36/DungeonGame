@@ -45,14 +45,15 @@ void Enemy::Update(float dt, Player& player)
     } else {
         state = EnemyState::Patrol;
     }
-
-    switch (state) {
-        case EnemyState::Patrol:  UpdatePatrol(dt); break;
-        case EnemyState::Chase:   UpdateChase(dt, playerX); break;
-        case EnemyState::Attack:  TryAttack(dt, playerX, player); break;
+    if (!isKnockedBack)
+    {
+        switch (state) {
+            case EnemyState::Patrol:  UpdatePatrol(dt); break;
+            case EnemyState::Chase:   UpdateChase(dt, playerX); break;
+            case EnemyState::Attack:  TryAttack(dt, playerX, player); break;
+        }
     }
-
-    x += velocityX * dt;
+    }
 
     if (x < patrolMinX) x = patrolMinX;
     if (x > patrolMaxX) x = patrolMaxX;
