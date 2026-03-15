@@ -2,7 +2,7 @@
 #include "../Buttons/UIButton.h"
 #include <iostream>
 
-MainMenuState::MainMenuState(SDL_Renderer* renderer)
+MainMenuState::MainMenuState(SDL_Window* window, SDL_Renderer* renderer)
     :   m_renderer(renderer),
         titleFont(nullptr),
         menuFont(nullptr),
@@ -12,7 +12,7 @@ MainMenuState::MainMenuState(SDL_Renderer* renderer)
         exitButton(nullptr),
         prevUpPressed(false),
         prevDownPressed(false),
-        prevSelectedPressed(false)
+        prevSelectedPressed(false),
         window(window), 
         titleTexture(nullptr)
 {
@@ -45,18 +45,12 @@ void MainMenuState::Render(SDL_Renderer* renderer)
     SDL_SetRenderDrawColor(m_renderer, 0, 0, 0, 255);
     SDL_RenderClear(m_renderer);
 
-    if (titleFont) {
-        SDL_Color white = {255, 255, 255, 255};
-        SDL_Surface* titleSurface = TTF_RenderText_Solid(titleFont, "Dungeon Game", white);
-        if (titleSurface) {
-            SDL_Texture* titleTexture = SDL_CreateTextureFromSurface(m_renderer, titleSurface);
-            if (titleTexture) {
-                SDL_Rect titleRect = {400 - titleSurface->w / 2, 100, titleSurface->w, titleSurface->h};
-                SDL_RenderCopy(m_renderer, titleTexture, nullptr, &titleRect);
-                SDL_DestroyTexture(titleTexture);
-            }
-            SDL_FreeSurface(titleSurface);
-        }
+    // Render title
+    if (titleTexture) {
+        int textW, textH;
+        SDL_QueryTexture(titleTexture, nullptr, nullptr, &textW, &textH);
+        SDL_Rect titleRect = {400 - textW / 2, 100, textW, textH};
+        SDL_RenderCopy(m_renderer, titleTexture, nullptr, &titleRect);
     }
 
     // Render buttons
@@ -65,35 +59,6 @@ void MainMenuState::Render(SDL_Renderer* renderer)
     }
     if (exitButton) {
         exitButton->Render(renderer);
-    }
-
-    // Render button text
-    if (menuFont) {
-        SDL_Color white = {255, 255, 255, 255};
-        
-        // Start Game text
-        SDL_Surface* startSurface = TTF_RenderText_Solid(menuFont, "Start Game", white);
-        if (startSurface) {
-            SDL_Texture* startTexture = SDL_CreateTextureFromSurface(m_renderer, startSurface);
-            if (startTexture) {
-                SDL_Rect startRect = {350 + (100 - startSurface->w) / 2, 300 + (30 - startSurface->h) / 2, startSurface->w, startSurface->h};
-                SDL_RenderCopy(m_renderer, startTexture, nullptr, &startRect);
-                SDL_DestroyTexture(startTexture);
-            }
-            SDL_FreeSurface(startSurface);
-        }
-        
-        // Exit text
-        SDL_Surface* exitSurface = TTF_RenderText_Solid(menuFont, "Exit", white);
-        if (exitSurface) {
-            SDL_Texture* exitTexture = SDL_CreateTextureFromSurface(m_renderer, exitSurface);
-            if (exitTexture) {
-                SDL_Rect exitRect = {350 + (100 - exitSurface->w) / 2, 350 + (30 - exitSurface->h) / 2, exitSurface->w, exitSurface->h};
-                SDL_RenderCopy(m_renderer, exitTexture, nullptr, &exitRect);
-                SDL_DestroyTexture(exitTexture);
-            }
-            SDL_FreeSurface(exitSurface);
-        }
     }
 }
 
@@ -117,14 +82,41 @@ void MainMenuState::HandleEvents(const Uint8* keys)
 
     // Handle mouse clicks
     int mouseX, mouseY;
-    Uint32 mouseState = SDL_GetMouseState(&mouseX, &mouseY);
+    SDL_GetMouseState(&mouseX, &mouseY);
+    
+    // Convert to logical coordinates
+    int windowW, windowH;
+    SDL_GetWindowSize(window, &windowW, &windowH);
+    float scaleX = 800.0f / windowW;
+    float scaleY = 600.0f / windowH;
+    int logicalX = static_cast<int>(mouseX * scaleX);
+    int logicalY = static_cast<int>(mouseY * scaleY);
+    
+    Uint32 mouseState = SDL_GetMouseState(nullptr, nullptr);
     bool leftClick = mouseState & SDL_BUTTON(SDL_BUTTON_LEFT);
 
-    if (leftClick) {
-        if (startButton && startButton->IsClicked(mouseX, mouseY)) {
-            nextState = GameState::PLAYING;
-        } else if (exitButton && exitButton->IsClicked(mouseX, mouseY)) {
-            nextState = GameState::GAME_OVER;
+    // Update button states
+    if (startButton) {
+        if (startButton->IsHovered(mouseX, mouseY)) {
+            startButton->SetState(ButtonState::HOVER);
+            if (leftClick) {
+                startButton->SetState(ButtonState::CLICKED);
+                nextState = GameState::PLAYING;
+            }
+        } else {
+            startButton->SetState(ButtonState::NORMAL);
+        }
+    }
+
+    if (exitButton) {
+        if (exitButton->IsHovered(mouseX, mouseY)) {
+            exitButton->SetState(ButtonState::HOVER);
+            if (leftClick) {
+                exitButton->SetState(ButtonState::CLICKED);
+                nextState = GameState::GAME_OVER;
+            }
+        } else {
+            exitButton->SetState(ButtonState::NORMAL);
         }
     }
 
@@ -143,11 +135,21 @@ void MainMenuState::OnEnter()
         std::cerr << "Failed to load title font: " << TTF_GetError() << std::endl;
     }
     
-    // Load menu font
     menuFont = TTF_OpenFont("Assets/Fonts/Groovy Pixel Demo.ttf", 24);
     if (!menuFont) {
         std::cerr << "Failed to load menu font: " << TTF_GetError() << std::endl;
     }
+    
+    // Create title texture
+    if (titleFont) {
+        SDL_Color white = {255, 255, 255, 255};
+        SDL_Surface* surface = TTF_RenderText_Solid(titleFont, "Dungeon Game", white);
+        if (surface) {
+            titleTexture = SDL_CreateTextureFromSurface(m_renderer, surface);
+            SDL_FreeSurface(surface);
+        }
+    }
+    
     // Button positions
     const int buttonWidth = 150;
     const int buttonHeight = 40;
