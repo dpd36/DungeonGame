@@ -424,3 +424,11 @@ bool LevelGenerator::ValidatePathExists(const Tilemap& tilemap) const
     
     return false; // No path found
 }
+
+void LevelGenerator::LogDebug(const std::string& message) const
+{
+    if (debugMode)
+    {
+        std::cout << "[LevelGenerator] " << message << std::endl;
+    }
+}
