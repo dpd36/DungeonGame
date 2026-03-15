@@ -261,3 +261,60 @@ void LevelGenerator::StitchChunks()
     
     LogDebug("  Stitching complete, chunks positioned");
 }
+
+// ========== PIPELINE STAGE 5: PLAYABILITY VALIDATION ==========
+
+void LevelGenerator::ValidatePlayability(Tilemap& tilemap)
+{
+    LogDebug("Stage 5: Playability Validation");
+    
+    if (validators.empty())
+    {
+        // Default validator: check for entrance, exit, and valid path
+        LogDebug("  No validators registered, using default validation");
+        
+        bool hasEntrance = false;
+        bool hasExit = false;
+        
+        for (int y = 0; y < targetHeight; ++y)
+        {
+            for (int x = 0; x < targetWidth; ++x)
+            {
+                if (tilemap.IsInBounds(x, y))
+                {
+                    const Tile& tile = tilemap.GetTile(x, y);
+                    
+                    if (tile.id == TILE_ENTRANCE)
+                        hasEntrance = true;
+                    else if (tile.id == TILE_EXIT)
+                        hasExit = true;
+                }
+            }
+        }
+        
+        bool hasPlayablePath = false;
+        if (hasEntrance && hasExit)
+        {
+            hasPlayablePath = ValidatePathExists(tilemap);
+        }
+        
+        context.playable = hasEntrance && hasExit && hasPlayablePath;
+        
+        LogDebug("  Default validation: " + std::string(context.playable ? "PASS" : "FAIL"));
+        LogDebug("    Entrance: " + std::string(hasEntrance ? "Yes" : "No"));
+        LogDebug("    Exit: " + std::string(hasExit ? "Yes" : "No"));
+        LogDebug("    Path exists: " + std::string(hasPlayablePath ? "Yes" : "No"));
+    }
+    else
+    {
+        context.playable = true;
+        
+        for (auto& validator : validators)
+        {
+            LogDebug("  Using validator: " + validator->GetName());
+            bool passed = validator->Validate(context, tilemap);
+            context.playable = context.playable && passed;
+            LogDebug("    Result: " + std::string(passed ? "PASS" : "FAIL"));
+        }
+    }
+}
