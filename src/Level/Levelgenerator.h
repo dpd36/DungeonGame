@@ -19,3 +19,16 @@ class ChunkSource;
 class ChunkGenerator;
 class ChunkStitcher;
 class LevelValidator;
+
+/**
+ * TileType
+ * --------
+ * Constants for tile identification
+ */
+enum TileType {
+    TILE_EMPTY = 0,
+    TILE_SOLID = 1,
+    TILE_PLATFORM = 2,
+    TILE_EXIT = 3,
+    TILE_ENTRANCE = 4
+};
