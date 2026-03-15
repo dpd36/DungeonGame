@@ -67,3 +67,58 @@ struct Chunk
         return x >= 0 && x < width && y >= 0 && y < height;
     }
 };
+/**
+ * LevelData
+ * ---------
+ * Complete level output from the generator.
+ * Contains both the tilemap and metadata about the level.
+ */
+struct LevelData
+{
+    std::unique_ptr<Tilemap> tilemap;  // Final tile grid
+    int seed;                           // Seed used for generation
+    bool isValid;                        // Whether level passed validation
+    std::vector<std::string> warnings;   // Any generation warnings
+    
+    // Constructor - creates empty level data
+    explicit LevelData(int seedValue)
+        : tilemap(nullptr)
+        , seed(seedValue)
+        , isValid(false)
+    {}
+    
+    // Constructor with dimensions - creates tilemap
+    LevelData(int width, int height, int tileSizePx, int seedValue)
+        : tilemap(std::make_unique<Tilemap>(width, height))
+        , seed(seedValue)
+        , isValid(false)
+    {}
+    
+    // Move constructor
+    LevelData(LevelData&& other) noexcept
+        : tilemap(std::move(other.tilemap))
+        , seed(other.seed)
+        , isValid(other.isValid)
+        , warnings(std::move(other.warnings))
+    {}
+    
+    // Move assignment
+    LevelData& operator=(LevelData&& other) noexcept
+    {
+        if (this != &other)
+        {
+            tilemap = std::move(other.tilemap);
+            seed = other.seed;
+            isValid = other.isValid;
+            warnings = std::move(other.warnings);
+        }
+        return *this;
+    }
+    
+    // Disable copy
+    LevelData(const LevelData&) = delete;
+    LevelData& operator=(const LevelData&) = delete;
+    
+    // Destructor
+    ~LevelData() = default;
+};
