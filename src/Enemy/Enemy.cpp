@@ -53,10 +53,27 @@ void Enemy::Update(float dt, Player& player)
             case EnemyState::Attack:  TryAttack(dt, playerX, player); break;
         }
     }
+    if (isKnockedBack)
+    {
+        velocity.y += GRAVITY * dt;
+        x += velocity.x * dt;
+        y += velocity.y * dt;
+
+        if (y >= groundY)
+        {
+            y = groundY;
+            velocity = {0.0f, 0.0f};
+            isKnockedBack = false;
+        }
+    }
+    else
+    {
+        x += velocityX * dt;
     }
 
     if (x < patrolMinX) x = patrolMinX;
     if (x > patrolMaxX) x = patrolMaxX;
+    if (hitFlashTimer > 0.0f) hitFlashTimer -= dt;
 }
 
 void Enemy::UpdatePatrol(float /*dt*/)
