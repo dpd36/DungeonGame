@@ -5,10 +5,8 @@
 #include <iostream>
 
 Enemy::Enemy(float startX, float groundY)
-    : x(startX), y(groundY)
+    : x(startX), y(groundY), groundY(groundY)
 {
-    x = startX;
-    y = groundY;
     lootTable = std::make_unique<BasicEnemyLootTable>();
     
     std::cout << "[Enemy] Spawned at (" << x << ", " << y << ")" << std::endl;
