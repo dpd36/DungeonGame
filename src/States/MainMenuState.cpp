@@ -147,7 +147,7 @@ void MainMenuState::OnEnter()
     }
     
     // Button positions
-    const int buttonWidth = 150;
+    const int buttonWidth = 250;
     const int buttonHeight = 40;
     const int centerX = 400 - buttonWidth / 2;
     const int startY = 300;
