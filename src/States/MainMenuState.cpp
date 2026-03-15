@@ -61,6 +61,35 @@ void MainMenuState::Render(SDL_Renderer* renderer)
     if (exitButton) {
         exitButton->Render(renderer);
     }
+
+    // Render button text
+    if (menuFont) {
+        SDL_Color white = {255, 255, 255, 255};
+        
+        // Start Game text
+        SDL_Surface* startSurface = TTF_RenderText_Solid(menuFont, "Start Game", white);
+        if (startSurface) {
+            SDL_Texture* startTexture = SDL_CreateTextureFromSurface(m_renderer, startSurface);
+            if (startTexture) {
+                SDL_Rect startRect = {350 + (100 - startSurface->w) / 2, 300 + (30 - startSurface->h) / 2, startSurface->w, startSurface->h};
+                SDL_RenderCopy(m_renderer, startTexture, nullptr, &startRect);
+                SDL_DestroyTexture(startTexture);
+            }
+            SDL_FreeSurface(startSurface);
+        }
+        
+        // Exit text
+        SDL_Surface* exitSurface = TTF_RenderText_Solid(menuFont, "Exit", white);
+        if (exitSurface) {
+            SDL_Texture* exitTexture = SDL_CreateTextureFromSurface(m_renderer, exitSurface);
+            if (exitTexture) {
+                SDL_Rect exitRect = {350 + (100 - exitSurface->w) / 2, 350 + (30 - exitSurface->h) / 2, exitSurface->w, exitSurface->h};
+                SDL_RenderCopy(m_renderer, exitTexture, nullptr, &exitRect);
+                SDL_DestroyTexture(exitTexture);
+            }
+            SDL_FreeSurface(exitSurface);
+        }
+    }
 }
 
 void MainMenuState::HandleEvents(const Uint8* keys)
