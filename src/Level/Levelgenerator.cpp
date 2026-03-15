@@ -432,3 +432,41 @@ void LevelGenerator::LogDebug(const std::string& message) const
         std::cout << "[LevelGenerator] " << message << std::endl;
     }
 }
+
+// ========== EXTENSION POINT REGISTRATION ==========
+
+void LevelGenerator::RegisterChunkSource(std::shared_ptr<ChunkSource> source)
+{
+    if (source)
+    {
+        chunkSources.push_back(source);
+        LogDebug("Registered chunk source: " + source->GetName());
+    }
+}
+
+void LevelGenerator::RegisterChunkGenerator(std::shared_ptr<ChunkGenerator> generator)
+{
+    if (generator)
+    {
+        chunkGenerators.push_back(generator);
+        LogDebug("Registered chunk generator: " + generator->GetName());
+    }
+}
+
+void LevelGenerator::RegisterChunkStitcher(std::shared_ptr<ChunkStitcher> stitcher)
+{
+    if (stitcher)
+    {
+        chunkStitchers.push_back(stitcher);
+        LogDebug("Registered chunk stitcher: " + stitcher->GetName());
+    }
+}
+
+void LevelGenerator::RegisterValidator(std::shared_ptr<LevelValidator> validator)
+{
+    if (validator)
+    {
+        validators.push_back(validator);
+        LogDebug("Registered validator: " + validator->GetName());
+    }
+}
