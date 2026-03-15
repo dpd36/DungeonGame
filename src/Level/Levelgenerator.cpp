@@ -38,3 +38,46 @@ LevelGenerator::LevelGenerator(int levelWidth, int levelHeight,
                  "Last chunk will be partial.");
     }
 }
+
+// ========== PUBLIC API ==========
+
+LevelData LevelGenerator::GenerateLevel(std::optional<int> seed)
+{
+    try {
+        LogDebug("=== Starting Level Generation Pipeline ===");
+        
+        // Run pipeline stages in order
+        InitializeSeed(seed);
+        SelectChunks();
+        
+        if (context.selectedChunkTemplates.empty())
+        {
+            throw std::runtime_error("No chunks selected for generation");
+        }
+        
+        GenerateChunks();
+        StitchChunks();
+        
+        // Build final tilemap
+        std::unique_ptr<Tilemap> finalMap = BuildTilemapFromChunks();
+        
+        // Validate
+        ValidatePlayability(*finalMap);
+        
+        // Create result
+        LevelData result(targetWidth, targetHeight, tileSize, context.seed);
+        result.tilemap = std::move(finalMap);
+        result.isValid = context.playable;
+        
+        LogDebug("=== Generation Complete (Valid: " + std::string(result.isValid ? "Yes" : "No") + ") ===");
+        
+        return result;
+    }
+    catch (const std::exception& e) {
+        LogDebug(std::string("Generation failed: ") + e.what());
+        LevelData result(targetWidth, targetHeight, tileSize, context.seed);
+        result.isValid = false;
+        result.warnings.push_back(e.what());
+        return result;
+    }
+}
