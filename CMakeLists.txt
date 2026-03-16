@@ -127,31 +127,17 @@ target_include_directories(dungeon_game PRIVATE
     ${CMAKE_SOURCE_DIR}/Enemy
 )
 
+# # Expose ImGui headers to all targets that link against it
+# target_include_directories(imgui PUBLIC
+#     ${CMAKE_SOURCE_DIR}/External/imgui
+#     ${CMAKE_SOURCE_DIR}/External/imgui/backends
+# )
 
-# ------------------------------------------------------------
-# Editor - Dear ImGui (shared library for game + editor)
-# ------------------------------------------------------------
-add_library(imgui
-    External/imgui/imgui.cpp
-    External/imgui/imgui_draw.cpp
-    External/imgui/imgui_widgets.cpp
-    External/imgui/imgui_tables.cpp
-    External/imgui/imgui_demo.cpp
-    External/imgui/backends/imgui_impl_sdl2.cpp
-    External/imgui/backends/imgui_impl_opengl3.cpp
-)
-
-# Expose ImGui headers to all targets that link against it
-target_include_directories(imgui PUBLIC
-    ${CMAKE_SOURCE_DIR}/External/imgui
-    ${CMAKE_SOURCE_DIR}/External/imgui/backends
-)
-
-# Ensure SDL2 symbols resolve for imgui_impl_sdl2.cpp
-target_link_libraries(imgui PUBLIC
-    $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
-    $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
-)
+# # Ensure SDL2 symbols resolve for imgui_impl_sdl2.cpp
+# target_link_libraries(imgui PUBLIC
+#     $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>
+#     $<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>
+# )
 
 
 # ------------------------------------------------------------
@@ -201,7 +187,7 @@ target_link_libraries(imgui PUBLIC
 # ------------------------------------------------------------
 # Tilemap Editor (SCRUM‑91 / SCRUM‑92)
 # ------------------------------------------------------------
-add_subdirectory(Tilemap_editor)
+# add_subdirectory(Tilemap_editor)
 
 
 # ------------------------------------------------------------
