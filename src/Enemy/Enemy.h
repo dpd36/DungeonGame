@@ -18,6 +18,7 @@ public:
     void Update(float dt, Player& player);
     void Render(SDL_Renderer* renderer) const;
     void ApplyKnockback(bool fromRight);
+    float GetX() const { return x; }
 
     SDL_Rect GetRect() const;
     void TakeDamage(float damage) { health.TakeDamage(damage); }
