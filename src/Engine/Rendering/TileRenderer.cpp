@@ -20,21 +20,7 @@
 //
 // WORLD COORDINATES (SCRUM‑43):
 //   • No camera system yet — world space == screen space.
-//   • Tile at (x,y) is drawn at pixel (x * tileSizePx, y * tileSizePx).
-//   • Camera transforms will be added in a future sprint.
-//
-// ARCHITECTURAL CONSTRAINTS:
-//   • Does NOT modify the Tilemap.
-//   • Does NOT perform game logic or collision logic.
-//   • Does NOT load textures (TextureManager owns all textures).
-//   • Does NOT expose SDL to Game.cpp — Renderer owns the SDL_Renderer.
-//   • Only performs rendering operations.
-//
-// FUTURE EXTENSIONS (NOT IN SCRUM‑43):
-//   • Camera offset subtraction
-//   • View frustum culling
-//   • Animated tiles
-//   • Autotiling / bitmasking
+//   • Tile at (x,y) is drawn at pixel (x * tileWidth, y * tileHeight).
 //
 // ============================================================================
 TileRenderer::TileRenderer(SDL_Renderer* renderer)
@@ -50,7 +36,8 @@ void TileRenderer::RenderTilemap(SDL_Texture* tileset,
 
     const int width     = map.GetWidth();
     const int height    = map.GetHeight();
-    const int tileSize  = map.tileSizePx;
+    const int tileW     = map.GetTileWidth();
+    const int tileH     = map.GetTileHeight();
 
     for (int y = 0; y < height; ++y)
     {
@@ -72,26 +59,25 @@ void TileRenderer::RenderTilemap(SDL_Texture* tileset,
             switch (type)
             {
                 case TileType::Floor:
-                    src = { 0, 0, tileSize, tileSize };
+                    src = { 0, 0, tileW, tileH };
                     break;
 
                 case TileType::Wall:
-                    src = { tileSize, 0, tileSize, tileSize };
+                    src = { tileW, 0, tileW, tileH };
                     break;
 
                 default:
-                    // Unknown or unimplemented tile type — skip
-                    continue;
+                    continue; // Unknown tile type — skip
             }
 
             // -------------------------------------------------------------
             // 2. Compute destination rectangle (WORLD COORDINATES)
             // -------------------------------------------------------------
             SDL_Rect dst{
-                x * tileSize,
-                y * tileSize,
-                tileSize,
-                tileSize
+                x * tileW,
+                y * tileH,
+                tileW,
+                tileH
             };
 
             // -------------------------------------------------------------

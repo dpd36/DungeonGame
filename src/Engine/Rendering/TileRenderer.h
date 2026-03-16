@@ -25,6 +25,10 @@
 //   • Select the correct source rectangle from the tileset based on TileType.
 //   • Issue SDL_RenderCopy calls for each visible tile.
 //
+// WORLD COORDINATES (SCRUM‑43):
+//   • No camera system yet — world space == screen space.
+//   • Tile at (x,y) is drawn at pixel (x * tileWidth, y * tileHeight).
+//
 // NON‑RESPONSIBILITIES (STRICT):
 //   • No game logic.
 //   • No physics or collision.
@@ -56,12 +60,14 @@ public:
     //
     // PARAMETERS:
     //   tileset - SDL_Texture containing the tile spritesheet
-    //   map     - Tilemap containing tile types and tileSizePx
+    //   map     - Tilemap containing tile types and tile dimensions
     //
     // BEHAVIOR:
     //   • Iterates through the tile grid.
     //   • Skips TileType::Empty.
-    //   • Computes world-space destination rectangles.
+    //   • Computes world-space destination rectangles using:
+    //         map.GetTileWidth()
+    //         map.GetTileHeight()
     //   • Issues SDL_RenderCopy for each visible tile.
     //
     void RenderTilemap(SDL_Texture* tileset,
@@ -70,3 +76,4 @@ public:
 private:
     SDL_Renderer* mRenderer; // Borrowed from Renderer (not owned)
 };
+
