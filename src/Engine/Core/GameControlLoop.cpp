@@ -1,42 +1,38 @@
 #include "Engine/Core/GameControlLoop.h"
 #include "Engine/Resources/TilesetLoader.h"
-#include "Tests/TestChunkLoading.h"
+#include "Game/World/TilemapLoader.h"
 #include "Engine/Core/Logging/Log.h"
+#include "Engine/Physics/CollisionSystem.h"
+#include "Engine/DebugSystem/DebugOverlay.h"
+#include "Game/World/SpawnSafetySystem.h"
+#include "Engine/Rendering/TextureManager.h"
+#include <format>
 
+
+// ============================================================================
+// Constructor
+// ----------------------------------------------------------------------------
+// Initializes timing counters and creates the player.
+// ============================================================================
 GameControlLoop::GameControlLoop(Renderer* renderer)
-    : renderer(renderer)
+    : renderer(renderer), tilemap(0, 0, 0, 0) // init with placeholder values.
 {
     prevCounter = SDL_GetPerformanceCounter();
     freq = static_cast<double>(SDL_GetPerformanceFrequency());
 
-    // Construct Player properly
-    player = new Player(0.0f, 0.0f);
 }
 
-/**
- * @brief Performs one-time initialization before the main loop starts.
- *
- * Responsibilities:
- *  - Load core game resources
- *  - Initialize systems (player, world, items, enemies)
- *  - Validate engine state before entering the main loop
- *
- * Non-Responsibilities:
- *  - Per-frame logic
- *  - Rendering
- *  - Physics updates
- *
- * @return true if initialization succeeded, false otherwise.
- */
+// ============================================================================
+// Init
+// ----------------------------------------------------------------------------
+// Loads tileset, initializes gameplay systems, and spawns enemies.
+// ============================================================================
 bool GameControlLoop::Init()
 {
-    // Example: TestChunkLoading::RunAllTests();
-    // TODO: load player, enemies, items, world, etc.
-
-    // SCRUM-130: Load default tileset for validation
+    // SCRUM‑130: Validate tileset loading
     {
         TilesetLoader loader;
-        auto tileset = loader.Load("src/Assets/Tiles/basic_tileset.json");
+        auto tileset = loader.Load("assets/Tiles/tileset_basic.json");
 
         if (!tileset)
         {
@@ -47,27 +43,113 @@ bool GameControlLoop::Init()
         Log::Debug("GameControlLoop::Init - Default tileset loaded successfully");
     }
 
+    // ------------------------------------------------------------------------
+    // TEMP: Create test tilemap (will be replaced by real map loading)
+    // ------------------------------------------------------------------------
+    {
+        //TilemapLoader mapLoader;
+        //tilemap = mapLoader.LoadTestMap();
+        tilemap = Tilemap(50, 40, 16, 16); // width, height, tile size
+
+        // Ensure everything starts non-solid
+        for (int y = 0; y < tilemap.GetHeight(); ++y)
+        {
+            for (int x = 0; x < tilemap.GetWidth(); ++x)
+            {
+                tilemap.GetTile(x, y).isSolid = false;
+            }
+        }
+        int tx = static_cast<int>(100.0f / tilemap.GetTileWidth());
+        for (int ty = 0; ty < tilemap.GetHeight(); ++ty)
+        {
+            const Tile& t = tilemap.GetTile(tx, ty);
+            if (t.isSolid)
+                std::cout << "[MAP] solid at (" << tx << ", " << ty << ")\n";
+        }
+
+        // Make tileY = 35 the ground row 
+        int groundRow = 35;
+
+        for (int x = 0; x < tilemap.GetWidth(); ++x)
+        {
+            tilemap.GetTile(x, groundRow).isSolid = true;
+        }
+
+    }
+
+    // ------------------------------------------------------------------------
+    // Spawn Player (with spawn safety net)
+    // ------------------------------------------------------------------------
+    {
+        float spawnX = 100.0f;
+        float spawnY = 100.0f;
+
+        // Query actual sprite size from TextureManager
+        int spriteW = 0;
+        int spriteH = 0;
+        auto& texMgr = renderer->GetTextureManager();
+        texMgr.QueryTextureSize("player", spriteW, spriteH);
+
+        constexpr float COLLISION_SCALE = 0.55f;
+        float collisionW = spriteW * COLLISION_SCALE;
+        float collisionH = spriteH * COLLISION_SCALE;
+
+        // Adjust spawnY to ensure the player doesn't spawn inside solid tiles
+        float safeY = SpawnSafetySystem::AdjustSpawnY(
+            spawnX,
+            spawnY,
+            tilemap
+        );
+
+
+        player = new Player(spawnX, spawnY, collisionW, collisionH);
+
+        // temporary debug output
+        std::cout << "SPAWN PLAYER AT: " << spawnX << ", " << safeY << "\n";
+
+
+        if (!player)
+        {
+            Log::Error("GameControlLoop::Init - Failed to spawn player");
+            return false;
+        }
+
+        Log::Debug("GameControlLoop::Init - Player spawned at (" +
+                   std::to_string(spawnX) + ", " +
+                   std::to_string(safeY) + ")");
+    }
+
+    // ------------------------------------------------------------------------
+    // TEMP: Spawn one enemy (with spawn safety net)
+    // ------------------------------------------------------------------------
+    {
+        float spawnX = 300.0f;
+        float spawnY = 560.0f;
+
+        float safeY = SpawnSafetySystem::AdjustSpawnY(
+            spawnX,
+            spawnY,
+            tilemap
+        );
+
+        enemies.emplace_back(Enemy(spawnX, safeY));
+
+        Log::Debug("GameControlLoop::Init - Enemy spawned at (" +
+                   std::to_string(spawnX) + ", " +
+                   std::to_string(safeY) + ")");
+    }
+
     return true;
 }
 
-/**
- * @brief Main game loop. Runs until `running` becomes false.
- *
- * Loop Structure:
- *  1. Calculate delta time
- *  2. Process input
- *  3. Run fixed-step physics updates
- *  4. Run variable-step game updates
- *  5. Render the frame
- */
+
+// ============================================================================
+// Run
+// ----------------------------------------------------------------------------
+// Main game loop using accumulator-based fixed timestep.
+// ============================================================================
 void GameControlLoop::Run()
 {
-    if (!Init())
-    {
-        Log::Error("GameControlLoop::Run - Initialization failed");
-        return;
-    }
-
     running = true;
     prevCounter = SDL_GetPerformanceCounter();
 
@@ -82,109 +164,163 @@ void GameControlLoop::Run()
 
         ProcessInput();
 
+        // Fixed-step physics
         while (accumulator >= PHYSICS_STEP)
         {
             FixedUpdate(PHYSICS_STEP);
             accumulator -= PHYSICS_STEP;
         }
 
+        // Variable-step logic
         Update(dt);
+
+        // Render
         Render();
     }
 
     Shutdown();
 }
 
-/**
- * @brief Performs cleanup after the main loop exits.
- *
- * Responsibilities:
- *  - Release resources
- *  - Shut down systems
- *  - Prepare engine for safe exit
- */
+// ============================================================================
+// Shutdown
+// ----------------------------------------------------------------------------
+// Cleans up dynamically allocated resources.
+// ============================================================================
 void GameControlLoop::Shutdown()
 {
     running = false;
+
+    delete player;
+    player = nullptr;
 }
 
-/**
- * @brief Handles user input and dispatches events.
- */
+// ============================================================================
+// ProcessInput
+// ----------------------------------------------------------------------------
+// Handles SDL events (quit, debug logging).
+// ============================================================================
 void GameControlLoop::ProcessInput()
 {
-    // TODO: hook into InputSystem / SDL events
+    SDL_Event e;
+    while (SDL_PollEvent(&e))
+    {
+        if (e.type == SDL_QUIT)
+            running = false;
+
+        if (e.type == SDL_KEYDOWN)
+            std::cout << "[Input] Key pressed: "
+                      << SDL_GetKeyName(e.key.keysym.sym) << std::endl;
+
+        if (e.type == SDL_MOUSEBUTTONDOWN)
+            std::cout << "[Input] Mouse click" << std::endl;
+    }
 }
 
-/**
- * @brief Variable-step update for non-physics systems.
- *
- * @param dt Delta time in seconds.
- */
+// ============================================================================
+// Update (variable timestep)
+// ----------------------------------------------------------------------------
+// Handles non-physics logic: player FSM, enemy AI, item updates.
+// ============================================================================
 void GameControlLoop::Update(float dt)
 {
-    // TODO: non‑physics updates (AI, animations, etc.)
-    (void)dt;
+    if (player)
+        player->Update(dt);
+
+    for (auto& enemy : enemies)
+        enemy.Update(dt, *player);
 }
 
-/**
- * @brief Fixed-step update for physics and movement.
- *
- * @param fixedDt Fixed timestep in seconds.
- */
+// ============================================================================
+// FixedUpdate (fixed timestep)
+// ----------------------------------------------------------------------------
+// Handles deterministic physics: movement + tile collisions.
+// ============================================================================
 void GameControlLoop::FixedUpdate(float fixedDt)
 {
-    // TODO: physics, movement, collisions
-    (void)fixedDt;
+    // ----------------------------
+    // Player Physics + Collision
+    // ----------------------------
+    if (player)
+    {
+        // --------------------------------------------------------------------
+        // 1. Player physics (gravity + FSM + movement)
+        // --------------------------------------------------------------------
+        player->UpdatePhysics(fixedDt);
+
+        // --------------------------------------------------------------------
+        // 2. FINAL VELOCITY CLAMP (CRITICAL)
+        // --------------------------------------------------------------------
+        // The FSM overwrites fall speed inside Player::UpdatePhysics.
+        // If we do not clamp here, collision sees an unclamped velocity
+        // (e.g., 700), causing tunneling through the floor.
+        player->velocityY = std::min(player->velocityY, player->MAX_FALL_SPEED);
+
+        // --------------------------------------------------------------------
+        // 3. Build AABB from updated position
+        // --------------------------------------------------------------------
+        AABB box = player->GetAABB();
+
+        // --------------------------------------------------------------------
+        // 4. Reset grounded state (collision resolver will set it)
+        // --------------------------------------------------------------------
+        bool grounded = false;
+
+        // --------------------------------------------------------------------
+        // 5. Resolve collisions (writes into box, vx, vy, grounded)
+        // --------------------------------------------------------------------
+        float vx = player->velocityX;
+        float vy = player->velocityY;
+
+        ResolveTileCollisionsFloat(box, vx, vy, grounded, tilemap);
+
+        // Debug
+        std::cout << "[COLLISION] y=" << box.y
+                  << " vy=" << vy
+                  << " onGround=" << grounded << "\n";
+
+        // --------------------------------------------------------------------
+        // 6. Apply corrected physics back to player
+        // --------------------------------------------------------------------
+        player->positionX = box.x + box.w * 0.5f; // feet-centered X
+        player->positionY = box.y + box.h;        // feet Y
+        player->velocityX = vx;
+        player->velocityY = vy;
+        player->SetOnGround(grounded);
+    }
+
+    // ----------------------------
+    // Enemy Physics
+    // ----------------------------
+    for (auto& enemy : enemies)
+        enemy.UpdatePhysics(fixedDt);
 }
 
-/**
- * @brief Temporary ground collision logic.
- */
-void GameControlLoop::ApplyGroundCollision(Player& player)
-{
-    // TODO: simple ground clamp / collision
-    (void)player;
-}
-
-/**
- * @brief Renders the entire frame.
- *
- * Responsibilities:
- *  - Clear screen
- *  - Render world (tilemap, ground, player, enemies, items)
- *  - Render debug overlay
- *  - Present final frame
- */
+// ============================================================================
+// Render
+// ----------------------------------------------------------------------------
+// Draws world, player, enemies, items, and debug overlay.
+// ============================================================================
 void GameControlLoop::Render() const
 {
-    // Begin frame
     renderer->Clear();
 
-    // WORLD RENDERING ---------------------------------------------------------
-
-    // 1. Tilemap (SCRUM‑44 will enable this)
-    // renderer->RenderTilemap(world.GetTilemap());
-
-    // 2. Temporary ground (until tilemap fully replaces it)
-    SDL_Rect ground = {0, 570, 800, 30};
+    // TEMPORARY GROUND (until tilemap rendering is complete)
+    SDL_Rect ground = {0, 560, 800, 40};
     SDL_SetRenderDrawColor(renderer->GetSDLRenderer(), 0, 255, 0, 255);
     SDL_RenderFillRect(renderer->GetSDLRenderer(), &ground);
 
-    // 3. Player
-    renderer->RenderPlayer(*player);
+    // Player
+    if (player)
+        renderer->RenderPlayer(*player);
 
-    // 4. Enemies
+    // Enemies
     renderer->RenderEnemies(enemies);
 
-    // 5. Dropped items
+    // Items
     renderer->RenderItems(dropSystem.GetItems());
 
-    // DEBUG OVERLAY -----------------------------------------------------------
+    // Debug overlay
     DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
 
-    // End frame
     renderer->Present();
 }
-
-

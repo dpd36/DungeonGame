@@ -8,6 +8,9 @@
 #include "Engine/Resources/DebugConfig.h"
 #include "Engine/Resources/DebugConfigLoader.h"
 
+// Game systems
+#include "Game/World/Tilemap.h"
+
 // Player
 #include "Game/Player/Player.h"
 
@@ -18,21 +21,21 @@
 #include "Game/Systems/Item/ItemDropSystem.h"
 
 /**
- * @brief Controls the main game loop, including initialization, updates,
- *        rendering, and shutdown.
+ * @class GameControlLoop
+ * @brief Central controller for the entire game loop.
  *
  * Responsibilities:
  *  - Initialize core systems and resources
  *  - Run the main loop (input → physics → update → render)
  *  - Maintain deterministic physics via fixed timestep
  *  - Manage player, enemies, and item systems
- *  - Delegate rendering to Renderer
+ *  - Delegate all rendering to Renderer
  *
- * Non‑Responsibilities:
- *  - Loading textures (TextureManager handles that)
- *  - Rendering tiles (TileRenderer handles that)
- *  - Loading tilemaps (TilemapLoader handles that)
- *  - Low‑level SDL window or renderer creation
+ * Architectural Notes:
+ *  - Physics uses float-based AABB (no SDL_Rect)
+ *  - Rendering uses SDL_Rect (converted from AABB)
+ *  - Player, Enemy, and Item are pure game-logic classes
+ *  - Renderer owns all SDL resources
  */
 class GameControlLoop
 {
@@ -47,12 +50,20 @@ public:
     /**
      * @brief Performs one‑time initialization before the main loop starts.
      *
+     * Loads tilesets, initializes gameplay systems, and spawns enemies.
+     *
      * @return true if initialization succeeded, false otherwise.
      */
     bool Init();
 
     /**
      * @brief Runs the main game loop until shutdown is requested.
+     *
+     * Loop:
+     *  - ProcessInput()
+     *  - FixedUpdate() (0..N times)
+     *  - Update()
+     *  - Render()
      */
     void Run();
 
@@ -62,53 +73,78 @@ public:
     void Shutdown();
 
 private:
+    // ---------------------------------------------------------------------
+    // Core Loop Stages
+    // ---------------------------------------------------------------------
+
     /**
-     * @brief Handles user input and dispatches events.
+     * @brief Handles SDL events (quit, debug logging).
      */
     void ProcessInput();
 
     /**
      * @brief Variable‑step update for non‑physics systems.
      *
+     * Handles:
+     *  - Player FSM + timers
+     *  - Enemy AI
+     *  - Item updates
+     *
      * @param dt Delta time in seconds.
      */
     void Update(float dt);
 
     /**
-     * @brief Fixed‑step update for physics and movement.
+     * @brief Fixed‑step update for deterministic physics.
+     *
+     * Handles:
+     *  - Player physics (gravity, movement, tile collisions)
+     *  - Enemy physics (horizontal movement)
      *
      * @param fixedDt Fixed timestep in seconds.
      */
     void FixedUpdate(float fixedDt);
 
     /**
-     * @brief Temporary ground collision logic.
-     *
-     * @param player Reference to the player object.
-     */
-    void ApplyGroundCollision(Player& player);
-
-    /**
      * @brief Renders the entire frame.
+     *
+     * Draws:
+     *  - Tilemap (future)
+     *  - Player
+     *  - Enemies
+     *  - Items
+     *  - Debug overlay
      */
     void Render() const;
 
 private:
-    SDL_Window* window = nullptr;
-    Renderer* renderer = nullptr;
+    // ---------------------------------------------------------------------
+    // Engine Systems
+    // ---------------------------------------------------------------------
+    SDL_Window* window = nullptr;   ///< SDL window (owned by Renderer)
+    Renderer* renderer = nullptr;   ///< Central rendering system
 
-    // Player requires (float, float), so we store a pointer
-    Player* player = nullptr;
+    // ---------------------------------------------------------------------
+    // Game Entities
+    // ---------------------------------------------------------------------
+    Player* player = nullptr;               ///< Player (float-based physics)
+    std::vector<Enemy> enemies;             ///< Enemy list (pure logic)
+    ItemDropSystem dropSystem;              ///< Item spawning + management
 
-    std::vector<Enemy> enemies;
-    ItemDropSystem dropSystem;
+    // ---------------------------------------------------------------------
+    // Timing (fixed timestep)
+    // ---------------------------------------------------------------------
+    const float PHYSICS_STEP = 1.0f / 60.0f; ///< 60 Hz physics
+    float accumulator = 0.0f;                ///< Accumulates leftover dt
+    Uint64 prevCounter = 0;                  ///< Last frame timestamp
+    double freq = 0.0;                       ///< Performance counter frequency
+    
+    // ---------------------------------------------------------------------
+    // Tilemap
+    // ---------------------------------------------------------------------
+    Tilemap tilemap;
 
-    // Timing
-    const float PHYSICS_STEP = 1.0f / 60.0f;
-    float accumulator = 0.0f;
-    Uint64 prevCounter = 0;
-    double freq = 0.0;
-
-    bool running = true;
+    bool running = true;                     ///< Main loop flag
 };
+
 
