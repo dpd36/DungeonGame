@@ -111,7 +111,9 @@ void Game::FixedUpdate(float fixedDt)
         if (player.combat.CheckAndApplyDamageToEnemy(it->GetRect()))
         {
             it->TakeDamage(player.combat.ATTACK_DAMAGE);
-
+            
+            bool fromRight = player.GetX() > it->GetX();
+            it->ApplyKnockback(fromRight);
             if (it->IsDead()) {
                 std::cout << "Enemy defeated!" << std::endl;
                 
