@@ -1,0 +1,20 @@
+{
+  "texture": "assets/Sprites/item_gold_small.png",
+
+  "spriteWidth": 16,
+  "spriteHeight": 16,
+
+  "offsetX": 0,
+  "offsetY": 0,
+
+  "animations": {
+    "idle": {
+      "frames": [0],
+      "speed": 0.0
+    },
+    "shine": {
+      "frames": [0, 1, 2, 3],
+      "speed": 0.15
+    }
+  }
+}
