@@ -1,49 +1,42 @@
+#pragma once
+#include <cmath>
+#include "Game/World/Tilemap.h"
+
 /**
  * CollisionSystem.h
- * -----------
- * Declares collision utilities used by the engine, including:
- *   - AABB intersection tests
+ * -----------------
+ * Core collision utilities for the engine.
+ *
+ * This module provides:
+ *   - AABB intersection tests (float‑based)
  *   - Penetration depth calculations
  *   - Tilemap collision scanning
  *   - Player–tile collision resolution
  *
- * Context:
- * -----------------
- * Introduced the AABB (Axis‑Aligned Bounding Box) collision system.
- * This header defines the core math and functions used by:
- *   - Player movement
- *   - Tilemap collision detection
- *   - Physics integration
- *
- * Expand tile metadata (solid, one‑way, hazard, ladder, slope,
- * breakable). The collision system currently only uses `isSolid`, but the
- * architecture is ready for future expansion.
- *
  * Design Goals:
- * -------------
- *   - Keep collision math simple, predictable, and stable.
- *   - Avoid unnecessary allocations or complex geometry.
- *   - Provide reusable utilities for all engine systems.
+ *   - Keep collision math simple, stable, and deterministic
+ *   - Use float‑based AABBs for physics accuracy
+ *   - Avoid SDL_Rect in physics/collision (rendering only)
+ *   - Provide a single source of truth for all collision logic
+ *
+ * Tile metadata (solid, one‑way, hazard, ladder, slope, breakable)
+ * is defined in Tile.h. Currently only `isSolid` is used.
  */
-
-#pragma once
-#include <SDL.h>
-#include <cmath>
-
-#include "Game/World/Tilemap.h"
-
-
 
 /**
  * AABB
  * ----
- * Simple axis‑aligned bounding box used for collision detection.
+ * Axis‑aligned bounding box in world‑space (float‑based).
  *
  * Fields:
- *   x, y  - top‑left corner (in tile units or world units)
- *   w, h  - width and height
+ *   x, y  - top‑left corner in world units
+ *   w, h  - width and height in world units
  *
- * SCRUM‑11 introduced this struct to unify collision math across the engine.
+ * Used by:
+ *   - Player physics
+ *   - Enemy physics
+ *   - Tilemap collision
+ *   - Hitbox/attack collision
  */
 struct AABB {
     float x;
@@ -52,79 +45,70 @@ struct AABB {
     float h;
 };
 
-
 /**
- * AABBIntersect
- * -------------
- * Returns true if two rectangles overlap.
+ * AABBIntersectFloat
+ * ------------------
+ * Returns true if two float‑based AABBs overlap.
  *
  * This is the standard AABB overlap test used in most 2D engines.
  */
-bool AABBIntersect(const SDL_Rect& a, const SDL_Rect& b);
-
+bool AABBIntersectFloat(const AABB& a, const AABB& b);
 
 /**
- * GetPenetrationX
- * ----------------
- * Computes horizontal overlap between two rectangles.
+ * GetPenetrationXFloat
+ * --------------------
+ * Computes horizontal penetration depth between two AABBs.
  *
  * Returns:
  *   Positive value → push A left
  *   Negative value → push A right
- *
- * Used by ResolveTileCollisions() to separate overlapping objects.
  */
-int GetPenetrationX(const SDL_Rect& a, const SDL_Rect& b);
-
+float GetPenetrationXFloat(const AABB& a, const AABB& b);
 
 /**
- * GetPenetrationY
- * ----------------
- * Computes vertical overlap between two rectangles.
+ * GetPenetrationYFloat
+ * --------------------
+ * Computes vertical penetration depth between two AABBs.
  *
  * Returns:
  *   Positive value → push A up
  *   Negative value → push A down
- *
- * Used by ResolveTileCollisions() to determine ground contact.
  */
-int GetPenetrationY(const SDL_Rect& a, const SDL_Rect& b);
-
+float GetPenetrationYFloat(const AABB& a, const AABB& b);
 
 /**
- * CheckAABBTiles
- * --------------
+ * CheckAABBTilesFloat
+ * -------------------
  * Returns true if an AABB overlaps any *solid* tile in the tilemap.
  *
- * This is a lightweight boolean check used for:
- *   - Predictive collision tests
+ * Used for:
+ *   - Predictive collision checks
  *   - Movement validation
- *   - Trigger checks
+ *   - Trigger/zone detection
  */
-bool CheckAABBTiles(const AABB& box, const Tilemap& map);
-
+bool CheckAABBTilesFloat(const AABB& box, const Tilemap& map);
 
 /**
- * ResolveTileCollisions
- * ---------------------
- * Resolves collisions between a moving AABB (the player) and solid tiles.
+ * ResolveTileCollisionsFloat
+ * --------------------------
+ * Resolves collisions between a moving AABB (player/enemy) and solid tiles.
  *
  * Responsibilities:
  *   - Detect overlap with solid tiles
  *   - Compute penetration depth
- *   - Resolve the smallest penetration axis first (stable physics)
+ *   - Resolve smallest penetration axis first (stable physics)
  *   - Zero out velocity on collision
  *   - Set `onGround = true` when landing on a tile
  *
  * Parameters:
- *   playerRect : SDL_Rect representing the player's bounding box
- *   velX       : horizontal velocity (modified if collision occurs)
- *   velY       : vertical velocity (modified if collision occurs)
- *   onGround   : output flag set to true if the player is standing on a tile
- *   map        : the Tilemap containing collision metadata
+ *   box       : AABB representing the object's bounding box (modified)
+ *   velX      : horizontal velocity (modified if collision occurs)
+ *   velY      : vertical velocity (modified if collision occurs)
+ *   onGround  : output flag set to true if object is standing on a tile
+ *   map       : Tilemap containing collision metadata
  */
-void ResolveTileCollisions(SDL_Rect& playerRect,
-                           float& velX,
-                           float& velY,
-                           bool& onGround,
-                           const Tilemap& map);
+void ResolveTileCollisionsFloat(AABB& box,
+                                float& velX,
+                                float& velY,
+                                bool& onGround,
+                                const Tilemap& map);

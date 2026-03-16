@@ -1,36 +1,10 @@
-/**
- * CollisionSystem.cpp
- * -------------
- * Implements the collision utilities declared in Collision.h.
- *
- * This file contains:
- *   - AABB intersection logic
- *   - Penetration depth calculations
- *   - Tilemap collision scanning
- *   - Player–tile collision resolution
- *
- * Context:
- * -----------------
- * These functions form the backbone of the player movement system. They
- * provide stable, predictable collision resolution using simple AABB math.
- *
- * Tile metadata (isSolid, isOneWay, isHazard, etc.) is defined in Tile.h.
- * This collision system currently only uses `isSolid`, but is designed to
- * expand as new tile types are introduced.
- */
-
 #include "Engine/Physics/CollisionSystem.h"
 #include <cmath>
 
-
-static constexpr int TILE_SIZE = 32;
-
-/**
- * AABBIntersect
- * -------------
- * Standard AABB overlap test.
- */
-bool AABBIntersect(const SDL_Rect& a, const SDL_Rect& b)
+// ============================================================================
+// AABBIntersectFloat
+// ----------------------------------------------------------------------------
+bool AABBIntersectFloat(const AABB& a, const AABB& b)
 {
     return (
         a.x < b.x + b.w &&
@@ -40,55 +14,50 @@ bool AABBIntersect(const SDL_Rect& a, const SDL_Rect& b)
     );
 }
 
-/**
- * GetPenetrationX
- * ----------------
- * Computes horizontal overlap between A and B.
- */
-int GetPenetrationX(const SDL_Rect& a, const SDL_Rect& b)
+// ============================================================================
+// GetPenetrationXFloat
+// ----------------------------------------------------------------------------
+float GetPenetrationXFloat(const AABB& a, const AABB& b)
 {
-    int leftPen  = (a.x + a.w) - b.x;
-    int rightPen = (b.x + b.w) - a.x;
-
+    float leftPen  = (a.x + a.w) - b.x;
+    float rightPen = (b.x + b.w) - a.x;
     return (leftPen < rightPen) ? leftPen : -rightPen;
 }
 
-/**
- * GetPenetrationY
- * ----------------
- * Computes vertical overlap between A and B.
- */
-int GetPenetrationY(const SDL_Rect& a, const SDL_Rect& b)
+// ============================================================================
+// GetPenetrationYFloat
+// ----------------------------------------------------------------------------
+float GetPenetrationYFloat(const AABB& a, const AABB& b)
 {
-    int topPen    = (a.y + a.h) - b.y;
-    int bottomPen = (b.y + b.h) - a.y;
-
+    float topPen    = (a.y + a.h) - b.y;
+    float bottomPen = (b.y + b.h) - a.y;
     return (topPen < bottomPen) ? topPen : -bottomPen;
 }
 
-/**
- * CheckAABBTiles
- * --------------
- * Checks if an AABB overlaps any solid tiles in the tilemap.
- */
-bool CheckAABBTiles(const AABB& box, const Tilemap& map)
+// ============================================================================
+// CheckAABBTilesFloat
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Scan the tilemap for any solid tiles intersecting the given AABB.
+//
+// NOTES:
+//   • Uses tileWidth/tileHeight from Tilemap (no hard‑coded sizes).
+//   • Supports rectangular tiles.
+// ============================================================================
+bool CheckAABBTilesFloat(const AABB& box, const Tilemap& map)
 {
-    // Convert AABB from pixels to tile indices
-    int leftTile   = static_cast<int>(box.x) / TILE_SIZE;
-    int rightTile  = static_cast<int>(box.x + box.w) / TILE_SIZE;
-    int topTile    = static_cast<int>(box.y) / TILE_SIZE;
-    int bottomTile = static_cast<int>(box.y + box.h) / TILE_SIZE;
+    const float tileW = static_cast<float>(map.GetTileWidth());
+    const float tileH = static_cast<float>(map.GetTileHeight());
 
-    SDL_Rect playerRect {
-        static_cast<int>(box.x),
-        static_cast<int>(box.y),
-        static_cast<int>(box.w),
-        static_cast<int>(box.h)
-    };
+    int leftTile   = static_cast<int>(box.x / tileW);
+    int rightTile  = static_cast<int>((box.x + box.w) / tileW);
+    int topTile    = static_cast<int>(box.y / tileH);
+    int bottomTile = static_cast<int>((box.y + box.h) / tileH);
 
-    for (int ty = topTile; ty <= bottomTile; ++ty) {
-        for (int tx = leftTile; tx <= rightTile; ++tx) {
-
+    for (int ty = topTile; ty <= bottomTile; ++ty)
+    {
+        for (int tx = leftTile; tx <= rightTile; ++tx)
+        {
             if (!map.IsInBounds(tx, ty))
                 continue;
 
@@ -96,76 +65,150 @@ bool CheckAABBTiles(const AABB& box, const Tilemap& map)
             if (!t.isSolid)
                 continue;
 
-            SDL_Rect tileRect {
-                tx * TILE_SIZE,
-                ty * TILE_SIZE,
-                TILE_SIZE,
-                TILE_SIZE
+            AABB tileBox {
+                tx * tileW,
+                ty * tileH,
+                tileW,
+                tileH
             };
 
-            if (AABBIntersect(playerRect, tileRect)) {
+            if (AABBIntersectFloat(box, tileBox))
                 return true;
-            }
         }
     }
 
     return false;
 }
 
-/**
- * ResolveTileCollisions
- * ---------------------
- * Resolves collisions between a moving AABB (the player) and solid tiles.
- */
-void ResolveTileCollisions(SDL_Rect& playerRect,
-                           float& velX,
-                           float& velY,
-                           bool& onGround,
-                           const Tilemap& map)
+// -----------------------------------------------------------------------------
+// ResolveTileCollisionsFloat
+// -----------------------------------------------------------------------------
+// Performs tile-based AABB collision resolution for the player.
+//
+// FIXES INCLUDED:
+// 1. Vertical collisions are resolved based on *velocity direction*,
+//    not penetration depth (prevents floor hits from being treated as horizontal).
+//
+// 2. A vertical sweep is performed BEFORE penetration resolution to prevent
+//    tunneling when falling fast.
+//
+// 3. Horizontal resolution remains unchanged.
+//
+// 4. onGround is set ONLY when landing from above.
+//
+// -----------------------------------------------------------------------------
+void ResolveTileCollisionsFloat(AABB& box,
+                                float& velX,
+                                float& velY,
+                                bool& onGround,
+                                const Tilemap& map)
 {
     onGround = false;
 
-    // Convert player rect from pixels to tile indices
-    int leftTile   = playerRect.x / TILE_SIZE;
-    int rightTile  = (playerRect.x + playerRect.w) / TILE_SIZE;
-    int topTile    = playerRect.y / TILE_SIZE;
-    int bottomTile = (playerRect.y + playerRect.h) / TILE_SIZE;
+    const float tileW = (float)map.GetTileWidth();
+    const float tileH = (float)map.GetTileHeight();
 
-    for (int ty = topTile; ty <= bottomTile; ++ty) {
-        for (int tx = leftTile; tx <= rightTile; ++tx) {
+    // Compute tile scan bounds
+    int leftTile   = (int)std::floor(box.x / tileW);
+    int rightTile  = (int)std::floor((box.x + box.w - 0.001f) / tileW);
+    int topTile    = (int)std::floor(box.y / tileH);
+    int bottomTile = (int)std::floor((box.y + box.h - 0.001f) / tileH);
 
-            if (!map.IsInBounds(tx, ty))
+    // Out of map bounds → no collision
+    if (rightTile < 0 || leftTile >= map.GetWidth() ||
+        bottomTile < 0 || topTile >= map.GetHeight())
+    {
+        return;
+    }
+
+    // Clamp to map
+    leftTile   = std::max(leftTile, 0);
+    rightTile  = std::min(rightTile,  map.GetWidth()  - 1);
+    topTile    = std::max(topTile, 0);
+    bottomTile = std::min(bottomTile, map.GetHeight() - 1);
+
+    // -------------------------------------------------------------------------
+    // 1. PRE-SWEEP VERTICAL COLLISION (PREVENT TUNNELING)
+    // -------------------------------------------------------------------------
+    if (velY > 0.0f) // falling
+    {
+        float startY = box.y;
+        float endY   = box.y + velY;
+
+        // Scan downward in tile increments
+        for (float yScan = startY; yScan <= endY; yScan += tileH)
+        {
+            int ty = (int)std::floor((yScan + box.h - 0.001f) / tileH);
+            if (ty < 0 || ty >= map.GetHeight())
                 continue;
 
+            int txLeft  = (int)std::floor(box.x / tileW);
+            int txRight = (int)std::floor((box.x + box.w - 0.001f) / tileW);
+
+            for (int tx = txLeft; tx <= txRight; ++tx)
+            {
+                const Tile& tile = map.GetTile(tx, ty);
+                if (!tile.isSolid)
+                    continue;
+
+                // LAND ON TILE
+                box.y = ty * tileH - box.h;
+                velY = 0.0f;
+                onGround = true;
+                return;
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. NORMAL COLLISION RESOLUTION (NOW WITH CORRECT AXIS SELECTION)
+    // -------------------------------------------------------------------------
+    for (int ty = topTile; ty <= bottomTile; ++ty)
+    {
+        for (int tx = leftTile; tx <= rightTile; ++tx)
+        {
             const Tile& tile = map.GetTile(tx, ty);
             if (!tile.isSolid)
                 continue;
 
-            SDL_Rect tileRect {
-                tx * TILE_SIZE,
-                ty * TILE_SIZE,
-                TILE_SIZE,
-                TILE_SIZE
+            AABB tileBox{
+                tx * tileW,
+                ty * tileH,
+                tileW,
+                tileH
             };
 
-            if (!AABBIntersect(playerRect, tileRect))
+            if (!AABBIntersectFloat(box, tileBox))
                 continue;
 
-            int penX = GetPenetrationX(playerRect, tileRect);
-            int penY = GetPenetrationY(playerRect, tileRect);
+            float penX = GetPenetrationXFloat(box, tileBox);
+            float penY = GetPenetrationYFloat(box, tileBox);
 
-            if (std::abs(penX) < std::abs(penY)) {
-                // Resolve horizontally
-                playerRect.x -= penX;
+            // -----------------------------------------------------------------
+            // FIXED AXIS SELECTION:
+            // Use velocity direction, NOT penetration depth.
+            // -----------------------------------------------------------------
+            bool resolveVertical = std::fabs(velY) >= std::fabs(velX);
+
+            if (!resolveVertical)
+            {
+                // Horizontal resolution
+                box.x -= penX;
                 velX = 0.0f;
-            } else {
-                // Resolve vertically
-                playerRect.y -= penY;
-                velY = 0.0f;
-
-                // If we were pushed up out of the tile, we're on the ground
-                if (penY > 0) {
+            }
+            else
+            {
+                // Vertical resolution
+                if (velY > 0.0f) // falling
+                {
+                    box.y = tileBox.y - box.h - 0.01f; // added ground snap tolerance
+                    velY = 0.0f;
                     onGround = true;
+                }
+                else if (velY < 0.0f) // jumping upward
+                {
+                    box.y = tileBox.y + tileBox.h;
+                    velY = 0.0f;
                 }
             }
         }
