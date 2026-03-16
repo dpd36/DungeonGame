@@ -18,12 +18,11 @@ int main(int argc, char* argv[])
     // ---------------------------------------------------------
     GameControlLoop game(&engineRenderer);
 
+    // Main loop
     if (!game.Init()) {
         std::cerr << "Game initialization failed\n";
         return 1;
     }
-
-    // Main loop
     game.Run();
 
     return 0;
