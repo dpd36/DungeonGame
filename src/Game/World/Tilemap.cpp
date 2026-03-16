@@ -1,56 +1,69 @@
 #include "Game/World/Tilemap.h"
 #include <stdexcept>
 
-/**
- * Tile& GetTile(int x, int y)
- * ---------------------------
- * Returns a reference to the tile at the given (x, y) coordinate.
- *
- * NOTE:
- *   - This function does NOT perform bounds checking.
- *   - Call IsInBounds(x, y) before using GetTile() if safety is required.
- *
- * Example:
- *   if (map.IsInBounds(px, py)) {
- *       Tile& t = map.GetTile(px, py);
- *       if (t.isSolid) { ... }
- *   }
- *
- * Performance:
- *   - This function is called frequently by collision and rendering systems.
- *   - Avoiding bounds checks keeps the inner loops tight.
- */
+// ============================================================================
+// Constructor
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Allocate a tilemap with explicit dimensions and tile size. All tiles are
+//   default‑initialized using the Tile struct defaults.
+//
+// NOTES:
+//   • width/height are in tile units.
+//   • tileWidth/tileHeight are in pixels.
+//   • tiles are full Tile objects (not IDs).
+// ============================================================================
+Tilemap::Tilemap(int width, int height, int tileWidth, int tileHeight)
+    : width(width),
+      height(height),
+      tileWidth(tileWidth),
+      tileHeight(tileHeight)
+{
+    tiles.resize(width * height);  // Each Tile default‑constructs cleanly
+}
+
+// ============================================================================
+// GetTile (non‑const)
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Fast, unchecked access to a Tile object.
+//
+// NOTES:
+//   • Caller must ensure IsInBounds(x, y) is true.
+//   • Returns a reference to the actual Tile stored in the map.
+// ============================================================================
 Tile& Tilemap::GetTile(int x, int y)
 {
     return tiles[y * width + x];
-};
+}
 
-/**
- * const Tile& GetTile(int x, int y) const
- * ---------------------------------------
- * Const version of GetTile() for read‑only access.
- */
+// ============================================================================
+// GetTile (const)
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Read‑only access to a Tile object.
+//
+// NOTES:
+//   • Same indexing rules as non‑const version.
+// ============================================================================
 const Tile& Tilemap::GetTile(int x, int y) const
 {
     return tiles[y * width + x];
-};
+}
 
-/**
- * bool IsInBounds(int x, int y) const
- * -----------------------------------
- * Returns true if (x, y) is inside the tilemap.
- *
- * This is essential for preventing out‑of‑range access when performing:
- *   - Collision checks
- *   - Rendering
- *   - Pathfinding
- *   - Procedural generation
- *
- * Rationale:
- *   - Keeping bounds checks separate allows GetTile() to remain fast.
- */
+// ============================================================================
+// IsInBounds
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Validate whether (x, y) lies inside the tilemap grid.
+//
+// RETURNS:
+//   true  - coordinates are valid
+//   false - outside tilemap bounds
+// ============================================================================
 bool Tilemap::IsInBounds(int x, int y) const
 {
     return x >= 0 && x < width &&
            y >= 0 && y < height;
-};
+}
+

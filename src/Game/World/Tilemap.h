@@ -1,90 +1,65 @@
 #pragma once
-
-#include <vector>
 #include "Game/World/Tile.h"
+#include <vector>
 
 /**
  * Tilemap.h
  * ---------
- * Declares the Tilemap class, which stores a 2D grid of Tile objects.
+ * Stores a 2D grid of Tile objects in a flat vector.
  *
- * Purpose:
- *   - Represent the world as a grid of tiles.
- *   - Provide fast, safe access to tile metadata (collision, hazards, etc.).
- *   - Serve as the authoritative data structure for collision, rendering,
- *     procedural generation, and editor integration.
+ * Responsibilities:
+ *   - Provide fast access to tile metadata (solid, hazard, etc.)
+ *   - Serve as the authoritative world representation for collision,
+ *     rendering, and procedural generation.
  *
- * Context:
- * -----------------
- * Introduces tile‑level collision metadata (solid tiles, one‑way
- * platforms, hazards, ladders, slopes, breakable tiles). The Tilemap class
- * stores these Tile objects and exposes them to the collision system and
- * editor.
- *
- * Design Goals:
- * -------------
- *   - Efficient memory layout (flat vector for cache locality).
- *   - Simple, predictable indexing (row‑major order).
- *   - Explicit bounds checking helper (IsInBounds).
- *   - Zero hidden behavior — Tilemap is a transparent container.
- *
- * Future Expansion:
- * -----------------
- *   - Multi‑layer tilemaps (background, collision, decoration).
- *   - Streaming large maps (chunked loading).
- *   - Integration with file‑based map loaders (JSON, TMX).
+ * Notes:
+ *   - Tiles are stored row‑major: index = y * width + x
+ *   - Bounds checking is explicit (IsInBounds)
+ *   - Tile size is constructor‑driven (no hard‑coded defaults)
  */
 
 class Tilemap {
 public:
 
     // -------------------------------------------------------------------------
-    // Dimensions
+    // Constructors
     // -------------------------------------------------------------------------
-    // Width and height are measured in tiles, not pixels.
-    // These values are immutable after construction.
-    int width;      // Number of tiles horizontally
-    int height;     // Number of tiles vertically
+    Tilemap(int width, int height, int tileWidth, int tileHeight);
 
     // -------------------------------------------------------------------------
-    // Rendering Metadata (NEW)
+    // Dimensions (in tiles)
     // -------------------------------------------------------------------------
-    // Pixel size of each tile for rendering. Does not affect collision logic.
-    int tileSizePx = 32;
+    int width;      // number of tiles horizontally
+    int height;     // number of tiles vertically
 
     // -------------------------------------------------------------------------
-    // Tile Storage
+    // Tile size (in pixels)
     // -------------------------------------------------------------------------
-    // Tiles are stored in a flat vector for cache efficiency.
-    // Indexing formula: index = y * width + x
+    int tileWidth;      // width of a tile in pixels
+    int tileHeight;     // height of a tile in pixels
+
+    // -------------------------------------------------------------------------
+    // Tile Storage (full Tile objects)
+    // -------------------------------------------------------------------------
     std::vector<Tile> tiles;
 
     // -------------------------------------------------------------------------
-    // Constructor
+    // Accessors
     // -------------------------------------------------------------------------
-    // Allocates a tilemap of the given size.
-    // All tiles are default‑initialized (id = 0, all metadata = false).
-    Tilemap(int width, int height);
+    int GetWidth()      const { return width; }
+    int GetHeight()     const { return height; }
+    int GetTileWidth()  const { return tileWidth; }
+    int GetTileHeight() const { return tileHeight; }
 
     // -------------------------------------------------------------------------
-    // Accessors (NEW)
+    // Tile Access
     // -------------------------------------------------------------------------
-    int GetWidth() const  { return width; }
-    int GetHeight() const { return height; }
-
-    // -------------------------------------------------------------------------
-    // Tile Accessors
-    // -------------------------------------------------------------------------
-    // These functions return references to tiles at (x, y).
-    //
-    // IMPORTANT:
-    //   - These functions DO NOT perform bounds checking.
-    //   - Call IsInBounds(x, y) before using them if safety is required.
-    Tile& GetTile(int x, int y);
+    Tile&       GetTile(int x, int y);
     const Tile& GetTile(int x, int y) const;
 
     // -------------------------------------------------------------------------
-    // Bounds Checking
+    // Bounds Check
     // -------------------------------------------------------------------------
     bool IsInBounds(int x, int y) const;
 };
+
