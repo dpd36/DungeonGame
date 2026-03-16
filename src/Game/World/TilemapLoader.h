@@ -1,3 +1,6 @@
+#pragma once
+#include "Game/World/Tilemap.h"
+
 /**
  * TilemapLoader.h
  * ---------------
@@ -6,37 +9,36 @@
  * procedural generation, etc.).
  *
  * Context:
- * -----------------
- * Introduces tile‑level collision metadata (solid tiles, one‑way
- * platforms, hazards, ladders, slopes, breakable tiles). This loader is the
- * first system that assigns these properties to Tile objects.
+ * --------
+ * This loader is the first system that assigns tile‑level metadata:
+ *   - Solid tiles
+ *   - One‑way platforms
+ *   - Hazards
+ *   - Ladders
+ *   - Slopes
+ *   - Breakable tiles
  *
- * The loader currently provides a simple hardcoded test map used for:
- *   - Validating the collision system (AABB resolution)
+ * The current implementation provides a simple hardcoded test map used for:
+ *   - Validating collision resolution (SCRUM‑11)
  *   - Testing player movement and physics
- *   - Demonstrating how tile metadata should be initialized
+ *   - Demonstrating correct Tile metadata initialization
  *
  * Future Expansion:
  * -----------------
- * This loader is intentionally minimal. It is designed to be replaced or
- * extended with:
+ * This loader is intentionally minimal and will be extended with:
  *   - JSON‑based map loading
  *   - TMX (Tiled Editor) map loading
  *   - Multi‑layer tilemaps (background, collision, decoration)
- *   - Procedural generation systems
+ *   - Procedural generation
  *   - Custom tile property parsing
  *
  * Design Goals:
  * -------------
- *   - Provide a clean abstraction for map construction.
- *   - Keep Tilemap creation logic separate from gameplay systems.
- *   - Ensure all tile metadata fields are initialized consistently.
+ *   - Keep Tilemap creation logic isolated from gameplay systems.
+ *   - Ensure all Tile metadata fields are initialized consistently.
+ *   - Provide a stable foundation for editor integration (SCRUM‑96).
  */
 
-#pragma once
-#include "Game/World/Tilemap.h"
-
-/*
 class TilemapLoader {
 public:
 
@@ -52,15 +54,12 @@ public:
      *     breakable) are initialized to safe defaults.
      *
      * Purpose:
-     *   - Validate collision resolution (SCRUM‑11).
+     *   - Validate collision resolution.
      *   - Provide a stable environment for player movement testing.
-     *   - Demonstrate how tile metadata should be assigned.
+     *   - Demonstrate correct Tile metadata initialization.
      *
      * Returns:
      *   A fully initialized Tilemap object.
      */
-/*
     static Tilemap LoadTestMap();
 };
-
-*/
