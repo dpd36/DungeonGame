@@ -1,67 +1,93 @@
 #pragma once
-/**
- * @file Item.h
- * @brief Represents a world item that can be picked up by the player.
- *
- * Items store:
- *   - World position (float-based)
- *   - Size (private constants)
- *   - Metadata (name, spriteId)
- *
- * @note 2026-03-13 (Rewrite)
- *       - Modernized to match Player/Enemy architecture
- *       - Added float-based GetWorldRect()
- *       - Added spriteId metadata
- *       - Added Apply(Player&) for pickup behavior
- */
 
 #include <string>
+#include "Engine/Physics/CollisionSystem.h"   // For AABB
 
 class Player;
 
+/**
+ * Item
+ * ----
+ * Pure game-logic representation of a world pickup.
+ *
+ * Architectural Role:
+ *   • Represents a static pickup object in the world.
+ *   • Stores world position, metadata, and a fixed-size collision box.
+ *   • Exposes a float-based AABB for collision with the player.
+ *
+ * Responsibilities:
+ *   • Hold item metadata (name, spriteId).
+ *   • Provide world-space position and bounding box.
+ *   • Define pickup behavior via Apply(Player&).
+ *
+ * Non‑Responsibilities:
+ *   • Rendering (handled by Renderer/TextureManager).
+ *   • Physics or movement (items are static).
+ *   • Inventory management (handled by higher-level systems).
+ */
 class Item
 {
 public:
     Item(float xPos, float yPos, const std::string& name, int spriteId = -1);
+    virtual ~Item() = default;
 
-    // --- Position ---
+    // ------------------------------------------------------------------------
+    // Position
+    // ------------------------------------------------------------------------
     void SetPosition(float newX, float newY);
     float GetX() const { return x; }
     float GetY() const { return y; }
 
-    // --- Size getters ---
-    float GetWidth() const { return WIDTH; }
+    // ------------------------------------------------------------------------
+    // Size (fixed per item type)
+    // ------------------------------------------------------------------------
+    float GetWidth()  const { return WIDTH; }
     float GetHeight() const { return HEIGHT; }
 
-    // --- Float-based world rect ---
-    void GetWorldRect(float& outX, float& outY, float& outW, float& outH) const;
+    /**
+     * GetAABB
+     * -------
+     * Returns the item's world-space bounding box (float-based).
+     *
+     * Used by:
+     *   • CollisionSystem (pickup detection)
+     *   • Renderer (converted to SDL_Rect)
+     */
+    AABB GetAABB() const;
 
-    // --- Metadata ---
+    // ------------------------------------------------------------------------
+    // Metadata
+    // ------------------------------------------------------------------------
     const std::string& GetName() const { return itemName; }
 
-    // --- Sprite ID ---
-    int GetSpriteId() const { return spriteId; }
+    int  GetSpriteId() const { return spriteId; }
     void SetSpriteId(int id) { spriteId = id; }
 
     /**
-     * @brief Applies the item's effect to the player.
-     * @return true if the item should be removed from the world.
+     * Apply
+     * -----
+     * Applies the item's effect to the player.
      *
-     * Default behavior: item is consumed immediately.
-     * Override in subclasses for custom behavior.
+     * Return:
+     *   true  → item should be removed from the world
+     *   false → item persists
+     *
+     * Default behavior: consumed immediately.
+     * Subclasses override this for custom effects.
      */
     virtual bool Apply(Player& player);
 
-    virtual ~Item() = default;
-
 private:
+    // World position (centered)
     float x = 0.0f;
     float y = 0.0f;
+
+    // Metadata
     std::string itemName;
+    int spriteId = -1;  // -1 = no sprite assigned
 
-    int spriteId = -1;  // -1 = no sprite assigned yet
-
-    // Private size constants
+    // Fixed item size (world units)
     static constexpr float WIDTH  = 32.0f;
     static constexpr float HEIGHT = 32.0f;
 };
+
