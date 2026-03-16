@@ -5,7 +5,6 @@
 
 // Forward declarations
 class PlayerFSM;
-class Player;
 
 // Player subsystems
 #include "Game/Player/JumpController/JumpController.h"
@@ -16,29 +15,26 @@ class Player;
 #include "Engine/Input/InputHandler.h"
 #include "Engine/Input/InputSnapshot.h"
 
-/* Update Log : Removed SDL dependencies from Player class 
-                The Player class should not directly interact with SDL since 
-                it's purely game logic. Rendering has been moved 
-                to the engine-level Renderer, so Player should only contain 
-                game logic. The Player class is now purely game logic.*/
+// Collision system AABB
+#include "Engine/Physics/CollisionSystem.h"
 
-// ============================================================================
-// Player (GAME/ENTITIES)
-// ----------------------------------------------------------------------------
-// PURPOSE:
-//   Represents the player character. Handles movement, physics, combat,
-//   and state machine logic. Rendering has been moved to the engine-level
-//   Renderer, so this class contains ONLY game logic.
-//
-// ARCHITECTURAL ROLE:
-//   • Pure game logic (no SDL).
-//   • Renderer pulls position/size data to draw the player.
-//   • FSM controls animation/state transitions.
-// ============================================================================
+/**
+ * Player
+ * ------
+ * Pure game-logic representation of the player character.
+ *
+ * Responsibilities:
+ *   - Movement, physics, combat, and state machine logic
+ *   - Exposes world-space AABB for collision and rendering
+ *
+ * Non‑Responsibilities:
+ *   - Rendering (handled by Renderer)
+ *   - SDL interaction (engine-level only)
+ */
 class Player
 {
 public:
-    Player(float startX, float startY);
+    Player(float startX, float startY, float spriteW, float spriteH);
     ~Player();
 
     // ------------------------------------------------------------------------
@@ -68,28 +64,39 @@ public:
         onGround = grounded;
     }
 
-    // Temporary method for Renderer to get world rect 
-    // remove after game logic has been updated.
-    void GetWorldRect(float& x, float& y, float& w, float& h) const {
-    x = positionX - width * 0.5f;
-    y = positionY - height;
-    w = width;
-    h = height;
-}
-
-
+    /**
+     * GetAABB
+     * -------
+     * Returns the player's world-space bounding box in float units.
+     *
+     * Used by:
+     *   - CollisionSystem (physics)
+     *   - Renderer (converted to SDL_Rect)
+     */
+    AABB GetAABB() const
+    {
+        return {
+            positionX - physicsWidth * 0.5f, // top-left X
+            positionY - physicsHeight,       // top-left Y
+            physicsWidth,
+            physicsHeight
+        };
+    }
 
 public:
     // ------------------------------------------------------------------------
     // Public fields used by FSM and movement systems
     // ------------------------------------------------------------------------
+    // Position and velocity
     float positionX = 0.0f;
     float positionY = 0.0f;
     float velocityX = 0.0f;
     float velocityY = 0.0f;
 
-    float width  = 35.0f;
-    float height = 35.0f;
+    float physicsWidth  = 32.0f;
+    float physicsHeight = 48.0f;
+    float width  = physicsWidth;
+    float height = physicsHeight;
 
     bool facingRight = true;
 
@@ -121,14 +128,14 @@ public:
     // ------------------------------------------------------------------------
     // Constants
     // ------------------------------------------------------------------------
-    static constexpr float GRAVITY = 1800.0f;
-    static constexpr float MAX_FALL_SPEED = 1200.0f;
+    static constexpr float GRAVITY = 1200.0f;
+    static constexpr float MAX_FALL_SPEED = 600.0f;
     static constexpr float MAX_RUN_SPEED = 300.0f;
     static constexpr float ACCELERATION = 2000.0f;
     static constexpr float FRICTION = 1800.0f;
     static constexpr float SPRINT_DELAY = 0.35f;
     static constexpr float SPRINT_MULTIPLIER = 1.35f;
-    static constexpr float JUMP_FORCE = -650.0f;
+    static constexpr float JUMP_FORCE = -1000.0f;
     static constexpr float DASH_SPEED = 900.0f;
     static constexpr float DASH_DURATION = 0.15f;
     static constexpr float DASH_COOLDOWN = 0.35f;
@@ -149,3 +156,4 @@ public:
     // FSM
     std::unique_ptr<PlayerFSM> fsm;
 };
+

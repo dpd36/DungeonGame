@@ -1,23 +1,20 @@
 #include "Game/Player/Player.h"
 #include "Game/Player/PlayerFSM/PlayerFSM.h"
 
-#include <iostream>
 #include <algorithm>
 #include <cmath>
-
-// Change Log:
-// - Removed SDL dependencies from Player class. The Player class
-//   should not directly interact with SDL since it's purely game logic. 
-//   Rendering has been moved to the engine-level Renderer. 
+#include <iostream>
 
 // ============================================================================
 // Constructor / Destructor
 // ============================================================================
 Player::~Player() = default;
 
-Player::Player(float startX, float startY)
+Player::Player(float startX, float startY, float spriteW, float spriteH)
     : positionX(startX),
       positionY(startY),
+      width(spriteW),
+      height(spriteH),
       onGround(false)
 {
     fsm = std::make_unique<PlayerFSM>(*this);
@@ -25,6 +22,9 @@ Player::Player(float startX, float startY)
 
 // ============================================================================
 // Update (variable timestep)
+// ----------------------------------------------------------------------------
+// Handles input + variable‑timestep logic. Physics is handled separately in
+// FixedUpdate via GameControlLoop.
 // ============================================================================
 void Player::Update(float deltaTime)
 {
@@ -34,14 +34,16 @@ void Player::Update(float deltaTime)
 
 // ============================================================================
 // Input Handling
+// ----------------------------------------------------------------------------
+// Reads input state and latches one‑frame triggers for dash and jump buffering.
 // ============================================================================
 void Player::UpdateInput()
 {
     inputHandler.Update();
 
     // Latch dash inputs (consumed in physics step)
-    dashLeftLatched  = dashLeftLatched  || inputHandler.IsDashLeftTriggered();
-    dashRightLatched = dashRightLatched || inputHandler.IsDashRightTriggered();
+    dashLeftLatched  |= inputHandler.IsDashLeftTriggered();
+    dashRightLatched |= inputHandler.IsDashRightTriggered();
 
     // Cache continuous inputs
     cachedInput.left        = inputHandler.IsMoveLeftDown();
@@ -52,34 +54,38 @@ void Player::UpdateInput()
 
 // ============================================================================
 // Physics Update (fixed timestep)
+// ----------------------------------------------------------------------------
+// Applies gravity, timers, FSM behavior, and movement. Collision resolution
+// happens in GameControlLoop::FixedUpdate after this step.
 // ============================================================================
 void Player::UpdatePhysics(float dt)
 {
+
     // ------------------------------------------------------------------------
-    // 1. Timers
+    // Gravity
+    // ------------------------------------------------------------------------
+    if (!onGround)
+    {
+        velocityY += GRAVITY * dt;
+        velocityY = std::min(velocityY, MAX_FALL_SPEED);
+    }
+
+    // ------------------------------------------------------------------------
+    // Timers
     // ------------------------------------------------------------------------
     if (onGround)
         coyoteTimer = 0.15f;
-    else if (coyoteTimer > 0.0f)
+    else
         coyoteTimer = std::max(0.0f, coyoteTimer - dt);
 
-    if (jumpBufferTimer > 0.0f)
-        jumpBufferTimer = std::max(0.0f, jumpBufferTimer - dt);
-
-    if (dashCooldown > 0.0f)
-        dashCooldown = std::max(0.0f, dashCooldown - dt);
-
-    if (attackCooldown > 0.0f)
-        attackCooldown = std::max(0.0f, attackCooldown - dt);
-
-    if (damageFlashTimer > 0.0f)
-        damageFlashTimer = std::max(0.0f, damageFlashTimer - dt);
-
-    if (damageCooldownTimer > 0.0f)
-        damageCooldownTimer = std::max(0.0f, damageCooldownTimer - dt);
+    jumpBufferTimer      = std::max(0.0f, jumpBufferTimer - dt);
+    dashCooldown         = std::max(0.0f, dashCooldown - dt);
+    attackCooldown       = std::max(0.0f, attackCooldown - dt);
+    damageFlashTimer     = std::max(0.0f, damageFlashTimer - dt);
+    damageCooldownTimer  = std::max(0.0f, damageCooldownTimer - dt);
 
     // ------------------------------------------------------------------------
-    // 2. Dash & Attack Triggers
+    // Dash & Attack Triggers
     // ------------------------------------------------------------------------
     if (dashCooldown <= 0.0f)
     {
@@ -95,45 +101,35 @@ void Player::UpdatePhysics(float dt)
         }
     }
 
-    dashLeftLatched = false;
+    dashLeftLatched  = false;
     dashRightLatched = false;
 
     // Attack trigger
     if (inputHandler.IsAnyAttackPressed() && attackCooldown <= 0.0f)
     {
-        if (inputHandler.IsAttackXPressed()) lastAttackType = 0;
+        if      (inputHandler.IsAttackXPressed()) lastAttackType = 0;
         else if (inputHandler.IsAttackCPressed()) lastAttackType = 1;
         else if (inputHandler.IsAttackJPressed()) lastAttackType = 2;
         else if (inputHandler.IsAttackKPressed()) lastAttackType = 3;
 
-        // Pure math hitbox (no SDL)
-        float hitboxX = positionX - width * 0.5f;
-        float hitboxY = positionY - height;
-        float hitboxW = width;
-        float hitboxH = height;
+        AABB hitbox = GetAABB();
 
-        if (combat.StartAttack(lastAttackType, hitboxX, hitboxY, hitboxW, hitboxH, facingRight))
+        if (combat.StartAttack(lastAttackType,
+                               hitbox.x, hitbox.y,
+                               hitbox.w, hitbox.h,
+                               facingRight))
         {
             fsm->ChangeState(PlayerStateID::Attacking);
         }
     }
 
     // ------------------------------------------------------------------------
-    // 3. Gravity
-    // ------------------------------------------------------------------------
-    if (!onGround)
-    {
-        velocityY += GRAVITY * dt;
-        velocityY = std::min(velocityY, MAX_FALL_SPEED);
-    }
-
-    // ------------------------------------------------------------------------
-    // 4. FSM Behavior
+    // FSM Behavior
     // ------------------------------------------------------------------------
     fsm->Update(dt);
 
     // ------------------------------------------------------------------------
-    // 5. Apply Movement
+    // Apply Movement
     // ------------------------------------------------------------------------
     positionX += velocityX * dt;
     positionY += velocityY * dt;
@@ -141,9 +137,8 @@ void Player::UpdatePhysics(float dt)
     // ------------------------------------------------------------------------
     // 6. Update Combat Hitbox
     // ------------------------------------------------------------------------
-    float hitboxX = positionX - width * 0.5f;
-    float hitboxY = positionY - height;
-    combat.Update(dt, hitboxX, hitboxY, width, height, facingRight);
+    AABB box = GetAABB();
+    combat.Update(dt, box.x, box.y, box.w, box.h, facingRight);
 }
 
 // ============================================================================
@@ -154,8 +149,8 @@ void Player::TakeDamage()
     if (damageCooldownTimer > 0.0f)
         return;
 
-    damageFlashTimer = DAMAGE_FLASH_DURATION * 1.5f;
-    damageCooldownTimer = DAMAGE_COOLDOWN;
+    damageFlashTimer     = DAMAGE_FLASH_DURATION * 1.5f;
+    damageCooldownTimer  = DAMAGE_COOLDOWN;
 
     // Knockback
     velocityY += KNOCKBACK_FORCE;
