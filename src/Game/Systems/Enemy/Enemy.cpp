@@ -3,7 +3,7 @@
  * @brief Enemy AI, movement, attack logic, and loot generation.
  *
  * This class represents a basic enemy with patrol, chase, and attack states.
- * Rendering has been moved to the engine-level Renderer, so this file contains
+ * Rendering is handled by the engine-level Renderer, so this file contains
  * ONLY game logic (movement, hitboxes, state transitions, and loot drops).
  *
  * @note 2026-03-13 (Hotfix)
@@ -12,7 +12,23 @@
  *       - Fixed DropLoot() return type to match vector<unique_ptr<Item>>.
  *       - Added full documentation headers and architectural notes.
  *       - No gameplay logic was changed — only compatibility fixes.
+ *
+ * @note 2026-03-16 (Runtime Validation Cleanup)
+ *       - Removed all std::cout debug output.
+ *       - Removed direct Player damage calls from Enemy::Update and TryAttack.
+ *       - Attack hitbox activation preserved; damage now handled externally
+ *         by CollisionSystem for architectural consistency.
+ *       - Cleaned notation and formatting to match engine-wide style.
+ *       - Prepared Enemy logic for upcoming entity-component system migration.
+ * 
+ * @note 2026-03-16 (Runtime Validation Cleanup – Part 2)
+ *       - Added GetAABB() accessor for Renderer and CollisionSystem.
+ *       - Standardized AABB calculation (centered horizontally, feet aligned).
+ *       - Updated Renderer integration to use the new AABB accessor.
+ *       - Continued removal of legacy coupling between Enemy and Player.
+ *       - Marked Enemy system as temporary pending ECS migration.
  */
+
 
 #include "Game/Systems/Enemy/Enemy.h"
 #include "Game/Player/Player.h"
@@ -171,4 +187,14 @@ std::vector<std::unique_ptr<Item>> Enemy::GenerateLoot() const
         drops.push_back(std::move(item));
 
     return drops;
+}
+
+AABB Enemy::GetAABB() const
+{
+    AABB box;
+    box.w = width;
+    box.h = height;
+    box.x = x - width * 0.5f;   // center horizontally
+    box.y = y - height;         // feet on ground
+    return box;
 }

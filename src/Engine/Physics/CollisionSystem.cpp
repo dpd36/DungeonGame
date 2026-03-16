@@ -1,3 +1,33 @@
+/**
+ * @file CollisionSystem.cpp
+ * @brief Core AABB collision detection and tilemap collision resolution.
+ *
+ * This module provides float‑precision AABB intersection tests, penetration
+ * depth calculations, tilemap scanning, and tile‑based collision resolution
+ * for physics bodies. It is used by Player, Enemy, and all future entities.
+ *
+ * @note 2026-03-10 (SCRUM‑130)
+ *       - Migrated collision helpers from legacy engine into centralized
+ *         CollisionSystem module.
+ *       - Added float‑precision AABB intersection and penetration functions.
+ *       - Implemented tilemap scanning using dynamic tile sizes.
+ *
+ * @note 2026-03-13 (SCRUM‑132)
+ *       - Updated ResolveTileCollisionsFloat() to support rectangular tiles.
+ *       - Added bounds clamping and out‑of‑map safety checks.
+ *       - Improved horizontal collision resolution stability.
+ *
+ * @note 2026-03-16 (Runtime Validation Cleanup)
+ *       - Added vertical pre‑sweep to prevent high‑velocity tunneling.
+ *       - Corrected axis‑selection logic to use velocity direction instead of
+ *         penetration depth (fixes false horizontal collisions on slopes).
+ *       - Standardized AABB construction for tile boxes.
+ *       - Removed all debug output and ensured pure‑logic behavior.
+ *       - Prepared module for integration with upcoming ECS physics layer.
+ */
+
+
+
 #include "Engine/Physics/CollisionSystem.h"
 #include <cmath>
 

@@ -63,7 +63,9 @@ public:
     y = GetY() - height;
     w = width;
     h = height;
-}
+
+    }
+    AABB GetAABB() const;
 
 
 private:

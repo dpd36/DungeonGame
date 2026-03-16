@@ -1,3 +1,28 @@
+/**
+ * @file Renderer.cpp
+ * @brief Centralized rendering system for the entire engine.
+ *
+ * Renderer owns the SDL_Window, SDL_Renderer, TextureManager, and all
+ * rendering subsystems. Game code interacts ONLY with Renderer and never
+ * touches SDL directly.
+ *
+ * @note 2026-03-10 (SCRUM‑130)
+ *       - Introduced RendererConfig + JSON loader.
+ *       - Added tileset loading via TextureManager.
+ *       - Integrated TileRenderer for map rendering.
+ *
+ * @note 2026-03-13 (SCRUM‑132)
+ *       - Added entity texture loading (player, enemy, items).
+ *       - Updated initialization order and error handling.
+ *
+ * @note 2026-03-16 (Runtime Validation Cleanup)
+ *       - Removed all std::cout debug output.
+ *       - Standardized notation and formatting across all render functions.
+ *       - Fixed RenderEnemies() to align sprites with physics AABB
+ *         (matching RenderPlayer() behavior).
+ *       - Prepared Renderer for upcoming SpriteData-driven animation system.
+ */
+
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/Rendering/TileRenderer.h"
 #include "Engine/Rendering/TextureManager.h"
@@ -223,9 +248,6 @@ void Renderer::RenderPlayer(const Player& player)
 
     AABB box = player.GetAABB();
 
-    // debug .. temporary
-    std::cout << "DRAW PLAYER AT: " << box.x << ", " << box.y << "\n";
-
     const int spriteW = 64;
     const int spriteH = 64;
     
@@ -249,20 +271,26 @@ void Renderer::RenderEnemies(const std::vector<Enemy>& enemies)
     if (!mEnemyTexture)
         return;
 
+    // scale to the dimensions of the sprite
+    int spriteW = 0;
+    int spriteH = 0;
+    mTextureManager.QueryTextureSize("enemy_slime", spriteW, spriteH);
+
     for (const auto& enemy : enemies)
     {
         AABB box = enemy.GetAABB();
 
         SDL_Rect rect{
-            static_cast<int>(box.x),
-            static_cast<int>(box.y),
-            static_cast<int>(box.w),
-            static_cast<int>(box.h)
+            static_cast<int>(box.x + box.w * 0.5f - spriteW * 0.5f), // center on AABB
+            static_cast<int>(box.y + box.h - spriteH),               // feet on ground
+            spriteW,
+            spriteH
         };
 
         SDL_RenderCopy(mRenderer, mEnemyTexture, nullptr, &rect);
     }
 }
+
 
 // ============================================================================
 // RenderItems

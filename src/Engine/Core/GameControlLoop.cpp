@@ -1,3 +1,29 @@
+/**
+ * @file GameControlLoop.cpp
+ * @brief Central game loop, fixed-step physics, variable-step logic, and rendering.
+ *
+ * GameControlLoop orchestrates input, physics, AI, collision resolution,
+ * rendering, and subsystem coordination. It owns the Player instance and
+ * manages all active enemies and items. This module is the highest-level
+ * runtime controller in the engine.
+ *
+ * @note 2026-03-10 (SCRUM‑130)
+ *       - Integrated TilesetLoader validation.
+ *       - Added temporary test tilemap generation.
+ *       - Introduced SpawnSafetySystem for safe entity spawning.
+ *
+ * @note 2026-03-13 (SCRUM‑132)
+ *       - Updated player spawn logic to use TextureManager for collision box sizing.
+ *       - Added enemy spawning with spawn safety.
+ *       - Improved logging and initialization order.
+ *
+ * @note 2026-03-16 (Runtime Validation Cleanup)
+ *       - Removed all std::cout debug output from input and initialization.
+ *       - Standardized physics update order (input → fixed physics → variable logic → render).
+ *       - Updated enemy integration to use temporary Enemy::Update(dt, player) signature.
+ *       - Prepared GameControlLoop for upcoming ECS migration and unified collision layer.
+ */
+
 #include "Engine/Core/GameControlLoop.h"
 #include "Engine/Resources/TilesetLoader.h"
 #include "Game/World/TilemapLoader.h"
@@ -7,7 +33,6 @@
 #include "Game/World/SpawnSafetySystem.h"
 #include "Engine/Rendering/TextureManager.h"
 #include <format>
-
 
 // ============================================================================
 // Constructor
@@ -19,7 +44,6 @@ GameControlLoop::GameControlLoop(Renderer* renderer)
 {
     prevCounter = SDL_GetPerformanceCounter();
     freq = static_cast<double>(SDL_GetPerformanceFrequency());
-
 }
 
 // ============================================================================
@@ -59,13 +83,6 @@ bool GameControlLoop::Init()
                 tilemap.GetTile(x, y).isSolid = false;
             }
         }
-        int tx = static_cast<int>(100.0f / tilemap.GetTileWidth());
-        for (int ty = 0; ty < tilemap.GetHeight(); ++ty)
-        {
-            const Tile& t = tilemap.GetTile(tx, ty);
-            if (t.isSolid)
-                std::cout << "[MAP] solid at (" << tx << ", " << ty << ")\n";
-        }
 
         // Make tileY = 35 the ground row 
         int groundRow = 35;
@@ -74,7 +91,6 @@ bool GameControlLoop::Init()
         {
             tilemap.GetTile(x, groundRow).isSolid = true;
         }
-
     }
 
     // ------------------------------------------------------------------------
@@ -101,12 +117,7 @@ bool GameControlLoop::Init()
             tilemap
         );
 
-
         player = new Player(spawnX, spawnY, collisionW, collisionH);
-
-        // temporary debug output
-        std::cout << "SPAWN PLAYER AT: " << spawnX << ", " << safeY << "\n";
-
 
         if (!player)
         {
@@ -141,7 +152,6 @@ bool GameControlLoop::Init()
 
     return true;
 }
-
 
 // ============================================================================
 // Run
@@ -208,11 +218,17 @@ void GameControlLoop::ProcessInput()
             running = false;
 
         if (e.type == SDL_KEYDOWN)
-            std::cout << "[Input] Key pressed: "
-                      << SDL_GetKeyName(e.key.keysym.sym) << std::endl;
+        {
+            Log::Debug(
+                std::string("Input: Key pressed: ") +
+                SDL_GetKeyName(e.key.keysym.sym)
+            );
+        }
 
         if (e.type == SDL_MOUSEBUTTONDOWN)
-            std::cout << "[Input] Mouse click" << std::endl;
+        {
+            Log::Debug("Input: Mouse click");
+        }
     }
 }
 
@@ -273,11 +289,6 @@ void GameControlLoop::FixedUpdate(float fixedDt)
 
         ResolveTileCollisionsFloat(box, vx, vy, grounded, tilemap);
 
-        // Debug
-        std::cout << "[COLLISION] y=" << box.y
-                  << " vy=" << vy
-                  << " onGround=" << grounded << "\n";
-
         // --------------------------------------------------------------------
         // 6. Apply corrected physics back to player
         // --------------------------------------------------------------------
@@ -291,8 +302,11 @@ void GameControlLoop::FixedUpdate(float fixedDt)
     // ----------------------------
     // Enemy Physics
     // ----------------------------
-    for (auto& enemy : enemies)
-        enemy.UpdatePhysics(fixedDt);
+    if (player)
+    {
+        for (auto& enemy : enemies)
+            enemy.Update(fixedDt, *player);
+    }
 }
 
 // ============================================================================
