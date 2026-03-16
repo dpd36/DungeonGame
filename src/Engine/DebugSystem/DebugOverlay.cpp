@@ -22,9 +22,10 @@ void DebugOverlay::ApplyConfig(const DebugConfig& cfg)
 
 void DebugOverlay::HandleToggleKey(int key, bool ctrlHeld)
 {
+    // Only process toggle keys if Ctrl is held down
     if (!ctrlHeld)
         return;
-
+    // Toggle features based on function keys (F1-F10)
     switch (key)
     {
         case SDLK_F1:  config.editor.showDebugOverlay = !config.editor.showDebugOverlay; break;
@@ -81,3 +82,26 @@ void DebugOverlay::Draw(SDL_Renderer* renderer)
     //SDL_RenderFillRect(renderer, &r);
 }
 
+// ============================================================================
+// Logging
+// ----------------------------------------------------------------------------
+// PURPOSE:
+//   Centralized logging for the entire engine. All subsystems log through
+//   DebugOverlay so logs can later be routed to an on‑screen console,
+//   file output, or filtered by category.
+// ============================================================================
+
+void DebugOverlay::LogInfo(const std::string& msg)
+{
+    std::cout << "[INFO] " << msg << "\n";
+}
+
+void DebugOverlay::LogWarning(const std::string& msg)
+{
+    std::cout << "[WARN] " << msg << "\n";
+}
+
+void DebugOverlay::LogError(const std::string& msg)
+{
+    std::cerr << "[ERROR] " << msg << "\n";
+}

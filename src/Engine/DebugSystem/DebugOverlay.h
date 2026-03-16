@@ -22,6 +22,12 @@ public:
 
     void HandleToggleKey(int key, bool ctrlHeld);
 
+    // Logging API
+    void LogInfo(const std::string& msg);
+    void LogWarning(const std::string& msg);
+    void LogError(const std::string& msg);
+
+    // Accessor for the current config (use for conditional rendering)
     const DebugConfig& GetConfig() const { return config; }
 
 
