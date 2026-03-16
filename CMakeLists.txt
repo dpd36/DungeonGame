@@ -76,10 +76,14 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/World/ChunkTemplate.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/Tilemap.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapLoader.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/SpawnSafetySystem.cpp
 
     # Tests
     ${PROJECT_SOURCE_DIR}/src/Tests/TestChunkLoading.cpp
     ${PROJECT_SOURCE_DIR}/src/Tests/tests.cpp
+
+    # Config
+    ${PROJECT_SOURCE_DIR}/Config/RendererConfigLoader.cpp
 )
 
 # ------------------------------------------------------------
@@ -95,6 +99,7 @@ endif()
 # Include directories
 # ------------------------------------------------------------
 target_include_directories(dungeon_game PRIVATE
+    ${CMAKE_SOURCE_DIR}/Config
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/src/Engine
     ${PROJECT_SOURCE_DIR}/src/Game
@@ -123,8 +128,8 @@ target_link_libraries(dungeon_game PRIVATE
 # ------------------------------------------------------------
 add_custom_command(TARGET dungeon_game POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${PROJECT_SOURCE_DIR}/src/Assets
-        $<TARGET_FILE_DIR:dungeon_game>/Assets
+        ${PROJECT_SOURCE_DIR}/src/assets
+        $<TARGET_FILE_DIR:dungeon_game>/assets
 )
 
 
