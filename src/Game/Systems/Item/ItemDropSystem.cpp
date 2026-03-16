@@ -56,17 +56,26 @@ void ItemDropSystem::AddItem(std::unique_ptr<Item> item)
 // ------------------------------------------------------------
 // Collision Handling
 // ------------------------------------------------------------
-
 void ItemDropSystem::CheckPlayerCollisions(Player& player)
 {
-    float px, py, pw, ph;
-    player.GetWorldRect(px, py, pw, ph);
+    // Player bounding box
+    AABB pbox = player.GetAABB();
+    float px = pbox.x;
+    float py = pbox.y;
+    float pw = pbox.w;
+    float ph = pbox.h;
 
+    // Iterate items
     for (auto it = items.begin(); it != items.end(); )
     {
-        float ix, iy, iw, ih;
-        (*it)->GetWorldRect(ix, iy, iw, ih);
+        // Item bounding box
+        AABB ibox = (*it)->GetAABB();
+        float ix = ibox.x;
+        float iy = ibox.y;
+        float iw = ibox.w;
+        float ih = ibox.h;
 
+        // AABB overlap test
         bool overlap =
             px < ix + iw &&
             px + pw > ix &&
@@ -91,6 +100,7 @@ void ItemDropSystem::CheckPlayerCollisions(Player& player)
     }
 }
 
+
 // ------------------------------------------------------------
 // Temporary Rendering (to be replaced by SpriteRenderer)
 // ------------------------------------------------------------
@@ -101,8 +111,11 @@ void ItemDropSystem::Render(SDL_Renderer* renderer) const
 
     for (const auto& item : items)
     {
-        float x, y, w, h;
-        item->GetWorldRect(x, y, w, h);
+        AABB rect = item->GetAABB();
+        float x = rect.x;
+        float y = rect.y;
+        float w = rect.w;
+        float h = rect.h;
 
         SDL_Rect r = {
             static_cast<int>(x),
