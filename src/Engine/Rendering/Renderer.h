@@ -7,6 +7,10 @@
 #include "Game/World/Tilemap.h"
 #include "Engine/Rendering/TextureManager.h"
 
+// NEW: Renderer configuration (game-level)
+#include "RendererConfig.h"
+#include "RendererConfigLoader.h"
+
 // Forward declarations to avoid circular includes
 class TileRenderer;
 class Player;
@@ -18,9 +22,8 @@ class Item;
 // ----------------------------------------------------------------------------
 // PURPOSE:
 //   Centralized rendering system for the entire engine. Renderer owns the
-//   SDL_Window, SDL_Renderer, TextureManager, and all rendering subsystems
-//   (including TileRenderer). Game code interacts ONLY with Renderer and never
-//   touches SDL directly.
+//   SDL_Window, SDL_Renderer, TextureManager, and all rendering subsystems.
+//   Game code interacts ONLY with Renderer and never touches SDL directly.
 //
 // ARCHITECTURAL ROLE:
 //   • Belongs to ENGINE/RENDERING.
@@ -29,22 +32,20 @@ class Item;
 //   • Renderer exposes clean, high-level draw functions to the game layer.
 //   • Renderer is the ONLY class allowed to access SDL_Renderer.
 //
-// RESPONSIBILITIES:
-//   • Initialize SDL window + renderer.
-//   • Clear and present the frame.
-//   • Load and store all textures (tileset, player, enemy, item).
-//   • Delegate tilemap drawing to TileRenderer.
-//   • Render all game entities (player, enemies, items).
-//   • Provide temporary SDL access for DebugOverlay.
+// CONFIGURATION:
+//   • Renderer no longer hard-codes asset paths or texture keys.
+//   • RendererConfig.json defines tileset key + path.
+//   • RendererConfigLoader loads config at startup.
+//   • Renderer remains SDL-only; config parsing stays in game layer.
 //
 // NON‑RESPONSIBILITIES (STRICT):
 //   • No game logic.
 //   • No physics or collision.
-//   • No JSON parsing.
+//   • No JSON parsing beyond config loader.
 //   • No world modification.
 //   • No asset ownership beyond textures.
 //
-// FUTURE EXTENSIONS (NOT IN SCRUM‑43):
+// FUTURE EXTENSIONS:
 //   • Camera transforms
 //   • Culling
 //   • Lighting / shaders
@@ -80,7 +81,7 @@ public:
     // ------------------------------------------------------------------------
     // Temporary escape hatch for DebugOverlay
     // ------------------------------------------------------------------------
-    SDL_Renderer* GetSDLRenderer() const;   // ✔ declaration only
+    SDL_Renderer* GetSDLRenderer() const;
 
     // Accessor for TextureManager (rarely needed by game code)
     TextureManager& GetTextureManager() { return mTextureManager; }

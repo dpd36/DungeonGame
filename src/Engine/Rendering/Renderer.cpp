@@ -1,46 +1,26 @@
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/Rendering/TileRenderer.h"
+#include "Engine/Rendering/TextureManager.h"
 
 #include "Game/Player/Player.h"
 #include "Game/Systems/Enemy/Enemy.h"
 #include "Game/Systems/Item/Item.h"
 
+#include "Engine/DebugSystem/DebugOverlay.h"
+
+// NEW: Config system
+#include "RendererConfig.h"
+#include "RendererConfigLoader.h"
+#include <filesystem>
 #include <iostream>
-
-
 
 // ============================================================================
 // Renderer (ENGINE/RENDERING)
 // ----------------------------------------------------------------------------
 // PURPOSE:
 //   Centralized rendering system for the entire engine. Renderer owns the
-//   SDL_Window, SDL_Renderer, TextureManager, and all rendering subsystems
-//   (including TileRenderer). Game code interacts ONLY with Renderer and never
-//   touches SDL directly.
-//
-// RESPONSIBILITIES:
-//   • Initialize SDL video subsystem.
-//   • Create and manage the SDL window + renderer.
-//   • Own TextureManager (loads and stores textures).
-//   • Own TileRenderer (low-level tile drawing subsystem).
-//   • Load and store textures for all game entities (player, enemies, items).
-//   • Provide high-level rendering entry points (Clear, Present, RenderX).
-//   • Keep SDL completely hidden from Game.cpp.
-//
-// ARCHITECTURAL NOTES:
-//   • Renderer belongs to ENGINE/RENDERING.
-//   • Game code must NEVER call SDL_RenderCopy, SDL_RenderPresent, etc.
-//   • Renderer is the ONLY class allowed to access SDL_Renderer.
-//   • TileRenderer handles tilemap drawing; Renderer handles entities.
-//   • DebugOverlay is allowed temporary access via GetSDLRenderer().
-//
-// FUTURE EXTENSIONS (NOT IN SCRUM‑43):
-//   • Camera system (world → screen transforms).
-//   • Render batching.
-//   • Lighting/shader pipeline.
-//   • UI rendering subsystem.
-//   • Multiple render passes (world, UI, debug).
-//
+//   SDL_Window, SDL_Renderer, TextureManager, and all rendering subsystems.
+//   Game code interacts ONLY with Renderer and never touches SDL directly.
 // ============================================================================
 
 Renderer::Renderer()
@@ -52,76 +32,33 @@ Renderer::Renderer()
       mEnemyTexture(nullptr),
       mItemTexture(nullptr)
 {
-    // Constructor intentionally empty — initialization happens in Init().
 }
 
 Renderer::~Renderer()
 {
-    // ------------------------------------------------------------------------
-    // Destroy entity textures
-    // ------------------------------------------------------------------------
-    if (mPlayerTexture) { SDL_DestroyTexture(mPlayerTexture); mPlayerTexture = nullptr; }
-    if (mEnemyTexture)  { SDL_DestroyTexture(mEnemyTexture);  mEnemyTexture  = nullptr; }
-    if (mItemTexture)   { SDL_DestroyTexture(mItemTexture);   mItemTexture   = nullptr; }
-
-    // ------------------------------------------------------------------------
-    // Destroy tileset texture
-    // ------------------------------------------------------------------------
-    if (mTileset)
-    {
-        SDL_DestroyTexture(mTileset);
-        mTileset = nullptr;
-    }
-
-    // ------------------------------------------------------------------------
-    // Destroy TileRenderer subsystem
-    // ------------------------------------------------------------------------
     delete mTileRenderer;
     mTileRenderer = nullptr;
 
-    // ------------------------------------------------------------------------
-    // Destroy SDL renderer + window
-    // ------------------------------------------------------------------------
-    if (mRenderer)
-    {
-        SDL_DestroyRenderer(mRenderer);
-        mRenderer = nullptr;
-    }
+    mTextureManager.Shutdown();
 
-    if (mWindow)
-    {
-        SDL_DestroyWindow(mWindow);
-        mWindow = nullptr;
-    }
+    if (mRenderer) SDL_DestroyRenderer(mRenderer);
+    if (mWindow)   SDL_DestroyWindow(mWindow);
 
-    // ------------------------------------------------------------------------
-    // Shutdown SDL
-    // ------------------------------------------------------------------------
     SDL_Quit();
 }
 
-// ============================================================================
-// Init
-// ----------------------------------------------------------------------------
-// PURPOSE:
-//   Initialize SDL, create the window + renderer, construct TileRenderer, and
-//   load all textures (tileset, player, enemy, item).
-//
-// ============================================================================
 bool Renderer::Init(const char* title, int width, int height)
 {
-    // ------------------------------------------------------------------------
-    // Initialize SDL video subsystem
-    // ------------------------------------------------------------------------
+    // --- SDL Init ---
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
     {
-        std::cerr << "[Renderer] SDL_Init failed: " << SDL_GetError() << "\n";
+        DebugOverlay::Get().LogError(
+            std::string("SDL_Init failed: ") + SDL_GetError()
+        );
         return false;
     }
 
-    // ------------------------------------------------------------------------
-    // Create SDL window
-    // ------------------------------------------------------------------------
+    // --- Window ---
     mWindow = SDL_CreateWindow(
         title,
         SDL_WINDOWPOS_CENTERED,
@@ -133,14 +70,13 @@ bool Renderer::Init(const char* title, int width, int height)
 
     if (!mWindow)
     {
-        std::cerr << "[Renderer] SDL_CreateWindow failed: "
-                  << SDL_GetError() << "\n";
+        DebugOverlay::Get().LogError(
+            std::string("SDL_CreateWindow failed: ") + SDL_GetError()
+        );
         return false;
     }
 
-    // ------------------------------------------------------------------------
-    // Create SDL renderer (hardware accelerated + vsync)
-    // ------------------------------------------------------------------------
+    // --- Renderer ---
     mRenderer = SDL_CreateRenderer(
         mWindow,
         -1,
@@ -149,48 +85,108 @@ bool Renderer::Init(const char* title, int width, int height)
 
     if (!mRenderer)
     {
-        std::cerr << "[Renderer] SDL_CreateRenderer failed: "
-                  << SDL_GetError() << "\n";
+        DebugOverlay::Get().LogError(
+            std::string("SDL_CreateRenderer failed: ") + SDL_GetError()
+        );
         return false;
     }
 
-    // ------------------------------------------------------------------------
-    // Create TileRenderer subsystem (borrows mRenderer)
-    // ------------------------------------------------------------------------
+    // --- TextureManager ---
+    if (!mTextureManager.Init(mRenderer))
+    {
+        DebugOverlay::Get().LogError("TextureManager Init failed");
+        return false;
+    }
+
+    DebugOverlay::Get().LogInfo("TextureManager initialized");
+
+    // --- TileRenderer ---
     mTileRenderer = new TileRenderer(mRenderer);
 
     // ------------------------------------------------------------------------
-    // Load tileset texture
+    // Load RendererConfig from JSON
     // ------------------------------------------------------------------------
-    mTileset = mTextureManager.LoadTexture(mRenderer, "assets/tileset.png");
+    RendererConfig cfg =
+        RendererConfigLoader::Load("../../Config/RendererConfig.json");
+
+    // Log what we actually got
+    DebugOverlay::Get().LogInfo(
+        std::string("[Renderer] Config: tilesetKey='") + cfg.tilesetKey +
+            "', tilesetPath='" + cfg.tilesetPath + "'"
+    );
+
+    // Validate config BEFORE touching TextureManager
+    if (cfg.tilesetKey.empty() || cfg.tilesetPath.empty())
+    {
+        DebugOverlay::Get().LogError(
+            "[Renderer] RendererConfig is missing tilesetKey or tilesetPath"
+    );
+        return false;
+    }
+
+    // Validate file existence
+    if (!std::filesystem::exists(cfg.tilesetPath))
+    {
+        DebugOverlay::Get().LogError(
+            std::string("[Renderer] Tileset file not found at runtime: '") +
+            cfg.tilesetPath + "'"
+        );
+        return false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Tileset Loading (INTRODUCED SCRUM‑130)
+    // ------------------------------------------------------------------------
+    if (!mTextureManager.HasTexture(cfg.tilesetKey))
+    {
+        mTileset = mTextureManager.LoadTexture(cfg.tilesetKey, cfg.tilesetPath);
+    }
+    else
+    {
+        mTileset = mTextureManager.GetTexture(cfg.tilesetKey);
+    }
+
     if (!mTileset)
     {
-        std::cerr << "[Renderer] Failed to load tileset texture.\n";
+        DebugOverlay::Get().LogError(
+            std::string("[Renderer] Failed to load tileset texture from '") +
+            cfg.tilesetPath + "'"
+        );
         return false;
     }
 
-    // ------------------------------------------------------------------------
-    // Load entity textures
-    // ------------------------------------------------------------------------
-    mPlayerTexture = mTextureManager.LoadTexture(mRenderer, "assets/player.png");
-    mEnemyTexture  = mTextureManager.LoadTexture(mRenderer, "assets/enemy.png");
-    mItemTexture   = mTextureManager.LoadTexture(mRenderer, "assets/item.png");
 
-    if (!mPlayerTexture || !mEnemyTexture || !mItemTexture)
-    {
-        std::cerr << "[Renderer] Failed to load one or more entity textures.\n";
-        return false;
-    }
+// ------------------------------------------------------------------------
+// Entity Textures
+// ------------------------------------------------------------------------
+if (!mTextureManager.HasTexture("player"))
+    mPlayerTexture = mTextureManager.LoadTexture("player", "assets/Sprites/player.png");
+else
+    mPlayerTexture = mTextureManager.GetTexture("player");
 
+if (!mTextureManager.HasTexture("enemy_slime"))
+    mEnemyTexture = mTextureManager.LoadTexture("enemy_slime", "assets/Sprites/enemy_slime.png");
+else
+    mEnemyTexture = mTextureManager.GetTexture("enemy_slime");
+
+if (!mTextureManager.HasTexture("item_gold_small"))
+    mItemTexture = mTextureManager.LoadTexture("item_gold_small", "assets/Sprites/item_gold_small.png");
+else
+    mItemTexture = mTextureManager.GetTexture("item_gold_small");
+
+if (!mPlayerTexture || !mEnemyTexture || !mItemTexture)
+{
+    DebugOverlay::Get().LogError("Failed to load one or more entity textures");
+    return false;
+}
+
+
+    DebugOverlay::Get().LogInfo("Renderer initialization complete");
     return true;
 }
 
 // ============================================================================
 // Clear
-// ----------------------------------------------------------------------------
-// PURPOSE:
-//   Clear the screen to a solid color (currently black).
-//
 // ============================================================================
 void Renderer::Clear()
 {
@@ -200,10 +196,6 @@ void Renderer::Clear()
 
 // ============================================================================
 // Present
-// ----------------------------------------------------------------------------
-// PURPOSE:
-//   Present the backbuffer to the screen.
-//
 // ============================================================================
 void Renderer::Present()
 {
@@ -212,10 +204,6 @@ void Renderer::Present()
 
 // ============================================================================
 // RenderTilemap
-// ----------------------------------------------------------------------------
-// PURPOSE:
-//   High-level entry point for tilemap rendering.
-//
 // ============================================================================
 void Renderer::RenderTilemap(const Tilemap& map)
 {
@@ -227,38 +215,50 @@ void Renderer::RenderTilemap(const Tilemap& map)
 
 // ============================================================================
 // RenderPlayer
-// ----------------------------------------------------------------------------
-// PURPOSE:
-//   Draw the player using the player texture.
-//
 // ============================================================================
 void Renderer::RenderPlayer(const Player& player)
 {
-    SDL_Rect rect;
-    rect.w = static_cast<int>(player.GetWidth());
-    rect.h = static_cast<int>(player.GetHeight());
-    rect.x = static_cast<int>(player.GetX() - rect.w * 0.5f);
-    rect.y = static_cast<int>(player.GetY() - rect.h);
+    if (!mPlayerTexture)
+        return;
 
+    AABB box = player.GetAABB();
+
+    // debug .. temporary
+    std::cout << "DRAW PLAYER AT: " << box.x << ", " << box.y << "\n";
+
+    const int spriteW = 64;
+    const int spriteH = 64;
+    
+    // Align the sprite to the physics box
+    SDL_Rect rect{
+        static_cast<int>(box.x + box.w * 0.5f - spriteW * 0.5f), // center on AABB
+        static_cast<int>(box.y + box.h - spriteH),               // feet on ground
+        spriteW,
+        spriteH
+    };
+
+    // 
     SDL_RenderCopy(mRenderer, mPlayerTexture, nullptr, &rect);
 }
 
 // ============================================================================
 // RenderEnemies
-// ----------------------------------------------------------------------------
-// PURPOSE:
-//   Draw all enemies using the enemy texture.
-//
 // ============================================================================
 void Renderer::RenderEnemies(const std::vector<Enemy>& enemies)
 {
+    if (!mEnemyTexture)
+        return;
+
     for (const auto& enemy : enemies)
     {
-        SDL_Rect rect;
-        rect.w = static_cast<int>(enemy.GetWidth());
-        rect.h = static_cast<int>(enemy.GetHeight());
-        rect.x = static_cast<int>(enemy.GetX() - rect.w * 0.5f);
-        rect.y = static_cast<int>(enemy.GetY() - rect.h);
+        AABB box = enemy.GetAABB();
+
+        SDL_Rect rect{
+            static_cast<int>(box.x),
+            static_cast<int>(box.y),
+            static_cast<int>(box.w),
+            static_cast<int>(box.h)
+        };
 
         SDL_RenderCopy(mRenderer, mEnemyTexture, nullptr, &rect);
     }
@@ -266,20 +266,22 @@ void Renderer::RenderEnemies(const std::vector<Enemy>& enemies)
 
 // ============================================================================
 // RenderItems
-// ----------------------------------------------------------------------------
-// PURPOSE:
-//   Draw all dropped items using the item texture.
-//
 // ============================================================================
 void Renderer::RenderItems(const std::vector<std::unique_ptr<Item>>& items)
 {
+    if (!mItemTexture)
+        return;
+
     for (const auto& item : items)
     {
-        SDL_Rect rect;
-        rect.w = static_cast<int>(item->GetWidth());
-        rect.h = static_cast<int>(item->GetHeight());
-        rect.x = static_cast<int>(item->GetX() - rect.w * 0.5f);
-        rect.y = static_cast<int>(item->GetY() - rect.h);
+        AABB box = item->GetAABB();
+
+        SDL_Rect rect{
+            static_cast<int>(box.x),
+            static_cast<int>(box.y),
+            static_cast<int>(box.w),
+            static_cast<int>(box.h)
+        };
 
         SDL_RenderCopy(mRenderer, mItemTexture, nullptr, &rect);
     }
@@ -287,11 +289,6 @@ void Renderer::RenderItems(const std::vector<std::unique_ptr<Item>>& items)
 
 // ============================================================================
 // GetSDLRenderer
-// ----------------------------------------------------------------------------
-// PURPOSE:
-//   Temporary escape hatch for DebugOverlay, which still uses SDL directly.
-//   This will be removed once DebugOverlay is migrated into the engine.
-//
 // ============================================================================
 SDL_Renderer* Renderer::GetSDLRenderer() const
 {
