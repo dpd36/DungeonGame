@@ -112,8 +112,9 @@ void Enemy::Render(SDL_Renderer* renderer) const
 {
     if (IsDead()) return;
 
-    // State color for body
-    if (attackWindupTimer > 0.0f) {
+    if (hitFlashTimer > 0.0f) {
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255); // red hit flash
+    } else if(attackWindupTimer > 0.0f) {
         SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255); // purple attacking
     } else if (state == EnemyState::Chase) {
         SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255); // yellow chasing
@@ -130,6 +131,17 @@ void Enemy::Render(SDL_Renderer* renderer) const
     SDL_RenderFillRect(renderer, &bodyRect);
 
     attackHitbox.Render(renderer);
+}
+
+void Enemy::ApplyKnockback(bool fromRight)
+{
+    if (fromRight)
+        velocity.x = -KNOCKBACK_FORCE_X;
+    else
+        velocity.x = KNOCKBACK_FORCE_X;
+    velocity.y = KNOCKBACK_FORCE_Y;
+    isKnockedBack = true;
+    hitFlashTimer = HIT_FLASH_DURATION;
 }
 
 SDL_Rect Enemy::GetRect() const
