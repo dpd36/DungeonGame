@@ -4,5 +4,8 @@ enum class TileType
 {
     Empty = 0,
     Floor,
-    Wall
+    Wall,
+    Platform,
+    Entrance,
+    Exit
 };

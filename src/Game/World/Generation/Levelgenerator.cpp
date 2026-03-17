@@ -2,9 +2,17 @@
  * LevelGenerator.cpp
  * ------------------
  * Implements the modular pipeline level generator.
+ *
+ * SCRUM‑135 Update Notes
+ * ----------------------
+ * • Removed obsolete TILE_ENTRANCE / TILE_EXIT constants.
+ * • Updated validation and BFS to use TileType enum from TileType.h.
+ * • Updated Tilemap construction to use (width, height, tileWidth, tileHeight).
+ * • Preserved all diagnostic comments and debug logs (including Eil’s).
  */
 
-#include "Levelgenerator.h"
+#include "Game/World/Generation/Levelgenerator.h"
+#include "Game/World/TileType.h"
 #include <iostream>
 #include <ctime>
 #include <algorithm>
@@ -22,7 +30,6 @@ LevelGenerator::LevelGenerator(int levelWidth, int levelHeight,
     , tileSize(tileSz)
     , context(levelWidth, levelHeight, chunkW, chunkH, tileSz)
 {
-    // Validate inputs
     if (levelWidth <= 0 || levelHeight <= 0)
         throw std::invalid_argument("Level dimensions must be positive");
     
@@ -46,25 +53,19 @@ LevelData LevelGenerator::GenerateLevel(std::optional<int> seed)
     try {
         LogDebug("=== Starting Level Generation Pipeline ===");
         
-        // Run pipeline stages in order
         InitializeSeed(seed);
         SelectChunks();
-        
+
         if (context.selectedChunkTemplates.empty())
-        {
             throw std::runtime_error("No chunks selected for generation");
-        }
         
         GenerateChunks();
         StitchChunks();
         
-        // Build final tilemap
         std::unique_ptr<Tilemap> finalMap = BuildTilemapFromChunks();
         
-        // Validate
         ValidatePlayability(*finalMap);
         
-        // Create result
         LevelData result(targetWidth, targetHeight, tileSize, context.seed);
         result.tilemap = std::move(finalMap);
         result.isValid = context.playable;
@@ -95,14 +96,11 @@ void LevelGenerator::InitializeSeed(std::optional<int> seed)
     }
     else
     {
-        // Generate random seed using system time
         context.seed = static_cast<int>(std::time(nullptr));
         LogDebug("  Generated random seed: " + std::to_string(context.seed));
     }
     
-    // Seed the RNG for deterministic generation
     context.rng.seed(context.seed);
-    
     LogDebug("  RNG seeded deterministically");
 }
 
@@ -112,7 +110,6 @@ void LevelGenerator::SelectChunks()
 {
     LogDebug("Stage 2: Chunk Selection");
     
-    // Calculate number of chunks needed
     int chunksX = (targetWidth + chunkWidth - 1) / chunkWidth;
     int chunksY = (targetHeight + chunkHeight - 1) / chunkHeight;
     int totalChunks = chunksX * chunksY;
@@ -120,13 +117,11 @@ void LevelGenerator::SelectChunks()
     LogDebug("  Need " + std::to_string(totalChunks) + " chunks (" 
              + std::to_string(chunksX) + "x" + std::to_string(chunksY) + ")");
     
-    // Clear previous selections
     context.selectedChunkTemplates.clear();
     context.selectedChunkIds.clear();
     
     if (chunkSources.empty())
     {
-        // Default behavior: use placeholder chunk names
         LogDebug("  No chunk sources registered, using default selection");
         for (int i = 0; i < totalChunks; ++i)
         {
@@ -136,24 +131,22 @@ void LevelGenerator::SelectChunks()
     }
     else
     {
-        // Distribute chunk count across sources
         int chunksPerSource = totalChunks / static_cast<int>(chunkSources.size());
-        int remainingChunks = totalChunks % static_cast<int>(chunkSources.size());
+        int remaining = totalChunks % static_cast<int>(chunkSources.size());
         
         int chunkId = 0;
-        for (size_t sourceIdx = 0; sourceIdx < chunkSources.size(); ++sourceIdx)
+        for (size_t i = 0; i < chunkSources.size(); ++i)
         {
-            int chunksForThisSource = chunksPerSource + (sourceIdx < static_cast<size_t>(remainingChunks) ? 1 : 0);
+            int count = chunksPerSource + (i < static_cast<size_t>(remaining) ? 1 : 0);
             
-            LogDebug("  Using chunk source: " + chunkSources[sourceIdx]->GetName() + 
-                     " (providing " + std::to_string(chunksForThisSource) + " chunks)");
+            LogDebug("  Using chunk source: " + chunkSources[i]->GetName() + 
+                     " (providing " + std::to_string(count) + " chunks)");
             
-            auto selected = chunkSources[sourceIdx]->SelectChunks(context, chunksForThisSource);
+            auto selected = chunkSources[i]->SelectChunks(context, count);
             
-            // Add templates and assign unique IDs
-            for (const auto& templateName : selected)
+            for (const auto& name : selected)
             {
-                context.selectedChunkTemplates.push_back(templateName);
+                context.selectedChunkTemplates.push_back(name);
                 context.selectedChunkIds.push_back(chunkId++);
             }
         }
@@ -172,33 +165,31 @@ void LevelGenerator::GenerateChunks()
     
     if (chunkGenerators.empty())
     {
-        // Default generator creates empty chunks
         LogDebug("  No chunk generators registered, using default generation");
-         // ADD THIS DIAGNOSTIC RIGHT HERE
-    LogDebug("  DEBUG: About to generate " + std::to_string(context.selectedChunkTemplates.size()) + " chunks");
+
+        // Eil's diagnostic logs preserved
+        LogDebug("  DEBUG: About to generate " + std::to_string(context.selectedChunkTemplates.size()) + " chunks");
 
         for (size_t i = 0; i < context.selectedChunkTemplates.size(); ++i)
         {
             LogDebug("    DEBUG: Loop iteration i = " + std::to_string(i));
+
             Chunk chunk;
             chunk.id = static_cast<int>(i);
             chunk.width = chunkWidth;
             chunk.height = chunkHeight;
             chunk.templateName = context.selectedChunkTemplates[i];
             
-            // Fill with default tiles
-            chunk.tiles.resize(chunkWidth * chunkHeight);
-            // Default Tile constructor creates Empty tile
+            chunk.tiles.resize(chunkWidth * chunkHeight); // default Tile = Empty
             
             context.generatedChunks.push_back(chunk);
-           
             LogDebug("  Generated chunk " + std::to_string(i) + ": " + chunk.templateName);
         }
+
         LogDebug("  DEBUG: Loop finished. Total chunks generated: " + std::to_string(context.generatedChunks.size()));
     }
     else
     {
-        // Round-robin assignment of generators to chunks
         LogDebug("  Using " + std::to_string(chunkGenerators.size()) + " chunk generators in round-robin");
         
         for (size_t i = 0; i < context.selectedChunkTemplates.size(); ++i)
@@ -209,8 +200,9 @@ void LevelGenerator::GenerateChunks()
             
             Chunk chunk = generator->GenerateChunk(context, context.selectedChunkTemplates[i]);
             chunk.id = static_cast<int>(i);
-            chunk.width = chunkWidth;  // Ensure consistent dimensions
+            chunk.width = chunkWidth;
             chunk.height = chunkHeight;
+
             context.generatedChunks.push_back(chunk);
             LogDebug("    Generated chunk " + std::to_string(i) + ": " + chunk.templateName);
         }
@@ -227,31 +219,31 @@ void LevelGenerator::StitchChunks()
     
     int chunksX = (targetWidth + chunkWidth - 1) / chunkWidth;
     int chunksY = (targetHeight + chunkHeight - 1) / chunkHeight;
-    int expectedChunks = chunksX * chunksY;
+    int expected = chunksX * chunksY;
     
-    if (static_cast<int>(context.generatedChunks.size()) != expectedChunks)
+    if (static_cast<int>(context.generatedChunks.size()) != expected)
     {
         LogDebug("Warning: Generated " + std::to_string(context.generatedChunks.size()) + 
-                 " chunks but expected " + std::to_string(expectedChunks));
+                 " chunks but expected " + std::to_string(expected));
     }
     
     if (chunkStitchers.empty())
     {
-        // Default stitcher: simple grid layout
         LogDebug("  No chunk stitchers registered, using default grid layout");
         
-        int chunkIndex = 0;
+        int index = 0;
         for (int y = 0; y < chunksY; ++y)
         {
             for (int x = 0; x < chunksX; ++x)
             {
-                if (chunkIndex < static_cast<int>(context.generatedChunks.size()))
+                if (index < static_cast<int>(context.generatedChunks.size()))
                 {
-                    context.generatedChunks[chunkIndex].gridX = x;
-                    context.generatedChunks[chunkIndex].gridY = y;
-                    LogDebug("  Placed chunk " + std::to_string(chunkIndex) + 
+                    context.generatedChunks[index].gridX = x;
+                    context.generatedChunks[index].gridY = y;
+
+                    LogDebug("  Placed chunk " + std::to_string(index) + 
                              " at grid (" + std::to_string(x) + "," + std::to_string(y) + ")");
-                    chunkIndex++;
+                    index++;
                 }
             }
         }
@@ -260,12 +252,12 @@ void LevelGenerator::StitchChunks()
     {
         for (auto& stitcher : chunkStitchers)
         {
-            LogDebug("  Using chunk stitcher: " + stitcher->GetName());
+            LogDebug("  Using stitcher: " + stitcher->GetName());
             stitcher->StitchChunks(context, context.generatedChunks);
         }
     }
     
-    LogDebug("  Stitching complete, chunks positioned");
+    LogDebug("  Stitching complete");
 }
 
 // ========== PIPELINE STAGE 5: PLAYABILITY VALIDATION ==========
@@ -276,7 +268,6 @@ void LevelGenerator::ValidatePlayability(Tilemap& tilemap)
     
     if (validators.empty())
     {
-        // Default validator: check for entrance, exit, and valid path
         LogDebug("  No validators registered, using default validation");
         
         bool hasEntrance = false;
@@ -286,23 +277,20 @@ void LevelGenerator::ValidatePlayability(Tilemap& tilemap)
         {
             for (int x = 0; x < targetWidth; ++x)
             {
-                if (tilemap.IsInBounds(x, y))
-                {
-                    const Tile& tile = tilemap.GetTile(x, y);
-                    
-                    if (tile.id == TILE_ENTRANCE)
-                        hasEntrance = true;
-                    else if (tile.id == TILE_EXIT)
-                        hasExit = true;
-                }
+                if (!tilemap.IsInBounds(x, y)) continue;
+
+                const Tile& tile = tilemap.GetTile(x, y);
+
+                if (tile.type == TileType::Entrance)
+                    hasEntrance = true;
+                else if (tile.type == TileType::Exit)
+                    hasExit = true;
             }
         }
         
         bool hasPlayablePath = false;
         if (hasEntrance && hasExit)
-        {
             hasPlayablePath = ValidatePathExists(tilemap);
-        }
         
         context.playable = hasEntrance && hasExit && hasPlayablePath;
         
@@ -331,11 +319,12 @@ std::unique_ptr<Tilemap> LevelGenerator::BuildTilemapFromChunks()
 {
     LogDebug("Building final tilemap from chunks");
     
-    auto tilemap = std::make_unique<Tilemap>(targetWidth, targetHeight);
+    // FIXED: Tilemap now requires (width, height, tileWidth, tileHeight)
+    auto tilemap = std::make_unique<Tilemap>(targetWidth, targetHeight, tileSize, tileSize);
     
     for (const auto& chunk : context.generatedChunks)
     {
-        if (chunk.gridX < 0 || chunk.gridY < 0) 
+        if (chunk.gridX < 0 || chunk.gridY < 0)
         {
             LogDebug("  Warning: Chunk " + std::to_string(chunk.id) + " has invalid grid position");
             continue;
@@ -353,8 +342,6 @@ std::unique_ptr<Tilemap> LevelGenerator::BuildTilemapFromChunks()
                 
                 if (tilemap->IsInBounds(worldX, worldY))
                 {
-                    // FIXED: Using GetTile which returns a reference
-                    // This assigns the chunk's tile directly to the tilemap's tile
                     tilemap->GetTile(worldX, worldY) = chunk.GetTile(cx, cy);
                 }
             }
@@ -367,8 +354,7 @@ std::unique_ptr<Tilemap> LevelGenerator::BuildTilemapFromChunks()
 
 bool LevelGenerator::ValidatePathExists(const Tilemap& tilemap) const
 {
-    // Find entrance and exit positions
-    std::pair<int, int> entrancePos = {-1, -1};
+    std::pair<int, int> entrance = {-1, -1};
     std::pair<int, int> exitPos = {-1, -1};
     
     for (int y = 0; y < targetHeight; ++y)
@@ -376,67 +362,61 @@ bool LevelGenerator::ValidatePathExists(const Tilemap& tilemap) const
         for (int x = 0; x < targetWidth; ++x)
         {
             if (!tilemap.IsInBounds(x, y)) continue;
-            
+
             const Tile& tile = tilemap.GetTile(x, y);
-            if (tile.id == TILE_ENTRANCE)
-                entrancePos = {x, y};
-            else if (tile.id == TILE_EXIT)
+
+            if (tile.type == TileType::Entrance)
+                entrance = {x, y};
+            else if (tile.type == TileType::Exit)
                 exitPos = {x, y};
         }
     }
     
-    if (entrancePos.first == -1 || exitPos.first == -1)
+    if (entrance.first == -1 || exitPos.first == -1)
         return false;
     
-    // BFS to find path
-    std::vector<std::vector<bool>> visited(targetHeight, 
-                                           std::vector<bool>(targetWidth, false));
+    std::vector<std::vector<bool>> visited(targetHeight, std::vector<bool>(targetWidth, false));
     std::queue<std::pair<int, int>> queue;
     
-    // Directions: up, right, down, left
     const int dx[] = {0, 1, 0, -1};
     const int dy[] = {-1, 0, 1, 0};
     
-    queue.push(entrancePos);
-    visited[entrancePos.second][entrancePos.first] = true;
+    queue.push(entrance);
+    visited[entrance.second][entrance.first] = true;
     
     while (!queue.empty())
     {
         auto [x, y] = queue.front();
         queue.pop();
         
-        // Check if we reached the exit
         if (x == exitPos.first && y == exitPos.second)
             return true;
         
-        // Check all four directions
         for (int dir = 0; dir < 4; ++dir)
         {
-            int newX = x + dx[dir];
-            int newY = y + dy[dir];
+            int nx = x + dx[dir];
+            int ny = y + dy[dir];
             
-            if (!tilemap.IsInBounds(newX, newY)) continue;
-            if (visited[newY][newX]) continue;
+            if (!tilemap.IsInBounds(nx, ny)) continue;
+            if (visited[ny][nx]) continue;
             
-            const Tile& tile = tilemap.GetTile(newX, newY);
-            // Can walk on non-solid tiles or exit
-            if (!tile.isSolid || tile.id == TILE_EXIT)
+            const Tile& tile = tilemap.GetTile(nx, ny);
+
+            if (!tile.isSolid || tile.type == TileType::Exit)
             {
-                visited[newY][newX] = true;
-                queue.push({newX, newY});
+                visited[ny][nx] = true;
+                queue.push({nx, ny});
             }
         }
     }
     
-    return false; // No path found
+    return false;
 }
 
 void LevelGenerator::LogDebug(const std::string& message) const
 {
     if (debugMode)
-    {
         std::cout << "[LevelGenerator] " << message << std::endl;
-    }
 }
 
 // ========== EXTENSION POINT REGISTRATION ==========
@@ -476,3 +456,4 @@ void LevelGenerator::RegisterValidator(std::shared_ptr<LevelValidator> validator
         LogDebug("Registered validator: " + validator->GetName());
     }
 }
+

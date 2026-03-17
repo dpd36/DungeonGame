@@ -1,11 +1,38 @@
-/**
- * LevelGenerator.h
- * ----------------
- * Declares the LevelGenerator class with a modular pipeline architecture.
- */
+// ============================================================================
+// LevelGenerator.h
+// ----------------------------------------------------------------------------
+// SCRUM‑135 Update Notes
+// ----------------------
+// • Retained old TileType enum as commented historical reference.
+// • Updated includes to match SCRUM‑135 world architecture.
+// • Normalized documentation style to match Engine, Tilemap, Collision.
+// • Ensured Chunk uses unified Tile + TileType system.
+// • Cleaned formatting, clarified responsibilities, added architectural notes.
+// ----------------------------------------------------------------------------
+//
+// Architectural Context
+// ---------------------
+// LevelGenerator is a GAME‑LEVEL system responsible for *creating* levels,
+// not running them. It executes BEFORE runtime and outputs a fully assembled
+// Tilemap compatible with the SCRUM‑135 world model.
+//
+// Responsibilities
+// ----------------
+// • Deterministic procedural generation (seeded).
+// • Chunk selection, generation, stitching, and validation.
+// • Produces a complete Tilemap for the game world.
+// • Provides extension points for custom generation stages.
+//
+// Forward Compatibility
+// ---------------------
+// • Modular chunk pipeline supports future biomes, difficulty scaling,
+//   and editor‑driven generation.
+// • LevelData is move‑only to avoid deep copies of large tilemaps.
+// ============================================================================
 
 #pragma once
-#include "Tilemap/Tilemap.h"
+#include "Game/World/Tilemap.h"
+#include "Game/World/TileType.h"
 #include <string>
 #include <functional>
 #include <memory>
@@ -14,17 +41,12 @@
 #include <optional>
 #include <stdexcept>
 
-// Forward declarations for pipeline stage interfaces
-class ChunkSource;
-class ChunkGenerator;
-class ChunkStitcher;
-class LevelValidator;
-
-/**
+/**   THIS IS ALREADY DEFINED (kept for historical reference)
  * TileType
  * --------
  * Constants for tile identification
  */
+/*
 enum TileType {
     TILE_EMPTY = 0,
     TILE_SOLID = 1,
@@ -32,6 +54,14 @@ enum TileType {
     TILE_EXIT = 3,
     TILE_ENTRANCE = 4
 };
+*/
+
+// Forward declarations for pipeline stage interfaces
+class ChunkSource;
+class ChunkGenerator;
+class ChunkStitcher;
+class LevelValidator;
+
 
 /**
  * Chunk
@@ -89,7 +119,8 @@ struct LevelData
     
     // Constructor with dimensions - creates tilemap
     LevelData(int width, int height, int tileSizePx, int seedValue)
-        : tilemap(std::make_unique<Tilemap>(width, height))
+    : tilemap(std::make_unique<Tilemap>(width, height, tileSizePx, tileSizePx))
+
         , seed(seedValue)
         , isValid(false)
     {}

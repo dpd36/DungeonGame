@@ -20,8 +20,6 @@ set(GAME_SOURCES
     # Engine/DebugSystem
     ${PROJECT_SOURCE_DIR}/src/Engine/DebugSystem/DebugOverlay.cpp
 
-    src/Level/Levelgenerator.cpp
-
     # Engine/Input
     ${PROJECT_SOURCE_DIR}/src/Engine/Input/InputHandler.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Input/InputSystem.cpp
@@ -79,6 +77,10 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/World/Tilemap.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapLoader.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/SpawnSafetySystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/Random.cpp
+
+    # Game/World/Generation
+    ${PROJECT_SOURCE_DIR}/src/Game/World/Generation/Levelgenerator.cpp
 
     # Tests
     ${PROJECT_SOURCE_DIR}/src/Tests/TestChunkLoading.cpp

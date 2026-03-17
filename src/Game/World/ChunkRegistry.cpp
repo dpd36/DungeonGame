@@ -22,9 +22,11 @@
 #include "Game/World/ChunkRegistry.h"
 #include "Engine/Resources/ChunkTemplateLoader.h"
 
+#include <iostream>
 #include <algorithm>
 #include <filesystem>
 #include <stdexcept>
+#include "Game/World/Random.h"
 
 
 namespace fs = std::filesystem;
