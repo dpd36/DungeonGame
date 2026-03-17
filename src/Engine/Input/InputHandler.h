@@ -39,6 +39,8 @@ public:
     bool IsAttackJPressed() const;
     bool IsAttackKPressed() const;
     bool IsAnyAttackPressed() const;  // Helper: true if any attack key pressed
+    bool IsAttackPressed() const { return IsAnyAttackPressed(); }
+
 
     // Rebinding support (for future menu)
     void SetKeyBinding(Action action, SDL_Scancode key);

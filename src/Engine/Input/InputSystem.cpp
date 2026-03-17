@@ -1,0 +1,47 @@
+/**
+ * @file InputSystem.cpp
+ * @brief Implementation of centralized keyboard input polling.
+ *
+ * This module provides a single, engine-level entry point for retrieving
+ * per-frame keyboard input. It replaces the legacy direct SDL input
+ * handling that previously lived inside Player.cpp before the FSM
+ * migration. All gameplay systems should consume InputSnapshot rather
+ * than querying SDL directly.
+ *
+ * @note 2026-03-17 (SCRUM-138: Fix Player Attack Not Triggering)
+ *       - Implemented InputSystem::Poll() to restore input pipeline.
+ *       - Added attackPressed and jumpPressed mapping.
+ *       - Reconnected Player.cpp → PlayerFSM input flow.
+ *       - Eliminated all remaining SDL_GetKeyboardState usage from
+ *         gameplay code.
+ *
+ * @note Architectural Intent
+ *       - Maintain strict separation between input collection and
+ *         gameplay logic.
+ *       - Ensure deterministic, frame-stable input snapshots.
+ *       - Provide a single source of truth for keyboard input.
+ *       - Prepare for future expansion (controller input, rebinding,
+ *         input buffering, ECS integration).
+ */
+
+#include "Engine/Input/InputSystem.h"
+
+InputSnapshot InputSystem::Poll()
+{
+    InputSnapshot snapshot;
+
+    // Retrieve SDL keyboard state
+    const Uint8* state = SDL_GetKeyboardState(NULL);
+
+    // Movement keys
+    snapshot.left  = state[SDL_SCANCODE_A];
+    snapshot.right = state[SDL_SCANCODE_D];
+    snapshot.up    = state[SDL_SCANCODE_W];
+    snapshot.down  = state[SDL_SCANCODE_S];
+
+    // Action keys
+    snapshot.jumpPressed   = state[SDL_SCANCODE_SPACE];
+    snapshot.attackPressed = state[SDL_SCANCODE_J]; // Attack key mapping
+
+    return snapshot;
+}

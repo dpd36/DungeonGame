@@ -1,3 +1,29 @@
+/**
+ * @file PlayerFSM.cpp
+ * @brief Finite State Machine controlling all player locomotion and combat states.
+ *
+ * The PlayerFSM owns the active PlayerState instance and is responsible for:
+ *   - Constructing the correct state via CreateState()
+ *   - Delegating per-frame updates to the active state
+ *   - Handling transitions with proper Exit() → Enter() sequencing
+ *   - Maintaining the current PlayerStateID
+ *
+ * This FSM is intentionally lightweight and delegates all gameplay logic
+ * to the individual PlayerState subclasses (Grounded, Jumping, Falling,
+ * Dashing, Attacking).
+ *
+ * @note 2026-03-17 (SCRUM-138: Fix Player Attack Not Triggering)
+ *       - Verified AttackingState is correctly constructed and reachable.
+ *       - Ensured GroundedState → AttackingState transition is functional.
+ *       - Updated documentation to match engine-wide style.
+ *
+ * @note Architectural Intent
+ *       - PlayerFSM should contain *only* state management logic.
+ *       - All physics, input, and combat logic belongs inside the states.
+ *       - PlayerFSM must never contain movement or attack logic.
+ *       - State creation is centralized to ensure consistency and maintainability.
+ */
+
 #include "Game/Player/PlayerFSM/PlayerFSM.h"
 #include "Game/Player/PlayerFSM/StateNames.h"
 #include "Engine/DebugSystem/FSMLog.h"
@@ -13,7 +39,7 @@
 #include <iostream>
 
 /**
- * Initializes the FSM by creating the Grounded state and calling Enter().
+ * @brief Initializes the FSM by creating the Grounded state and calling Enter().
  */
 PlayerFSM::PlayerFSM(Player& player)
     : player(player)
@@ -24,15 +50,15 @@ PlayerFSM::PlayerFSM(Player& player)
 }
 
 /**
- * Delegates per-frame behavior to the active state.
+ * @brief Delegates per-frame behavior to the active state.
  */
 void PlayerFSM::Update(float dt) {
     currentState->Update(dt);
 }
 
 /**
- * Handles transitions between states.
- * Ensures proper Exit() and Enter() calls.
+ * @brief Handles transitions between states.
+ *        Ensures proper Exit() and Enter() calls.
  */
 void PlayerFSM::ChangeState(PlayerStateID newID) {
     if (newID == currentID)
@@ -61,8 +87,8 @@ void PlayerFSM::ChangeState(PlayerStateID newID) {
 }
 
 /**
- * Factory method that constructs the correct state object.
- * Each state receives references to the Player and FSM.
+ * @brief Factory method that constructs the correct state object.
+ *        Each state receives references to the Player and FSM.
  */
 std::unique_ptr<PlayerState> PlayerFSM::CreateState(PlayerStateID id) {
     switch (id) {
@@ -85,4 +111,3 @@ std::unique_ptr<PlayerState> PlayerFSM::CreateState(PlayerStateID id) {
     // Should never happen
     return nullptr;
 }
-

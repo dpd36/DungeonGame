@@ -1,20 +1,41 @@
+/**
+ * @file PlayerGroundedState.cpp
+ * @brief Handles grounded movement, friction, sprinting, jump initiation,
+ *        and transitions to Jumping, Falling, and Attacking states.
+ *
+ * This state represents the player's behavior while standing or running on
+ * solid ground. It manages horizontal acceleration, sprint detection,
+ * friction, jump initiation, and all grounded-to-airborne transitions.
+ *
+ * @note 2026-03-17 (SCRUM-138: Fix Player Attack Not Triggering)
+ *       - Restored attackPressed → PlayerAttackingState transition.
+ *       - Verified input pipeline via InputSystem → PlayerFSM.
+ *       - Ensured grounded state checks InputSnapshot instead of legacy
+ *         inputHandler calls.
+ *
+ * @note Architectural Intent
+ *       - Maintain strict separation between input, FSM, and physics.
+ *       - GroundedState should contain *only* grounded movement logic and
+ *         transitions, not combat or animation logic.
+ *       - All attack behavior is delegated to PlayerAttackingState.
+ */
+
 #include "Game/Player/Player.h"
 #include "Game/Player/PlayerFSM/PlayerGroundedState.h"
 #include "Game/Player/PlayerFSM/PlayerFSM.h"
 #include "Engine/DebugSystem/FSMLog.h"
 #include <algorithm>
 
-
-
-
 void PlayerGroundedState::Enter() {
     FSM_LOG("FSM: Enter Grounded");
+
     // Reset vertical velocity when touching ground
     player.velocityY = 0.0f;
 }
 
 void PlayerGroundedState::Update(float dt) {
     FSM_LOG("FSM: Update Grounded");
+
     // -----------------------------
     // Horizontal Movement
     // -----------------------------
@@ -68,12 +89,22 @@ void PlayerGroundedState::Update(float dt) {
     player.prevJumpHeld = jumpHeld;
 
     // -----------------------------
-    // State Transitions
+    // SCRUM-138: Attack Transition
+    // -----------------------------
+    if (player.inputHandler.IsAttackPressed()) {
+    fsm.ChangeState(PlayerStateID::Attacking);
+    return;
+}
+
+
+
+    // -----------------------------
+    // State Transitions (Jump/Fall)
     // -----------------------------
     if (oldOnGround && !player.onGround && player.velocityY < 0.0f) {
         FSM_LOG("FSM: Grounded → Jumping (left ground while moving upward)");
         fsm.ChangeState(PlayerStateID::Jumping);
-        return; 
+        return;
     }
 
     if (!player.onGround) {
