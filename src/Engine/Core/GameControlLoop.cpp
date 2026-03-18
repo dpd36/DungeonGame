@@ -24,6 +24,7 @@
  *       - Prepared GameControlLoop for upcoming ECS migration and unified collision layer.
  */
 
+#include "ECS/EntityRegistry.h"
 #include "Engine/Core/GameControlLoop.h"
 #include "Engine/Resources/TilesetLoader.h"
 #include "Game/World/TilemapLoader.h"
@@ -46,6 +47,10 @@ GameControlLoop::GameControlLoop(Renderer* renderer)
     freq = static_cast<double>(SDL_GetPerformanceFrequency());
 }
 
+
+// Global ECS registry (same pattern as Renderer, TextureManager, etc.)
+    ECS::EntityRegistry g_EntityRegistry;
+
 // ============================================================================
 // Init
 // ----------------------------------------------------------------------------
@@ -53,6 +58,18 @@ GameControlLoop::GameControlLoop(Renderer* renderer)
 // ============================================================================
 bool GameControlLoop::Init()
 {
+    {
+        // ECS registry is now available for systems and component storage
+
+        // InitRenderer();
+        // InitTextureManager();
+        // InitDebugOverlay();
+        // InitTilemapLoader();
+        // InitInput();
+        
+    }
+
+
     // SCRUM‑130: Validate tileset loading
     {
         TilesetLoader loader;
