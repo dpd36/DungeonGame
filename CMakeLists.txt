@@ -42,6 +42,10 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/Tileset.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/TilesetLoader.cpp
 
+    # ECS
+    ${PROJECT_SOURCE_DIR}/src/ECS/ComponentStorage.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/EntityRegistry.cpp
+
 
     # Game/Player
     ${PROJECT_SOURCE_DIR}/src/Game/Player/Player.cpp
