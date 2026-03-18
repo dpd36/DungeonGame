@@ -43,7 +43,6 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/TilesetLoader.cpp
 
     # ECS
-    ${PROJECT_SOURCE_DIR}/src/ECS/ComponentStorage.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/EntityRegistry.cpp
 
 
