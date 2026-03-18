@@ -26,5 +26,12 @@ namespace ECS
         virtual void Update(EntityRegistry& registry,
                             ComponentManager& components,
                             float dt) = 0;
+
+        virtual void FixedUpdate(EntityRegistry& registry,
+                            ComponentManager& components,
+                            float fixedDt)
+        {
+            // default no-op
+        }
     };
 }
