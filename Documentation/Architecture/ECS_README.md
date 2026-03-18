@@ -124,6 +124,76 @@ Systems never store data; they only process it.
 
 ---
 
+## SystemManager
+
+The **SystemManager** is responsible for orchestrating all ECS `System` instances. It does not own entities or components; instead, it coordinates the execution of systems that operate on them. Systems are lightweight logic units (e.g., MovementSystem, CollisionSystem, CombatSystem) that read/write components through the `ComponentManager` and query entity state through the `EntityRegistry`.
+
+### Responsibilities
+- Own and manage all registered `System` instances  
+- Execute systems in a deterministic order each frame  
+- Allow systems to be enabled or disabled at runtime  
+- Support basic ordering via integer order keys  
+- Provide type‑safe system registration  
+- Maintain stable ordering for systems with equal order keys  
+
+The SystemManager does **not**:
+- Store components (see `ComponentManager`)  
+- Own entities (see `EntityRegistry`)  
+- Contain gameplay logic  
+- Know which components a system uses  
+
+### System Ordering
+Each system is assigned an integer **order key** when registered:
+
+- Lower order values run earlier  
+- Systems with equal order preserve insertion order (stable sort)  
+- Order can be changed at runtime via `SetOrder<T>(newOrder)`  
+
+This provides a simple, scalable way to express dependencies:
+```
+InputSystem       (0)
+MovementSystem    (10)
+CollisionSystem   (20)
+CombatSystem      (30)
+AnimationSystem   (40)
+```
+
+This avoids subtle bugs such as collision running before movement or animation running before state updates.
+
+### Enable / Disable Systems
+Systems can be toggled at runtime:
+
+- Useful for debugging  
+- Useful for pausing subsystems  
+- Useful for disabling expensive systems in menus or cutscenes  
+
+Disabled systems remain registered but are skipped during `UpdateAll()`.
+
+### Execution Model
+Each frame, the SystemManager:
+
+1. Sorts systems by order key (if dirty)  
+2. Iterates through all systems  
+3. Skips disabled systems  
+4. Calls `Update(registry, components, dt)` on each enabled system  
+
+This ensures deterministic, predictable system execution.
+
+### Example Usage
+```cpp
+systemManager.AddSystem<InputSystem>(0);
+systemManager.AddSystem<MovementSystem>(10);
+systemManager.AddSystem<CollisionSystem>(20);
+
+// Disable combat during cutscenes
+systemManager.Disable<CombatSystem>();
+
+// Change ordering at runtime
+systemManager.SetOrder<AnimationSystem>(50);
+```
+
+---
+
 ## 5. Why ECS?
 ECS solves the problems caused by inheritance‑based gameplay code:
 
