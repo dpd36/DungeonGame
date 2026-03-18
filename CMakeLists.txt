@@ -44,6 +44,10 @@ set(GAME_SOURCES
 
     # ECS
     ${PROJECT_SOURCE_DIR}/src/ECS/EntityRegistry.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AISystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AnimationSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/RendererSystem.cpp
 
 
     # Game/Player
