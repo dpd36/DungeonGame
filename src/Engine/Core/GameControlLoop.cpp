@@ -22,9 +22,25 @@
  *       - Standardized physics update order (input → fixed physics → variable logic → render).
  *       - Updated enemy integration to use temporary Enemy::Update(dt, player) signature.
  *       - Prepared GameControlLoop for upcoming ECS migration and unified collision layer.
- */
+ *
+  * @note 2026-03-18 (SCRUM‑163)
+ *       - Integrated ECS SystemManager into GameControlLoop.
+ *       - Added SystemOrder.h for centralized system ordering.
+ *       - Registered AI, Physics, Animation, and Renderer systems.
+ *       - Replaced direct update logic with ECS pipeline execution.
+ *       - Updated documentation to reflect ECS integration.
+ * */
 
 #include "ECS/EntityRegistry.h"
+#include "ECS/SystemManager.h"
+#include "ECS/SystemOrder.h"
+#include "ECS/ComponentManager.h"
+
+#include "ECS/Systems/AISystem.h"
+#include "ECS/Systems/AnimationSystem.h"
+#include "ECS/Systems/PhysicsSystem.h"
+#include "ECS/Systems/RendererSystem.h"
+
 #include "Engine/Core/GameControlLoop.h"
 #include "Engine/Resources/TilesetLoader.h"
 #include "Game/World/TilemapLoader.h"
@@ -34,6 +50,19 @@
 #include "Game/World/SpawnSafetySystem.h"
 #include "Engine/Rendering/TextureManager.h"
 #include <format>
+
+using namespace ECS;
+
+
+// ============================================================================
+// Global ECS registry
+// ----------------------------------------------------------------------------
+// Same pattern as Renderer, TextureManager, etc.
+// ============================================================================
+ECS::EntityRegistry g_EntityRegistry;
+ECS::ComponentManager g_ComponentManager;
+ECS::SystemManager systemManager;
+
 
 // ============================================================================
 // Constructor
@@ -47,14 +76,12 @@ GameControlLoop::GameControlLoop(Renderer* renderer)
     freq = static_cast<double>(SDL_GetPerformanceFrequency());
 }
 
-
-// Global ECS registry (same pattern as Renderer, TextureManager, etc.)
-    ECS::EntityRegistry g_EntityRegistry;
-
 // ============================================================================
 // Init
 // ----------------------------------------------------------------------------
-// Loads tileset, initializes gameplay systems, and spawns enemies.
+// Initializes engine subsystems, loads tileset, spawns entities, and registers
+// ECS systems into the SystemManager. SCRUM‑163 integrates the ECS execution
+// pipeline into the GameControlLoop, enabling modular system updates.
 // ============================================================================
 bool GameControlLoop::Init()
 {
@@ -66,9 +93,8 @@ bool GameControlLoop::Init()
         // InitDebugOverlay();
         // InitTilemapLoader();
         // InitInput();
-        
-    }
 
+    }
 
     // SCRUM‑130: Validate tileset loading
     {
@@ -167,13 +193,24 @@ bool GameControlLoop::Init()
                    std::to_string(safeY) + ")");
     }
 
+    // ------------------------------------------------------------------------
+    // SCRUM‑163: Register ECS systems
+    // ------------------------------------------------------------------------
+    systemManager.AddSystem<AISystem>(SystemOrder::systemOrder_AI);
+    systemManager.AddSystem<PhysicsSystem>(SystemOrder::systemOrder_Physics);
+    systemManager.AddSystem<AnimationSystem>(SystemOrder::systemOrder_Animation);
+    systemManager.AddSystem<RendererSystem>(SystemOrder::systemOrder_Renderer);
+
+    Log::Debug("GameControlLoop::Init - ECS systems registered");
+
     return true;
 }
 
 // ============================================================================
 // Run
 // ----------------------------------------------------------------------------
-// Main game loop using accumulator-based fixed timestep.
+// Main game loop using accumulator-based fixed timestep. SCRUM‑163 integrates
+// ECS SystemManager execution into the loop, replacing ad-hoc update calls.
 // ============================================================================
 void GameControlLoop::Run()
 {
@@ -252,84 +289,30 @@ void GameControlLoop::ProcessInput()
 // ============================================================================
 // Update (variable timestep)
 // ----------------------------------------------------------------------------
-// Handles non-physics logic: player FSM, enemy AI, item updates.
+// SCRUM‑163: Delegates variable-step logic to ECS systems via SystemManager.
 // ============================================================================
 void GameControlLoop::Update(float dt)
 {
-    if (player)
-        player->Update(dt);
+    systemManager.UpdateAll(g_EntityRegistry, g_ComponentManager, dt);
 
-    for (auto& enemy : enemies)
-        enemy.Update(dt, *player);
 }
 
 // ============================================================================
 // FixedUpdate (fixed timestep)
 // ----------------------------------------------------------------------------
-// Handles deterministic physics: movement + tile collisions.
+// SCRUM‑163: Delegates deterministic physics updates to ECS systems.
 // ============================================================================
 void GameControlLoop::FixedUpdate(float fixedDt)
 {
-    // ----------------------------
-    // Player Physics + Collision
-    // ----------------------------
-    if (player)
-    {
-        // --------------------------------------------------------------------
-        // 1. Player physics (gravity + FSM + movement)
-        // --------------------------------------------------------------------
-        player->UpdatePhysics(fixedDt);
+    systemManager.UpdateAll(g_EntityRegistry, g_ComponentManager, fixedDt);
 
-        // --------------------------------------------------------------------
-        // 2. FINAL VELOCITY CLAMP (CRITICAL)
-        // --------------------------------------------------------------------
-        // The FSM overwrites fall speed inside Player::UpdatePhysics.
-        // If we do not clamp here, collision sees an unclamped velocity
-        // (e.g., 700), causing tunneling through the floor.
-        player->velocityY = std::min(player->velocityY, player->MAX_FALL_SPEED);
-
-        // --------------------------------------------------------------------
-        // 3. Build AABB from updated position
-        // --------------------------------------------------------------------
-        AABB box = player->GetAABB();
-
-        // --------------------------------------------------------------------
-        // 4. Reset grounded state (collision resolver will set it)
-        // --------------------------------------------------------------------
-        bool grounded = false;
-
-        // --------------------------------------------------------------------
-        // 5. Resolve collisions (writes into box, vx, vy, grounded)
-        // --------------------------------------------------------------------
-        float vx = player->velocityX;
-        float vy = player->velocityY;
-
-        ResolveTileCollisionsFloat(box, vx, vy, grounded, tilemap);
-
-        // --------------------------------------------------------------------
-        // 6. Apply corrected physics back to player
-        // --------------------------------------------------------------------
-        player->positionX = box.x + box.w * 0.5f; // feet-centered X
-        player->positionY = box.y + box.h;        // feet Y
-        player->velocityX = vx;
-        player->velocityY = vy;
-        player->SetOnGround(grounded);
-    }
-
-    // ----------------------------
-    // Enemy Physics
-    // ----------------------------
-    if (player)
-    {
-        for (auto& enemy : enemies)
-            enemy.Update(fixedDt, *player);
-    }
 }
 
 // ============================================================================
 // Render
 // ----------------------------------------------------------------------------
-// Draws world, player, enemies, items, and debug overlay.
+// Draws world, player, enemies, items, and debug overlay. Rendering will be
+// migrated into RendererSystem in a future sprint (post SCRUM‑163).
 // ============================================================================
 void GameControlLoop::Render() const
 {
