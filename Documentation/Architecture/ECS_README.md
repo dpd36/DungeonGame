@@ -36,16 +36,77 @@ The registry is the foundation of the ECS and must be initialized before any sys
 
 ---
 
-## 3. Component Storage
-Each component type (Transform, Physics, Animation, AI, etc.) is stored in a dedicated `ComponentStorage<T>`.
+## 3. Component Storage Layer (SCRUM‑161)
 
-**Features:**
-- O(1) Add / Remove / Get  
-- Dense, cache‑friendly arrays  
-- Sparse index table for fast lookup  
-- One storage per component type  
+The Component Storage layer is responsible for holding all component data in a
+cache‑friendly, type‑segregated format. Each component type (e.g., Position,
+Velocity, Health) has its own `ComponentStorage<T>` instance.
 
-Systems use these storages to read and write component data.
+### 3.1 ComponentStorage<T>
+
+`ComponentStorage<T>` is a templated, header‑only class that stores components
+using a **sparse/dense array layout**:
+
+- **Dense array (`m_components`)**  
+  Stores all component values contiguously for fast iteration.
+
+- **Owners array (`m_owners`)**  
+  Parallel to the dense array; stores the `Entity::ID` for each component.
+
+- **Sparse array (`m_sparse`)**  
+  Maps `Entity::ID → dense index` or `-1` if the entity does not have this component.
+
+This design provides:
+
+- **O(1)** Add, Remove, Has, and Get operations  
+- **Cache‑friendly iteration** for systems  
+- **No inheritance, no virtual calls, no gameplay logic**  
+- **Strict separation of data from behavior**
+
+Each component type has exactly one storage instance, created on demand.
+
+### 3.2 ComponentManager
+
+`ComponentManager` owns and manages all `ComponentStorage<T>` instances. It
+provides:
+
+- **Type‑safe access** via `GetStorage<T>()`
+- **Lazy creation** of storages when first requested
+- **Centralized cleanup** of components belonging to destroyed entities
+- **Type‑erased internal storage** (no macros or registration boilerplate)
+
+The manager does *not* implement gameplay logic. It only coordinates storage and
+lifecycle.
+
+### 3.3 Cleanup Strategy (Option B)
+
+The ECS uses a centralized cleanup model:
+
+- `EntityRegistry` is the **single source of truth** for entity liveness.
+- `ComponentManager` periodically calls `CleanupDestroyedEntities()`.
+- Each storage removes components for entities that are no longer alive.
+
+This keeps `ComponentStorage<T>` simple and predictable while ensuring that
+component data never outlives its entity.
+
+### 3.4 Summary
+
+The Component Storage layer provides the foundation for all ECS systems:
+
+```
+[ EntityRegistry ]  →  owns entity lifecycle
+[ ComponentManager ] → owns all component storages
+[ ComponentStorage<T> ] → stores data for each component type
+
+```
+
+This architecture ensures:
+
+- Fast iteration  
+- Predictable memory layout  
+- Clean separation of concerns  
+- Scalable, data‑driven entity behavior  
+
 
 ---
 
