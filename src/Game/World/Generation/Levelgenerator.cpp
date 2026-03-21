@@ -594,6 +594,56 @@ void LevelGenerator::LogDebug(const std::string& message) const
         std::cout << "[LevelGenerator] " << message << std::endl;
 }
 
+
+// Force one simple open path from near the entrance to near the exit.
+// This is a simple safety net so validation can find a path even if
+// chunk stitching is not fully connectivity-aware yet.
+void LevelGenerator::ForceSimplePath(Tilemap& tilemap)
+{
+    int x = 1;
+    int y = 1;
+
+    int targetX = targetWidth - 2;
+    int targetY = targetHeight - 2;
+
+    // Open a horizontal corridor from left to right.
+   // CHANGE #16: Do NOT overwrite entrance/exit tiles
+while (x < targetX)
+{
+    Tile& tile = tilemap.GetTile(x, y);
+
+    // Protect special tiles
+    if (tile.type != TileType::Entrance && tile.type != TileType::Exit)
+    {
+        tile.isSolid = false;
+        tile.type = TileType::Empty;
+        tile.id = 0;
+        tile.isHazard = false;
+        tile.isOneWay = false;
+    }
+
+    ++x;
+}
+
+while (y < targetY)
+{
+    Tile& tile = tilemap.GetTile(x, y);
+
+    // Protect special tiles
+    if (tile.type != TileType::Entrance && tile.type != TileType::Exit)
+    {
+        tile.isSolid = false;
+        tile.type = TileType::Empty;
+        tile.id = 0;
+        tile.isHazard = false;
+        tile.isOneWay = false;
+    }
+
+    ++y;
+}
+
+    LogDebug("Forced simple path from entrance area to exit area");
+}
 // ========== EXTENSION POINT REGISTRATION ==========
 
 void LevelGenerator::RegisterChunkSource(std::shared_ptr<ChunkSource> source)
