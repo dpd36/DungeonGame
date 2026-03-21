@@ -399,13 +399,12 @@ void LevelGenerator::GenerateChunks()
     LogDebug("Stage 3: Chunk Generation");
 
     context.generatedChunks.clear();
-    
+
     if (chunkGenerators.empty())
     {
-        LogDebug("  No chunk generators registered, using default generation");
-
-        // Eil's diagnostic logs preserved
-        LogDebug("  DEBUG: About to generate " + std::to_string(context.selectedChunkTemplates.size()) + " chunks");
+        LogDebug("  No chunk generators registered, using template-based default generation");
+        LogDebug("  DEBUG: About to generate " +
+                 std::to_string(context.selectedChunkTemplates.size()) + " chunks");
 
         for (size_t i = 0; i < context.selectedChunkTemplates.size(); ++i)
         {
@@ -413,32 +412,92 @@ void LevelGenerator::GenerateChunks()
 
             Chunk chunk;
             chunk.id = static_cast<int>(i);
-            chunk.width = chunkWidth;
-            chunk.height = chunkHeight;
             chunk.templateName = context.selectedChunkTemplates[i];
+
             
-            chunk.tiles.resize(chunkWidth * chunkHeight); // default Tile = Empty
+            // If the selected chunk matches a loaded template, build real tile data
+            // from that template. This makes chunk selection and difficulty settings
+            // visibly affect generated output even without custom generators.
+            auto templateIt = templateIndexById.find(chunk.templateName);
+            if (templateIt != templateIndexById.end())
+            {
+                const ChunkTemplate& sourceTemplate = loadedChunkTemplates[templateIt->second];
+
+                chunk.width = sourceTemplate.width;
+                chunk.height = sourceTemplate.height;
+                chunk.tiles.resize(chunk.width * chunk.height);
+
+                for (int y = 0; y < sourceTemplate.height; ++y)
+                {
+                    for (int x = 0; x < sourceTemplate.width; ++x)
+                    {
+                        int tileId = sourceTemplate.tiles[y][x];
+                        Tile& tile = chunk.GetTile(x, y);
+
+                        tile.id = tileId;
+
+                        // Simple tile conversion based on current chunk JSON conventions.
+                        if (tileId == 1)
+                        {
+                            tile.type = TileType::Wall;
+                            tile.isSolid = true;
+                        }
+                        else if (tileId == 3)
+                        {
+                            tile.type = TileType::Empty;
+                            tile.isSolid = false;
+                            tile.isHazard = true;
+                        }
+                        else
+                        {
+                            tile.type = TileType::Empty;
+                            tile.isSolid = false;
+                            tile.isHazard = false;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                // Fallback if a template name was selected but not found.
+                chunk.width = chunkWidth;
+                chunk.height = chunkHeight;
+                chunk.tiles.resize(chunk.width * chunk.height);
+            }
+
             
+            // Apply config-driven post-processing so gap/hazard settings can
+            // modify the generated chunk layout.
+            ApplyDifficultyToGeneratedChunk(chunk);
+
             context.generatedChunks.push_back(chunk);
             LogDebug("  Generated chunk " + std::to_string(i) + ": " + chunk.templateName);
         }
 
-        LogDebug("  DEBUG: Loop finished. Total chunks generated: " + std::to_string(context.generatedChunks.size()));
+        LogDebug("  DEBUG: Loop finished. Total chunks generated: " +
+                 std::to_string(context.generatedChunks.size()));
     }
     else
     {
-        LogDebug("  Using " + std::to_string(chunkGenerators.size()) + " chunk generators in round-robin");
-        
+        LogDebug("  Using " + std::to_string(chunkGenerators.size()) +
+                 " chunk generators in round-robin");
+
         for (size_t i = 0; i < context.selectedChunkTemplates.size(); ++i)
         {
             auto& generator = chunkGenerators[i % chunkGenerators.size()];
-            LogDebug("    Generator " + generator->GetName() + " creating chunk from template: " + 
+            LogDebug("    Generator " + generator->GetName() +
+                     " creating chunk from template: " +
                      context.selectedChunkTemplates[i]);
-            
+
             Chunk chunk = generator->GenerateChunk(context, context.selectedChunkTemplates[i]);
             chunk.id = static_cast<int>(i);
             chunk.width = chunkWidth;
             chunk.height = chunkHeight;
+
+            
+            // Apply config-driven difficulty adjustments after the base chunk
+            // is generated so hazard/gap settings visibly affect layout.
+            ApplyDifficultyToGeneratedChunk(chunk);
 
             context.generatedChunks.push_back(chunk);
             LogDebug("    Generated chunk " + std::to_string(i) + ": " + chunk.templateName);
