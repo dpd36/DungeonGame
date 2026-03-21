@@ -111,6 +111,31 @@ bool LevelGenerator::LoadDifficultyConfig(const std::string& path)
 
     return true;
 }
+
+// Loads chunk templates once and stores them for weighted difficulty-based
+// selection during Stage 2.
+void LevelGenerator::LoadChunkTemplatesFromDirectory(const std::string& directory)
+{
+    loadedChunkTemplates.clear();
+    templateIndexById.clear();
+
+    try
+    {
+        loadedChunkTemplates = ChunkTemplateLoader::LoadAllFromDirectory(directory);
+
+        for (size_t i = 0; i < loadedChunkTemplates.size(); ++i)
+        {
+            templateIndexById[loadedChunkTemplates[i].id] = i;
+        }
+
+        LogDebug("Loaded " + std::to_string(loadedChunkTemplates.size()) +
+                 " chunk templates from " + directory);
+    }
+    catch (const std::exception& e)
+    {
+        LogDebug(std::string("Failed to load chunk templates: ") + e.what());
+    }
+}
 // ========== PIPELINE STAGE 1: SEED INITIALIZATION ==========
 
 void LevelGenerator::InitializeSeed(std::optional<int> seed)
