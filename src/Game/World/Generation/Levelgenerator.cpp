@@ -294,10 +294,72 @@ void LevelGenerator::SelectChunks()
 
     context.selectedChunkTemplates.clear();
     context.selectedChunkIds.clear();
-    
-    if (chunkSources.empty())
+
+    // If real templates are loaded, use weighted selection so difficulty config
+    // influences which chunks are chosen.
+    if (!loadedChunkTemplates.empty())
     {
-        LogDebug("  No chunk sources registered, using default selection");
+        for (int i = 0; i < totalChunks; ++i)
+        {
+            float targetDifficulty = 0.5f;
+
+            if (hasDifficultyConfig)
+            {
+                // Ramp target difficulty from min to max across the level.
+                float progress = (totalChunks > 1)
+                    ? static_cast<float>(i) / static_cast<float>(totalChunks - 1)
+                    : 0.0f;
+
+                targetDifficulty =
+                    difficultyConfig.minChunkDifficulty +
+                    (difficultyConfig.maxChunkDifficulty - difficultyConfig.minChunkDifficulty) * progress;
+            }
+
+            std::vector<float> weights;
+            weights.reserve(loadedChunkTemplates.size());
+
+            float totalWeight = 0.0f;
+            for (const auto& chunkTemplate : loadedChunkTemplates)
+            {
+                float weight = hasDifficultyConfig
+                    ? ScoreChunkTemplate(chunkTemplate, targetDifficulty)
+                    : 1.0f;
+
+                weights.push_back(weight);
+                totalWeight += weight;
+            }
+
+            if (totalWeight <= 0.0f)
+                throw std::runtime_error("No selectable chunk templates available");
+
+            float roll =
+                (static_cast<float>(context.rng() % 10000) / 10000.0f) * totalWeight;
+
+            float cumulative = 0.0f;
+            size_t selectedIndex = 0;
+
+            for (size_t j = 0; j < weights.size(); ++j)
+            {
+                cumulative += weights[j];
+                if (roll <= cumulative)
+                {
+                    selectedIndex = j;
+                    break;
+                }
+            }
+
+            const auto& chosen = loadedChunkTemplates[selectedIndex];
+            context.selectedChunkTemplates.push_back(chosen.id);
+            context.selectedChunkIds.push_back(i);
+
+            LogDebug("  Selected chunk " + chosen.id +
+                     " with difficulty=" + std::to_string(chosen.difficulty) +
+                     " target=" + std::to_string(targetDifficulty));
+        }
+    }
+    else if (chunkSources.empty())
+    {
+        LogDebug("  No chunk sources or templates registered, using default selection");
         for (int i = 0; i < totalChunks; ++i)
         {
             context.selectedChunkTemplates.push_back("chunk_default_" + std::to_string(i));
