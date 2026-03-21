@@ -83,6 +83,34 @@ LevelData LevelGenerator::GenerateLevel(std::optional<int> seed)
     }
 }
 
+// Loads difficulty config from JSON so the generator behavior changes at runtime
+// instead of relying on hard-coded difficulty values.
+bool LevelGenerator::LoadDifficultyConfig(const std::string& path)
+{
+    DifficultyConfigLoader loader;
+    auto loaded = loader.LoadFromFile(path);
+
+    if (!loaded.has_value())
+    {
+        LogDebug("Difficulty config load failed. Generator will use default behavior.");
+        hasDifficultyConfig = false;
+        return false;
+    }
+
+    difficultyConfig = loaded.value();
+    difficultyConfig.Clamp();
+    hasDifficultyConfig = true;
+
+    LogDebug("Difficulty config loaded successfully");
+    LogDebug("  platformDensity=" + std::to_string(difficultyConfig.platformDensity));
+    LogDebug("  gapFrequency=" + std::to_string(difficultyConfig.gapFrequency));
+    LogDebug("  verticalVariation=" + std::to_string(difficultyConfig.verticalVariation));
+    LogDebug("  hazardFrequency=" + std::to_string(difficultyConfig.hazardFrequency));
+    LogDebug("  minChunkDifficulty=" + std::to_string(difficultyConfig.minChunkDifficulty));
+    LogDebug("  maxChunkDifficulty=" + std::to_string(difficultyConfig.maxChunkDifficulty));
+
+    return true;
+}
 // ========== PIPELINE STAGE 1: SEED INITIALIZATION ==========
 
 void LevelGenerator::InitializeSeed(std::optional<int> seed)
