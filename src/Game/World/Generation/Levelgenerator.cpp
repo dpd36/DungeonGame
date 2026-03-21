@@ -187,6 +187,28 @@ float LevelGenerator::ScoreChunkTemplate(const ChunkTemplate& chunk, float targe
     // Small positive floor prevents valid chunks from becoming impossible to select.
     return std::max(0.05f, finalScore);
 }
+
+
+/// Apply config-driven edits to the finished chunk.
+// This is where hazard/gap/platform changes become visible.
+void LevelGenerator::ApplyDifficultyToGeneratedChunk(Chunk& chunk)
+{
+    if (!hasDifficultyConfig)
+        return;
+
+    // CHANGE #8A:
+    // Debug counters so logs clearly show what difficulty changed in this chunk.
+    int hazardsAdded = 0;
+    int gapsCreated = 0;
+    int platformsAdded = 0;
+
+    // CHANGE #8B:
+    // Higher vertical variation allows edits to happen higher in the chunk.
+    int earliestEditRow = std::max(
+        1,
+        (chunk.height / 2) - static_cast<int>(difficultyConfig.verticalVariation * (chunk.height / 3))
+    );
+
     // ---------------------------------------------------------------------
     // PASS 1: Add hazards and helper platforms inside the chunk
     // ---------------------------------------------------------------------
