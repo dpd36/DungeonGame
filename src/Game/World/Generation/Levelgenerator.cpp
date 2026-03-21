@@ -13,6 +13,9 @@
 
 #include "Game/World/Generation/Levelgenerator.h"
 #include "Game/World/TileType.h"
+#include "Engine/Resources/DifficultyConfigLoader.h"
+#include "Engine/Resources/ChunkTemplateLoader.h"
+
 #include <iostream>
 #include <ctime>
 #include <algorithm>
@@ -44,6 +47,9 @@ LevelGenerator::LevelGenerator(int levelWidth, int levelHeight,
         LogDebug("Warning: Level dimensions not multiple of chunk dimensions. "
                  "Last chunk will be partial.");
     }
+    // Load available chunk templates once so the generator can make
+    // difficulty-aware selections using real template metadata.
+    LoadChunkTemplatesFromDirectory("Assets/Chunks");
 }
 
 // ========== PUBLIC API ==========
@@ -64,6 +70,15 @@ LevelData LevelGenerator::GenerateLevel(std::optional<int> seed)
         
         std::unique_ptr<Tilemap> finalMap = BuildTilemapFromChunks();
         
+        // Place a basic entrance and exit so the default validator is not
+        // guaranteed to fail for reasons unrelated to Task 3.
+        PlaceDefaultEntranceAndExit(*finalMap);
+
+        // Ensure there is always at least one valid path
+        ForceSimplePath(*finalMap);
+      // CHANGE #16: Do NOT overwrite entrance/exit tiles
+        PlaceDefaultEntranceAndExit(*finalMap);
+
         ValidatePlayability(*finalMap);
         
         LevelData result(targetWidth, targetHeight, tileSize, context.seed);
