@@ -1,0 +1,8 @@
+{
+  "platformDensity": 0.8,
+  "gapFrequency": 0.2,
+  "verticalVariation": 0.2,
+  "hazardFrequency": 0.1,
+  "minChunkDifficulty": 0.1,
+  "maxChunkDifficulty": 0.4
+}
