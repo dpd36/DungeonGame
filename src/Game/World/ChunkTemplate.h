@@ -123,6 +123,19 @@ struct ChunkTemplate
      */
     std::string biome;
 
+
+// --- Derived metrics (computed after loading) ---
+// These help difficulty scaling WITHOUT modifying JSON files
+
+int emptyTileCount = 0;     // Number of open tiles (0)
+int hazardTileCount = 0;    // Number of hazard tiles (3)
+int solidTileCount = 0;     // Number of walls (1)
+
+float hazardRatio = 0.0f;   // % of hazard tiles
+float openRatio = 0.0f;     // % of empty tiles
+
+
+
     /**
      * PrintDebug()
      * ------------
