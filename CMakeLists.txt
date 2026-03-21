@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # ------------------------------------------------------------
 set(GAME_SOURCES
     # Entry point
-    ${PROJECT_SOURCE_DIR}/src/Main.cpp
+    ${PROJECT_SOURCE_DIR}/src/main.cpp
 
     # Engine/Core
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop.cpp
@@ -41,7 +41,8 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/DebugConfigLoader.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/Tileset.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/TilesetLoader.cpp
-
+    # NEW: Add DifficultyConfigLoader here
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/DifficultyConfigLoader.cpp
 
     # Game/Player
     ${PROJECT_SOURCE_DIR}/src/Game/Player/Player.cpp
@@ -118,6 +119,7 @@ find_package(SDL2 CONFIG REQUIRED)
 find_package(SDL2_image CONFIG REQUIRED)
 find_package(SDL2_mixer CONFIG REQUIRED)
 find_package(SDL2_ttf CONFIG REQUIRED)
+find_package(nlohmann_json CONFIG REQUIRED)
 
 target_link_libraries(dungeon_game PRIVATE
     SDL2::SDL2
@@ -125,6 +127,7 @@ target_link_libraries(dungeon_game PRIVATE
     $<IF:$<TARGET_EXISTS:SDL2_image::SDL2_image>,SDL2_image::SDL2_image,SDL2_image::SDL2_image-static>
     $<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer::SDL2_mixer-static>
     $<IF:$<TARGET_EXISTS:SDL2_ttf::SDL2_ttf>,SDL2_ttf::SDL2_ttf,SDL2_ttf::SDL2_ttf-static>
+    nlohmann_json::nlohmann_json
 )
 
 # ------------------------------------------------------------
@@ -132,8 +135,8 @@ target_link_libraries(dungeon_game PRIVATE
 # ------------------------------------------------------------
 add_custom_command(TARGET dungeon_game POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${PROJECT_SOURCE_DIR}/src/assets
-        $<TARGET_FILE_DIR:dungeon_game>/assets
+        ${PROJECT_SOURCE_DIR}/src/Assets
+        $<TARGET_FILE_DIR:dungeon_game>/Assets
 )
 
 
