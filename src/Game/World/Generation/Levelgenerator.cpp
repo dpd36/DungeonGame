@@ -648,6 +648,32 @@ void LevelGenerator::ValidatePlayability(Tilemap& tilemap)
 
 // ========== HELPER METHODS ==========
 
+
+void LevelGenerator::PlaceDefaultEntranceAndExit(Tilemap& tilemap)
+{
+    if (tilemap.IsInBounds(1, 1))
+    {
+        Tile& entranceTile = tilemap.GetTile(1, 1);
+        entranceTile.isSolid = false;
+        entranceTile.type = TileType::Entrance;
+        entranceTile.id = 0;
+        entranceTile.isHazard = false;
+        entranceTile.isOneWay = false;
+    }
+
+    if (tilemap.IsInBounds(targetWidth - 2, targetHeight - 2))
+    {
+        Tile& exitTile = tilemap.GetTile(targetWidth - 2, targetHeight - 2);
+        exitTile.isSolid = false;
+        exitTile.type = TileType::Exit;
+        exitTile.id = 0;
+        exitTile.isHazard = false;
+        exitTile.isOneWay = false;
+    }
+
+    LogDebug("Placed default entrance and exit");
+}
+
 std::unique_ptr<Tilemap> LevelGenerator::BuildTilemapFromChunks()
 {
     LogDebug("Building final tilemap from chunks");
