@@ -196,13 +196,12 @@ void LevelGenerator::ApplyDifficultyToGeneratedChunk(Chunk& chunk)
     if (!hasDifficultyConfig)
         return;
 
-    // CHANGE #8A:
     // Debug counters so logs clearly show what difficulty changed in this chunk.
     int hazardsAdded = 0;
     int gapsCreated = 0;
     int platformsAdded = 0;
 
-    // CHANGE #8B:
+
     // Higher vertical variation allows edits to happen higher in the chunk.
     int earliestEditRow = std::max(
         1,
@@ -218,24 +217,30 @@ void LevelGenerator::ApplyDifficultyToGeneratedChunk(Chunk& chunk)
         {
             Tile& tile = chunk.GetTile(x, y);
 
-            // CHANGE #8C:
+ 
             // Add hazards to some empty tiles based on hazardFrequency.
+            if (y >= earliestEditRow &&
+                !tile.isSolid &&
+                tile.type == TileType::Empty &&
+                !tile.isHazard)
             {
-            if (y >= earliestEditRow && !tile.isSolid && tile.type == TileType::Empty && !tile.isHazard)
                 float hazardRoll = static_cast<float>(context.rng() % 1000) / 1000.0f;
 
                 if (hazardRoll < difficultyConfig.hazardFrequency * 0.15f)
-                    tile.isHazard = true;
                 {
+                    tile.isHazard = true;
                     tile.id = 3; // matches your hazard placeholder convention
                     hazardsAdded++;
                 }
             }
 
-            // CHANGE #8D:
+
             // Add one-way platforms to some empty tiles based on platformDensity.
+            if (y >= earliestEditRow &&
+                !tile.isSolid &&
+                tile.type == TileType::Empty &&
+                !tile.isHazard)
             {
-            if (y >= earliestEditRow && !tile.isSolid && tile.type == TileType::Empty && !tile.isHazard)
                 float platformRoll = static_cast<float>(context.rng() % 1000) / 1000.0f;
 
                 if (platformRoll < difficultyConfig.platformDensity * 0.06f)
@@ -285,14 +290,14 @@ void LevelGenerator::ApplyDifficultyToGeneratedChunk(Chunk& chunk)
         }
     }
 
-    // CHANGE #8E:
+
     // Print exact edits made so manual testing can prove difficulty behavior.
     LogDebug("  Difficulty edits for chunk '" + chunk.templateName +
              "': hazardsAdded=" + std::to_string(hazardsAdded) +
              ", gapsCreated=" + std::to_string(gapsCreated) +
              ", platformsAdded=" + std::to_string(platformsAdded));
 }
-
+ 
 
 
 // ========== PIPELINE STAGE 1: SEED INITIALIZATION ==========
