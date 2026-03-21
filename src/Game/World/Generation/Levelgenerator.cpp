@@ -172,26 +172,91 @@ float LevelGenerator::ScoreChunkTemplate(const ChunkTemplate& chunk, float targe
     // Small positive floor prevents valid chunks from becoming impossible to select.
     return std::max(0.05f, finalScore);
 }
+    // ---------------------------------------------------------------------
+    // PASS 1: Add hazards and helper platforms inside the chunk
+    // ---------------------------------------------------------------------
+    for (int y = 1; y < chunk.height - 1; ++y)
+    {
+        for (int x = 1; x < chunk.width - 1; ++x)
+        {
+            Tile& tile = chunk.GetTile(x, y);
 
-// Apply config-driven edits to the finished chunk.
-// This is where hazard/gap/platform changes become visible.
-void LevelGenerator::ApplyDifficultyToGeneratedChunk(Chunk& chunk)
-{
-    if (!hasDifficultyConfig)
-        return;
+            // CHANGE #8C:
+            // Add hazards to some empty tiles based on hazardFrequency.
+            {
+            if (y >= earliestEditRow && !tile.isSolid && tile.type == TileType::Empty && !tile.isHazard)
+                float hazardRoll = static_cast<float>(context.rng() % 1000) / 1000.0f;
 
-    // CHANGE #8A:
-    // Debug counters so logs clearly show what difficulty changed in this chunk.
-    int hazardsAdded = 0;
-    int gapsCreated = 0;
-    int platformsAdded = 0;
+                if (hazardRoll < difficultyConfig.hazardFrequency * 0.15f)
+                    tile.isHazard = true;
+                {
+                    tile.id = 3; // matches your hazard placeholder convention
+                    hazardsAdded++;
+                }
+            }
 
-    // CHANGE #8B:
-    // Higher vertical variation allows edits to happen higher in the chunk.
-    int earliestEditRow = std::max(
-        1,
-        (chunk.height / 2) - static_cast<int>(difficultyConfig.verticalVariation * (chunk.height / 3))
-    );
+            // CHANGE #8D:
+            // Add one-way platforms to some empty tiles based on platformDensity.
+            {
+            if (y >= earliestEditRow && !tile.isSolid && tile.type == TileType::Empty && !tile.isHazard)
+                float platformRoll = static_cast<float>(context.rng() % 1000) / 1000.0f;
+
+                if (platformRoll < difficultyConfig.platformDensity * 0.06f)
+                {
+                    tile.type = TileType::Platform;
+                    tile.id = 2;
+                    tile.isOneWay = true;
+                    tile.isSolid = false; // safe with your current collision assumptions
+                    platformsAdded++;
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // PASS 2: Create gaps in the bottom interior floor row
+    // ---------------------------------------------------------------------
+    // WHY THIS CHANGE:
+    // Your earlier gap logic almost never triggered because most chunk templates
+    // only have solid wall tiles on the border, and the old loop skipped borders.
+    //
+    // This pass targets the bottom floor row inside the chunk, which gives the
+    // generator real floor tiles to remove and makes gapsCreated show up in logs.
+    int floorRow = chunk.height - 1;
+
+    if (floorRow >= 0)
+    {
+        for (int x = 1; x < chunk.width - 1; ++x)
+        {
+            Tile& tile = chunk.GetTile(x, floorRow);
+
+            if (tile.isSolid)
+            {
+                float gapRoll = static_cast<float>(context.rng() % 1000) / 1000.0f;
+
+                // Higher gapFrequency = more floor gaps.
+                if (gapRoll < difficultyConfig.gapFrequency * 0.25f)
+                {
+                    tile.isSolid = false;
+                    tile.type = TileType::Empty;
+                    tile.id = 0;
+                    tile.isHazard = false;
+                    tile.isOneWay = false;
+                    gapsCreated++;
+                }
+            }
+        }
+    }
+
+    // CHANGE #8E:
+    // Print exact edits made so manual testing can prove difficulty behavior.
+    LogDebug("  Difficulty edits for chunk '" + chunk.templateName +
+             "': hazardsAdded=" + std::to_string(hazardsAdded) +
+             ", gapsCreated=" + std::to_string(gapsCreated) +
+             ", platformsAdded=" + std::to_string(platformsAdded));
+}
+
+
 
 // ========== PIPELINE STAGE 1: SEED INITIALIZATION ==========
 
@@ -219,14 +284,14 @@ void LevelGenerator::InitializeSeed(std::optional<int> seed)
 void LevelGenerator::SelectChunks()
 {
     LogDebug("Stage 2: Chunk Selection");
-    
+
     int chunksX = (targetWidth + chunkWidth - 1) / chunkWidth;
     int chunksY = (targetHeight + chunkHeight - 1) / chunkHeight;
     int totalChunks = chunksX * chunksY;
-    
-    LogDebug("  Need " + std::to_string(totalChunks) + " chunks (" 
+
+    LogDebug("  Need " + std::to_string(totalChunks) + " chunks ("
              + std::to_string(chunksX) + "x" + std::to_string(chunksY) + ")");
-    
+
     context.selectedChunkTemplates.clear();
     context.selectedChunkIds.clear();
     
@@ -243,17 +308,17 @@ void LevelGenerator::SelectChunks()
     {
         int chunksPerSource = totalChunks / static_cast<int>(chunkSources.size());
         int remaining = totalChunks % static_cast<int>(chunkSources.size());
-        
+
         int chunkId = 0;
         for (size_t i = 0; i < chunkSources.size(); ++i)
         {
             int count = chunksPerSource + (i < static_cast<size_t>(remaining) ? 1 : 0);
-            
-            LogDebug("  Using chunk source: " + chunkSources[i]->GetName() + 
+
+            LogDebug("  Using chunk source: " + chunkSources[i]->GetName() +
                      " (providing " + std::to_string(count) + " chunks)");
-            
+
             auto selected = chunkSources[i]->SelectChunks(context, count);
-            
+
             for (const auto& name : selected)
             {
                 context.selectedChunkTemplates.push_back(name);
@@ -270,7 +335,7 @@ void LevelGenerator::SelectChunks()
 void LevelGenerator::GenerateChunks()
 {
     LogDebug("Stage 3: Chunk Generation");
-    
+
     context.generatedChunks.clear();
     
     if (chunkGenerators.empty())
@@ -317,7 +382,7 @@ void LevelGenerator::GenerateChunks()
             LogDebug("    Generated chunk " + std::to_string(i) + ": " + chunk.templateName);
         }
     }
-    
+
     LogDebug("  Generated " + std::to_string(context.generatedChunks.size()) + " chunks");
 }
 
