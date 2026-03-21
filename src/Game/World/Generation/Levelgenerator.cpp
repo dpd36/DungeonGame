@@ -136,6 +136,42 @@ void LevelGenerator::LoadChunkTemplatesFromDirectory(const std::string& director
         LogDebug(std::string("Failed to load chunk templates: ") + e.what());
     }
 }
+// Produces a simple weight for a chunk template based on how well it matches
+// the active difficulty configuration.
+float LevelGenerator::ScoreChunkTemplate(const ChunkTemplate& chunk, float targetDifficulty) const
+{
+    // Convert chunk difficulty from 1..5 into 0..1 so it can be compared
+    // directly with config-driven target difficulty values.
+    float normalizedDifficulty = static_cast<float>(chunk.difficulty - 1) / 4.0f;
+
+    // Closer chunk difficulty to target difficulty = higher score.
+    float difficultyCloseness = 1.0f - std::abs(normalizedDifficulty - targetDifficulty);
+
+    // Prefer more open chunks when platform density is higher.
+    float platformMatch = 1.0f - std::abs(chunk.openRatio - difficultyConfig.platformDensity);
+
+    // Prefer more hazardous chunks when hazard frequency is higher.
+    float hazardMatch = 1.0f - std::abs(chunk.hazardRatio - difficultyConfig.hazardFrequency);
+
+    // Simple vertical variation proxy:
+    // chunks with top/bottom entrances are treated as more vertical.
+    float chunkVerticalSignal =
+        (chunk.entranceTop || chunk.entranceBottom) ? 1.0f : 0.0f;
+    float verticalMatch = 1.0f - std::abs(chunkVerticalSignal - difficultyConfig.verticalVariation);
+
+    // Clamp each term to avoid negative influence from extreme differences.
+    difficultyCloseness = std::clamp(difficultyCloseness, 0.0f, 1.0f);
+    platformMatch = std::clamp(platformMatch, 0.0f, 1.0f);
+    hazardMatch = std::clamp(hazardMatch, 0.0f, 1.0f);
+    verticalMatch = std::clamp(verticalMatch, 0.0f, 1.0f);
+
+    // Average all signals so selection remains simple, readable, and stable.
+    float finalScore =
+        (difficultyCloseness + platformMatch + hazardMatch + verticalMatch) / 4.0f;
+
+    // Small positive floor prevents valid chunks from becoming impossible to select.
+    return std::max(0.05f, finalScore);
+}
 // ========== PIPELINE STAGE 1: SEED INITIALIZATION ==========
 
 void LevelGenerator::InitializeSeed(std::optional<int> seed)
