@@ -1,5 +1,6 @@
 #include "Game.h"
 #include <iostream>
+#include <SDL2/SDL_mixer.h>
 
 // Forward declarations for test code
 #include "Generation/TestChunkLoading.h"
@@ -27,6 +28,11 @@ Game::~Game()
 bool Game::Init()
 {
     if (!window || !renderer) return false;
+    
+    if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0) {
+        std::cerr << "Mix_OpenAudio failed: " << Mix_GetError() << "\n";
+        return false;
+    }
     // Load debug configuration
     DebugConfigLoader loader;
     loader.LoadFromFile("Config/DebugConfig.json");
@@ -175,7 +181,12 @@ void Game::Render() const
 
 void Game::Shutdown()
 {
-    // Cleanup if needed (resources, etc.)
+    if (Enemy::s_hitSound) {
+        Mix_FreeChunk(Enemy::s_hitSound);
+        Enemy::s_hitSound = nullptr;
+    }
+    Mix_CloseAudio();
+    Mix_Quit();
 }
 
 static void ApplyGroundCollision(Player& player)
