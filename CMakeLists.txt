@@ -86,10 +86,12 @@ target_include_directories(dungeon_game PRIVATE
 # SDL2 (vcpkg CONFIG mode)
 # ------------------------------------------------------------
 find_package(SDL2 CONFIG REQUIRED)
+find_package(SDL2_mixer CONFIG REQUIRED)
 
 target_link_libraries(dungeon_game PRIVATE
     SDL2::SDL2
     SDL2::SDL2main
+    SDL2_mixer::SDL2_mixer-static
 )
 
 if(PKG_CONFIG_FOUND AND SDL2_FOUND)
