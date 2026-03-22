@@ -4,6 +4,10 @@
 
 int main(int argc, char* argv[])
 {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) {
+        std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
+        return 1;
+    }
     // ---------------------------------------------------------
     // ENGINE Renderer (creates SDL, window, renderer)
     // ---------------------------------------------------------
