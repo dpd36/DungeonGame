@@ -15,9 +15,7 @@ Game::Game(SDL_Window* w, SDL_Renderer* r)
       freq(static_cast<double>(SDL_GetPerformanceFrequency())),
       prevCounter(SDL_GetPerformanceCounter())
 {
-    // Spawn placeholder enemies
-    enemies.emplace_back(550.0f, 550.0f);
-    enemies.emplace_back(650.0f, 550.0f);
+    // Enemies will be spawned in Init() after audio setup
 }
 
 Game::~Game()
@@ -37,7 +35,9 @@ bool Game::Init()
     DebugConfigLoader loader;
     loader.LoadFromFile("Config/DebugConfig.json");
     DebugConfig config = loader.GetConfig();
-
+    // Spawn placeholder enemies after audio init
+    enemies.emplace_back(550.0f, 550.0f);
+    enemies.emplace_back(650.0f, 550.0f);
     // Apply config to overlay
     DebugOverlay::Get().ApplyConfig(config);
     
