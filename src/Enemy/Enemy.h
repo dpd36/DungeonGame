@@ -72,6 +72,13 @@ private:
     static constexpr float ATTACK_RANGE    = 55.0f;
     static constexpr float ATTACK_COOLDOWN = 1.0f;
     static constexpr float ATTACK_WINDUP   = 0.15f;
+<<<<<<< HEAD
+=======
+    static constexpr float KNOCKBACK_FORCE_X  = 200.0f;
+    static constexpr float KNOCKBACK_FORCE_Y  = -350.0f;
+    static constexpr float GRAVITY            = 800.0f;
+    static constexpr float HIT_FLASH_DURATION = 0.1f;
+>>>>>>> bc07710 (SCRUM-22: add knockback hit sound effect to Enemy)
 
 private:
     float DistanceToPlayer(float playerX) const;
