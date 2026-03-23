@@ -4,12 +4,24 @@
 #include <cmath>
 #include <iostream>
 
+Mix_Chunk* Enemy::s_hitSound = nullptr;
+
 Enemy::Enemy(float startX, float groundY)
     : x(startX), y(groundY), groundY(groundY)
 {
     lootTable = std::make_unique<BasicEnemyLootTable>();
-    
+    if (!s_hitSound) {
+        s_hitSound = Mix_LoadWAV("../../Assets/Audio/EnemyKnockBackSE.wav");
+        if (!s_hitSound) {
+            std::cerr << "Mix_LoadWAV failed: " << Mix_GetError() << "\n";
+        }
+    }
     std::cout << "[Enemy] Spawned at (" << x << ", " << y << ")" << std::endl;
+}
+
+Enemy::~Enemy()
+{
+    // shared sound is freed in Game::Shutdown() to avoid double-free and bad frame.
 }
 
 float Enemy::DistanceToPlayer(float playerX) const
@@ -135,6 +147,14 @@ void Enemy::Render(SDL_Renderer* renderer) const
 
 void Enemy::ApplyKnockback(bool fromRight)
 {
+    if (s_hitSound) {
+        if (Mix_PlayChannel(-1, s_hitSound, 0) == -1) {
+            std::cerr << "Mix_PlayChannel failed: " << Mix_GetError() << "\n";
+        }
+    } else {
+        std::cerr << "Enemy hitSound is nullptr!\n";
+    }
+    
     if (fromRight)
         velocity.x = -KNOCKBACK_FORCE_X;
     else

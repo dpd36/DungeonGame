@@ -8,14 +8,19 @@
 #include <memory>
 #include "../Item/Item.h"
 #include "../Item/LootTable.h"
+#include <SDL2/SDL_mixer.h>
 
 class Player;
 
 class Enemy {
 public:
     Enemy(float startX, float groundY);
-
+    ~Enemy();
+    Enemy(Enemy&&) = default;
+    Enemy& operator=(Enemy&&) = default;
     void Update(float dt, Player& player);
+
+    static Mix_Chunk* s_hitSound;
     void Render(SDL_Renderer* renderer) const;
     void ApplyKnockback(bool fromRight);
     float GetX() const { return x; }
@@ -66,7 +71,7 @@ private:
     static constexpr float AGGRO_RANGE     = 220.0f;
     static constexpr float ATTACK_RANGE    = 55.0f;
     static constexpr float ATTACK_COOLDOWN = 1.0f;
-    static constexpr float ATTACK_WINDUP   = 0.15f;\
+    static constexpr float ATTACK_WINDUP   = 0.15f;
     static constexpr float KNOCKBACK_FORCE_X  = 200.0f;
     static constexpr float KNOCKBACK_FORCE_Y  = -350.0f;
     static constexpr float GRAVITY            = 800.0f;
