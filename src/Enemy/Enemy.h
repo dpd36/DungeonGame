@@ -8,14 +8,19 @@
 #include <memory>
 #include "../Item/Item.h"
 #include "../Item/LootTable.h"
+#include <SDL2/SDL_mixer.h>
 
 class Player;
 
 class Enemy {
 public:
     Enemy(float startX, float groundY);
-
+    ~Enemy();
+    Enemy(Enemy&&) = default;
+    Enemy& operator=(Enemy&&) = default;
     void Update(float dt, Player& player);
+
+    static Mix_Chunk* s_hitSound;
     void Render(SDL_Renderer* renderer) const;
     void ApplyKnockback(bool fromRight);
     float GetX() const { return x; }
