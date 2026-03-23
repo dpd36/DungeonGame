@@ -71,6 +71,10 @@ private:
     static constexpr float AGGRO_RANGE     = 220.0f;
     static constexpr float ATTACK_RANGE    = 55.0f;
     static constexpr float ATTACK_COOLDOWN = 1.0f;
+    static constexpr float KNOCKBACK_FORCE_X  = 200.0f;
+    static constexpr float KNOCKBACK_FORCE_Y  = -350.0f;
+    static constexpr float GRAVITY            = 800.0f;
+    static constexpr float HIT_FLASH_DURATION = 0.1f;
     static constexpr float ATTACK_WINDUP   = 0.15f;
 
 private:
