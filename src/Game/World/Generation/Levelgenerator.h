@@ -31,6 +31,9 @@
 // ============================================================================
 
 #pragma once
+#include "Game/Difficulty/DifficultyConfig.h"
+#include "Game/World/ChunkTemplate.h"
+#include <unordered_map>
 #include "Game/World/Tilemap.h"
 #include "Game/World/TileType.h"
 #include <string>
@@ -231,6 +234,17 @@ public:
      * @return Complete LevelData with tilemap and metadata
      */
     LevelData GenerateLevel(std::optional<int> seed = std::nullopt);
+
+        /**
+     * LoadDifficultyConfig
+     * --------------------
+     * Loads difficulty settings from a JSON file so generation behavior can
+     * be changed without hard-coding values in the generator.
+     *
+     * @param path Path to the difficulty config JSON file
+     * @return true if loaded successfully, false if defaults are kept
+     */
+    bool LoadDifficultyConfig(const std::string& path);
     
     /**
      * GetLastContext
@@ -346,7 +360,52 @@ private:
      * Output debug information if debug mode is enabled.
      */
     void LogDebug(const std::string& message) const;
+
+        /**
+     * ForceSimplePath
+     * ---------------
+     * Creates one simple guaranteed open path from the entrance side of the map
+     * to the exit side so default validation has a traversable route to test.
+     */
+    void ForceSimplePath(Tilemap& tilemap);
     
+ /**
+     * LoadChunkTemplatesFromDirectory
+     * -------------------------------
+     * Loads chunk templates from disk so SelectChunks can score real template
+     * data instead of using placeholder names only.
+     */
+    void LoadChunkTemplatesFromDirectory(const std::string& directory);
+
+    /**
+     * ScoreChunkTemplate
+     * ------------------
+     * Produces a simple weight for a chunk template based on the active
+     * difficulty configuration.
+     *
+     * Higher score = more likely to be selected.
+     */
+    float ScoreChunkTemplate(const ChunkTemplate& chunk, float targetDifficulty) const;
+
+    /**
+     * ApplyDifficultyToGeneratedChunk
+     * -------------------------------
+     * Performs conservative tile edits after chunk generation so hazard
+     * frequency and gap frequency visibly affect the generated result.
+     */
+    void ApplyDifficultyToGeneratedChunk(Chunk& chunk);
+
+    //places a simple entrance and exit so validation is not guaranteed to fail
+    void PlaceDefaultEntranceAndExit(Tilemap& tilemap);
+
+    // Active difficulty settings loaded from JSON
+    DifficultyConfig difficultyConfig;
+    bool hasDifficultyConfig = false;
+
+      // Loaded chunk templates used for weighted selection
+    std::vector<ChunkTemplate> loadedChunkTemplates;
+    std::unordered_map<std::string, size_t> templateIndexById;
+
     // Configuration
     int targetWidth;
     int targetHeight;

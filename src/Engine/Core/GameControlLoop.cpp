@@ -23,7 +23,7 @@
  *       - Updated enemy integration to use temporary Enemy::Update(dt, player) signature.
  *       - Prepared GameControlLoop for upcoming ECS migration and unified collision layer.
  */
-
+#include "Game/World/Generation/Levelgenerator.h" // NEW: temporary test hook for procedural generation
 #include "Engine/Core/GameControlLoop.h"
 #include "Engine/Resources/TilesetLoader.h"
 #include "Game/World/TilemapLoader.h"
@@ -66,6 +66,33 @@ bool GameControlLoop::Init()
 
         Log::Debug("GameControlLoop::Init - Default tileset loaded successfully");
     }
+
+
+    // ------------------------------------------------------------------------
+    // TEMP TEST: Run procedural level generation once to verify Task 3
+    // ------------------------------------------------------------------------
+    {
+        LevelGenerator generator(50, 40, 10, 8, 16); // levelWidth, levelHeight, chunkWidth, chunkHeight, tileSize
+        generator.SetDebugMode(true); // Shows logs so we can verify config-driven generation is running
+
+        // Load difficulty config from Assets folder copied by CMake
+        generator.LoadDifficultyConfig("Assets/Config/difficulty_test_hard.json");
+
+        // Generate one level so chunk selection + difficulty logic actually runs
+        LevelData generatedLevel = generator.GenerateLevel();
+
+        if (!generatedLevel.isValid)
+        {
+            Log::Debug("GameControlLoop::Init - Generated level failed validation");
+        }
+        else
+        {
+            Log::Debug("GameControlLoop::Init - Generated level completed successfully");
+        }
+    }
+
+
+
 
     // ------------------------------------------------------------------------
     // TEMP: Create test tilemap (will be replaced by real map loading)

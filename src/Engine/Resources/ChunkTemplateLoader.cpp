@@ -115,6 +115,34 @@ ChunkTemplate ChunkTemplateLoader::LoadFromFile(const std::string& filepath)
             throw std::runtime_error("ChunkTemplateLoader: Width mismatch in " + filepath);
         }
     }
+    // ------------------------------------------------------
+    // Compute derived metrics for difficulty-aware generation
+    // ------------------------------------------------------
+    // This keeps difficulty behavior data-driven without forcing us to edit
+    // every chunk JSON file with extra metadata fields.
+    int totalTiles = chunk.width * chunk.height;
+
+    for (const auto& row : chunk.tiles)
+    {
+        for (int tileId : row)
+        {
+            if (tileId == 0)
+                chunk.emptyTileCount++;   // Open space the player can move through
+            else if (tileId == 1)
+                chunk.solidTileCount++;   // Solid walls / filled structure
+            else if (tileId == 3)
+                chunk.hazardTileCount++;  // Hazard placeholder tiles
+        }
+    }
+
+    if (totalTiles > 0)
+    {
+        chunk.openRatio =
+            static_cast<float>(chunk.emptyTileCount) / static_cast<float>(totalTiles);
+
+        chunk.hazardRatio =
+            static_cast<float>(chunk.hazardTileCount) / static_cast<float>(totalTiles);
+    }
 
     return chunk;
 }
