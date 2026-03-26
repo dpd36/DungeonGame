@@ -110,5 +110,6 @@ bool CheckAABBTilesFloat(const AABB& box, const Tilemap& map);
 void ResolveTileCollisionsFloat(AABB& box,
                                 float& velX,
                                 float& velY,
+                                float dt,
                                 bool& onGround,
                                 const Tilemap& map);

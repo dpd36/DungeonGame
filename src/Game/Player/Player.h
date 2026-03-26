@@ -128,14 +128,14 @@ public:
     // ------------------------------------------------------------------------
     // Constants
     // ------------------------------------------------------------------------
-    static constexpr float GRAVITY = 1200.0f;
-    static constexpr float MAX_FALL_SPEED = 600.0f;
+    static constexpr float GRAVITY = 1500.0f;
+    static constexpr float MAX_FALL_SPEED = 500.0f;
     static constexpr float MAX_RUN_SPEED = 300.0f;
     static constexpr float ACCELERATION = 2000.0f;
     static constexpr float FRICTION = 1800.0f;
     static constexpr float SPRINT_DELAY = 0.35f;
     static constexpr float SPRINT_MULTIPLIER = 1.35f;
-    static constexpr float JUMP_FORCE = -1000.0f;
+    static constexpr float JUMP_FORCE = -575.0f;
     static constexpr float DASH_SPEED = 900.0f;
     static constexpr float DASH_DURATION = 0.15f;
     static constexpr float DASH_COOLDOWN = 0.35f;
