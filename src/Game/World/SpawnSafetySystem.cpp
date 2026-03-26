@@ -69,12 +69,13 @@ float SpawnSafetySystem::FindGroundY(float worldX, const Tilemap& map)
 
 float SpawnSafetySystem::AdjustSpawnY(float spawnX,
                                       float spawnY,
+                                      float entityHeight,
                                       const Tilemap& map)
 {
     float groundY = FindGroundY(spawnX, map);
 
-    // spawnY is the entity's BOTTOM
-    // If bottom is BELOW ground, clamp it UP to ground
+    // spawnY is the entity feet position (bottom)
+    // If the bottom is below ground, clamp to ground.
     if (spawnY > groundY)
         return groundY;
 

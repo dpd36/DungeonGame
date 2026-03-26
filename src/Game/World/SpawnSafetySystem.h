@@ -49,11 +49,11 @@ public:
      * ------------
      * Ensures an entity does not spawn inside or below solid terrain.
      * If the entity's bounding box intersects ground, the spawn Y is
-     * lifted upward to a safe position.
+     * lifted or clamped to a safe position.
      *
      * Parameters:
-     *   spawnX       : Intended world‑space spawn X.
-     *   spawnY       : Intended world‑space spawn Y.
+     *   spawnX       : Intended world‑space spawn X (feet position).
+     *   spawnY       : Intended world‑space spawn Y (feet position).
      *   entityHeight : Height of the entity's collision box.
      *   map          : Tilemap used to determine ground height.
      *
@@ -63,5 +63,6 @@ public:
      */
     static float AdjustSpawnY(float spawnX,
                               float spawnY,
+                              float entityHeight,
                               const Tilemap& map);
 };
