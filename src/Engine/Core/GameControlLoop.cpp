@@ -125,7 +125,7 @@ bool GameControlLoop::Init()
     // ------------------------------------------------------------------------
     {
         float spawnX = 100.0f;
-        float spawnY = 100.0f;
+        float spawnY = 560.0f; // spawn around the floor row by default
 
         // Query actual sprite size from TextureManager
         int spriteW = 0;
@@ -137,14 +137,14 @@ bool GameControlLoop::Init()
         float collisionW = spriteW * COLLISION_SCALE;
         float collisionH = spriteH * COLLISION_SCALE;
 
-        // Adjust spawnY to ensure the player doesn't spawn inside solid tiles
         float safeY = SpawnSafetySystem::AdjustSpawnY(
             spawnX,
             spawnY,
+            collisionH,
             tilemap
         );
 
-        player = new Player(spawnX, spawnY, collisionW, collisionH);
+        player = new Player(spawnX, safeY, collisionW, collisionH);
 
         if (!player)
         {
@@ -158,23 +158,26 @@ bool GameControlLoop::Init()
     }
 
     // ------------------------------------------------------------------------
-    // TEMP: Spawn one enemy (with spawn safety net)
+    // TEMP: Spawn multiple enemies (with spawn safety net)
     // ------------------------------------------------------------------------
     {
-        float spawnX = 300.0f;
+        std::vector<float> enemySpawnXs = {300.0f, 450.0f};
         float spawnY = 560.0f;
 
-        float safeY = SpawnSafetySystem::AdjustSpawnY(
-            spawnX,
-            spawnY,
-            tilemap
-        );
+        for (float spawnX : enemySpawnXs)
+        {
+            float safeY = SpawnSafetySystem::AdjustSpawnY(
+                spawnX,
+                spawnY,
+                32.0f, // enemy footprint height (physics) approximation
+                tilemap
+            );
 
-        enemies.emplace_back(Enemy(spawnX, safeY));
-
-        Log::Debug("GameControlLoop::Init - Enemy spawned at (" +
-                   std::to_string(spawnX) + ", " +
-                   std::to_string(safeY) + ")");
+            enemies.emplace_back(Enemy(spawnX, safeY));
+            Log::Debug("GameControlLoop::Init - Enemy spawned at (" +
+                       std::to_string(spawnX) + ", " +
+                       std::to_string(safeY) + ")");
+        }
     }
 
     return true;
@@ -257,6 +260,9 @@ void GameControlLoop::ProcessInput()
             Log::Debug("Input: Mouse click");
         }
     }
+
+    if (player)
+        player->UpdateInput();
 }
 
 // ============================================================================
@@ -266,11 +272,12 @@ void GameControlLoop::ProcessInput()
 // ============================================================================
 void GameControlLoop::Update(float dt)
 {
+    // Enemy AI runs in variable timestep (uses player position for decisions)
     if (player)
-        player->Update(dt);
-
-    for (auto& enemy : enemies)
-        enemy.Update(dt, *player);
+    {
+        for (auto& enemy : enemies)
+            enemy.Update(dt, *player);
+    }
 }
 
 // ============================================================================
@@ -314,7 +321,7 @@ void GameControlLoop::FixedUpdate(float fixedDt)
         float vx = player->velocityX;
         float vy = player->velocityY;
 
-        ResolveTileCollisionsFloat(box, vx, vy, grounded, tilemap);
+        ResolveTileCollisionsFloat(box, vx, vy, fixedDt, grounded, tilemap);
 
         // --------------------------------------------------------------------
         // 6. Apply corrected physics back to player
@@ -327,12 +334,32 @@ void GameControlLoop::FixedUpdate(float fixedDt)
     }
 
     // ----------------------------
-    // Enemy Physics
+    // Combat Resolution
     // ----------------------------
     if (player)
     {
-        for (auto& enemy : enemies)
-            enemy.Update(fixedDt, *player);
+        for (auto it = enemies.begin(); it != enemies.end(); )
+        {
+            AABB e = it->GetAABB();
+
+            if (player->combat.CheckAndApplyDamageToEnemy(e.x, e.y, e.w, e.h))
+            {
+                bool fromRight = player->GetX() > it->GetX();
+                it->ApplyKnockback(fromRight);
+                it->TakeDamage(player->combat.ATTACK_DAMAGE);
+
+                if (it->IsDead())
+                {
+                    auto loot = it->GenerateLoot();
+                    for (auto& item : loot)
+                        dropSystem.AddItem(std::move(item));
+
+                    it = enemies.erase(it);
+                    continue;
+                }
+            }
+            ++it;
+        }
     }
 }
 

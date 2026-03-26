@@ -37,12 +37,19 @@
 #include <cmath>
 #include <iostream>
 
+Mix_Chunk* Enemy::s_hitSound = nullptr;
+
 // ============================================================================
 // Constructor
 // ============================================================================
 Enemy::Enemy(float startX, float groundY)
-    : x(startX), y(groundY)
+    : x(startX), y(groundY), groundY(groundY)
 {
+    if (!s_hitSound)
+    {
+        s_hitSound = Mix_LoadWAV("Assets/Audio/EnemyKnockBackSE.wav");
+    }
+
     // TEMP: LootTable hotfix — old BasicEnemyLootTable removed
     std::cout << "[Enemy] Spawned at (" << x << ", " << y << ")" << std::endl;
 }
@@ -111,14 +118,31 @@ void Enemy::Update(float dt, Player& player)
         state = EnemyState::Patrol;
 
     // State behavior
-    switch (state) {
-        case EnemyState::Patrol:  UpdatePatrol(dt); break;
-        case EnemyState::Chase:   UpdateChase(dt, playerX); break;
-        case EnemyState::Attack:  TryAttack(dt, playerX, player); break;
-    }
+    if (!isKnockedBack)
+    {
+        switch (state) {
+            case EnemyState::Patrol:  UpdatePatrol(dt); break;
+            case EnemyState::Chase:   UpdateChase(dt, playerX); break;
+            case EnemyState::Attack:  TryAttack(dt, playerX, player); break;
+        }
 
-    // Apply movement
-    x += velocityX * dt;
+        // Apply movement
+        x += velocityX * dt;
+    }
+    else
+    {
+        velocityY += GRAVITY * dt;
+        x += velocityX * dt;
+        y += velocityY * dt;
+
+        if (y >= groundY)
+        {
+            y = groundY;
+            velocityX = 0.0f;
+            velocityY = 0.0f;
+            isKnockedBack = false;
+        }
+    }
 
     // Clamp patrol bounds
     if (x < patrolMinX) x = patrolMinX;
@@ -197,4 +221,14 @@ AABB Enemy::GetAABB() const
     box.x = x - width * 0.5f;   // center horizontally
     box.y = y - height;         // feet on ground
     return box;
+}
+
+void Enemy::ApplyKnockback(bool fromRight)
+{
+    if (s_hitSound)
+        Mix_PlayChannel(-1, s_hitSound, 0);
+
+    velocityX = fromRight ? -KNOCKBACK_FORCE_X : KNOCKBACK_FORCE_X;
+    velocityY = KNOCKBACK_FORCE_Y;
+    isKnockedBack = true;
 }

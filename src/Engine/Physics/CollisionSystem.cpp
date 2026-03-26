@@ -130,6 +130,7 @@ bool CheckAABBTilesFloat(const AABB& box, const Tilemap& map)
 void ResolveTileCollisionsFloat(AABB& box,
                                 float& velX,
                                 float& velY,
+                                float dt,
                                 bool& onGround,
                                 const Tilemap& map)
 {
@@ -158,17 +159,18 @@ void ResolveTileCollisionsFloat(AABB& box,
     bottomTile = std::min(bottomTile, map.GetHeight() - 1);
 
     // -------------------------------------------------------------------------
-    // 1. PRE-SWEEP VERTICAL COLLISION (PREVENT TUNNELING)
+    // 1. PRE-SWEEP VERTICAL COLLISION (PREVENT TUNNELING + GROUNDED DETECTION)
     // -------------------------------------------------------------------------
-    if (velY > 0.0f) // falling
+    if (velY >= 0.0f) // falling OR stationary (needed for grounded detection on tile edge)
     {
         float startY = box.y;
-        float endY   = box.y + velY;
+        float endY   = box.y + (velY * dt);
 
         // Scan downward in tile increments
         for (float yScan = startY; yScan <= endY; yScan += tileH)
         {
-            int ty = (int)std::floor((yScan + box.h - 0.001f) / tileH);
+            // No epsilon: include the tile row that the feet touch exactly
+            int ty = (int)std::floor((yScan + box.h) / tileH);
             if (ty < 0 || ty >= map.GetHeight())
                 continue;
 
@@ -231,7 +233,7 @@ void ResolveTileCollisionsFloat(AABB& box,
                 // Vertical resolution
                 if (velY > 0.0f) // falling
                 {
-                    box.y = tileBox.y - box.h - 0.01f; // added ground snap tolerance
+                    box.y = tileBox.y - box.h;
                     velY = 0.0f;
                     onGround = true;
                 }

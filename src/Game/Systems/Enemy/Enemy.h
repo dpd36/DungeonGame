@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <memory>
+#include <SDL2/SDL_mixer.h>
 
 #include "Game/Systems/Enemy/EnemyHealth.h"
 #include "Game/Player/AttackHitbox/AttackHitbox.h"
@@ -43,6 +44,7 @@ public:
     // Damage + death
     void TakeDamage(float damage) { health.TakeDamage(damage); }
     bool IsDead() const { return health.IsDead(); }
+    void ApplyKnockback(bool fromRight);
 
     // Loot
     std::vector<std::unique_ptr<Item>> GenerateLoot() const;
@@ -88,6 +90,9 @@ private:
     // Attack timing
     float attackCooldownTimer = 0.0f;
     float attackWindupTimer   = 0.0f;
+    float velocityY = 0.0f;
+    float groundY = 0.0f;
+    bool isKnockedBack = false;
 
     enum class EnemyState
     {
@@ -114,6 +119,11 @@ private:
     static constexpr float ATTACK_RANGE    = 55.0f;
     static constexpr float ATTACK_COOLDOWN = 1.0f;
     static constexpr float ATTACK_WINDUP   = 0.15f;
+    static constexpr float KNOCKBACK_FORCE_X = 220.0f;
+    static constexpr float KNOCKBACK_FORCE_Y = -320.0f;
+    static constexpr float GRAVITY = 900.0f;
+
+    static Mix_Chunk* s_hitSound;
 
 private:
     float DistanceToPlayer(float playerX) const;

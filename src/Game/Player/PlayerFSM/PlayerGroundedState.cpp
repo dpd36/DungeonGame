@@ -78,8 +78,8 @@ void PlayerGroundedState::Update(float dt) {
     // -----------------------------
     // Jump Handling
     // -----------------------------
-    bool jumpHeld = player.inputHandler.IsJumpDown();
-    bool jumpPressed = player.inputHandler.IsJumpPressed();
+    bool jumpHeld = player.cachedInput.jumpHeld;
+    bool jumpPressed = player.cachedInput.jumpPressed;
 
     bool oldOnGround = player.onGround;
 

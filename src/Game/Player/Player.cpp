@@ -49,7 +49,7 @@ void Player::UpdateInput()
     cachedInput.left        = inputHandler.IsMoveLeftDown();
     cachedInput.right       = inputHandler.IsMoveRightDown();
     cachedInput.jumpHeld    = inputHandler.IsJumpDown();
-    cachedInput.jumpPressed = inputHandler.IsJumpPressed();
+    cachedInput.jumpPressed |= inputHandler.IsJumpPressed();
 }
 
 // ============================================================================
@@ -60,6 +60,7 @@ void Player::UpdateInput()
 // ============================================================================
 void Player::UpdatePhysics(float dt)
 {
+
 
     // ------------------------------------------------------------------------
     // Gravity
@@ -127,6 +128,9 @@ void Player::UpdatePhysics(float dt)
     // FSM Behavior
     // ------------------------------------------------------------------------
     fsm->Update(dt);
+
+    // Consume edge-triggered jump press after fixed-step logic has used it.
+    cachedInput.jumpPressed = false;
 
     // ------------------------------------------------------------------------
     // Apply Movement

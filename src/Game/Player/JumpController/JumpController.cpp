@@ -24,7 +24,7 @@ void JumpController::TryConsumeJump(bool isGrounded, float jumpForce, float& vel
 
     if (jumpBufferTimer > 0.0f && canJump)
     {
-        velocityY = -jumpForce;
+        velocityY = jumpForce;
         jumpBufferTimer = 0.0f;
         coyoteTimer = 0.0f;
     }

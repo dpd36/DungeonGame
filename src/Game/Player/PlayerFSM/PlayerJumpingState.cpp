@@ -47,8 +47,8 @@ void PlayerJumpingState::Update(float dt) {
     // -----------------------------
     // Jump Physics
     // -----------------------------
-    bool jumpHeld = player.inputHandler.IsJumpDown();
-    bool jumpPressed = player.inputHandler.IsJumpPressed();
+    bool jumpHeld = player.cachedInput.jumpHeld;
+    bool jumpPressed = player.cachedInput.jumpPressed;
 
     player.jump.Update(dt, player.onGround, jumpPressed, jumpHeld,
                        player.JUMP_FORCE, player.velocityY);
