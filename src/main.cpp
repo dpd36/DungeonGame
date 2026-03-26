@@ -1,4 +1,5 @@
 #include <iostream>
+#include <SDL2/SDL_mixer.h>
 #include "Engine/Core/GameControlLoop.h"
 #include "Engine/Rendering/Renderer.h"
 
@@ -8,12 +9,22 @@ int main(int argc, char* argv[])
         std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
         return 1;
     }
+
+    if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0) {
+        std::cerr << "Mix_OpenAudio failed: " << Mix_GetError() << "\n";
+        SDL_Quit();
+        return 1;
+    }
+
+    Mix_AllocateChannels(16);
+
     // ---------------------------------------------------------
     // ENGINE Renderer (creates SDL, window, renderer)
     // ---------------------------------------------------------
     Renderer engineRenderer;
     if (!engineRenderer.Init("Dungeon Game", 800, 600)) {
         std::cerr << "Renderer initialization failed\n";
+        Mix_CloseAudio();
         return 1;
     }
 
@@ -25,9 +36,12 @@ int main(int argc, char* argv[])
     // Main loop
     if (!game.Init()) {
         std::cerr << "Game initialization failed\n";
+        Mix_CloseAudio();
         return 1;
     }
     game.Run();
+
+    Mix_CloseAudio();
 
     return 0;
 }
