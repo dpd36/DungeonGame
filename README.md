@@ -211,3 +211,17 @@
 - Tile map builder implementation.
 - Build inventory and item systems.
 - Continue refining player/enemy attacking, health and death systems.
+
+## Sprint 2
+
+---
+
+- **Dayton Deatherage:** "Worked on the initial Player class, the initial Finite State Machine, the initial Input Handling class, and the initial Enemy Health and Damage Handling class."
+  - Jira Task: SCRUM-25: Implement Enemy Attacks & Player Damage
+    - [SCRUM-25](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-25), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-25-task-7-implement-enemy-attacks/)
+  - Jira Task: SCRUM-28: Define Chunk Data Structure
+    - [SCRUM-28](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-28), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-28-task-1-define-chunk-data-struct/)
+  - Jira Task: SCRUM-32: Add Seed-Based Generation Toggle
+    - [SCRUM-32](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-32), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-32-task-5-add-seed-based-generatio/)
+
+---
