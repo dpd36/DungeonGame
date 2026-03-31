@@ -65,14 +65,19 @@ public:
     float GetAttackCooldown() const { return attackCooldown; }
     int GetLastAttackType() const { return lastAttackType; }
     float GetAttackTimer() const { return attackTimer; }
-
+    int GetComboStep() const { return comboStep; }
+    
     static constexpr float ATTACK_DAMAGE = 25.0f;
 
     bool HasHitEnemyThisSwing() const { return hasHitEnemyThisSwing; }
     void ResetHitFlag() { hasHitEnemyThisSwing = false; }
 
 private:
-    bool isAttacking = false;
+
+int comboStep = 0;
+float comboTimer = 0.0f;
+static constexpr float COMBO_WINDOW = 0.5f;
+bool isAttacking = false;
     float attackTimer = 0.0f;
     float attackCooldown = 0.0f;
     int lastAttackType = 0;
