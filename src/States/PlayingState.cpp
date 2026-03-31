@@ -40,15 +40,29 @@ void PlayingState::HandleEvents(const Uint8* keys)
 void PlayingState::OnEnter()
 {
     std::cout << "Entering Playing State" << std::endl;
+    nextState = GameState::NO_CHANGE;
+    requestedAction = StateAction::NONE;
+    prevPausePressed = false;
+    // Resets transient state on enter so this state always starts from a clean transition baseline.
 }
 
 void PlayingState::OnExit()
 {
     std::cout << "Exiting Playing State" << std::endl;
     nextState = GameState::NO_CHANGE;
+     requestedAction = StateAction::NONE;
+    prevPausePressed = false;
+    // Clears transition flags on exit so old input does not leak into the next active state.
 }
 
 GameState PlayingState::GetNextState() const
 {
     return nextState;
+}
+
+StateAction PlayingState::GetRequestedAction() const
+{
+    return requestedAction;
+    // Returns the current action request in a generic form,
+    // which keeps PlayingState independent from the controller implementation.
 }
