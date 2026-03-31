@@ -33,6 +33,9 @@
 #include "Game/World/SpawnSafetySystem.h"
 #include "Engine/Rendering/TextureManager.h"
 #include <format>
+#include <SDL2/SDL_ttf.h>
+#include <SDL2/SDL.h>
+// Enables use of TTF_Font, TTF_OpenFont, TTF_RenderText_Solid, etc.
 
 // ============================================================================
 // Constructor
@@ -180,6 +183,14 @@ bool GameControlLoop::Init()
         }
     }
 
+    pauseFont = TTF_OpenFont("Assets/Fonts/Groovy Pixel Demo.ttf", 24);
+
+if (!pauseFont)
+{
+    Log::Error(std::string("Failed to load pause font: ") + TTF_GetError());
+}
+// Loads font once for pause menu → avoids repeated loading and improves performance
+
     return true;
 }
 
@@ -232,6 +243,13 @@ void GameControlLoop::Shutdown()
 
     delete player;
     player = nullptr;
+
+    if (pauseFont)
+{
+    TTF_CloseFont(pauseFont);
+    pauseFont = nullptr;
+}
+// Frees font resource → prevents memory leaks
 }
 
 // ============================================================================
@@ -484,6 +502,8 @@ void GameControlLoop::ProcessInput()
 // ============================================================================
 void GameControlLoop::Update(float dt)
 {
+    // Stops enemy AI and any variable updates → full freeze
+    if (isPaused) return;
     // Enemy AI runs in variable timestep (uses player position for decisions)
     if (player)
     {
@@ -499,6 +519,8 @@ void GameControlLoop::Update(float dt)
 // ============================================================================
 void GameControlLoop::FixedUpdate(float fixedDt)
 {
+    // Stops ALL physics, collision, combat → guarantees frozen world state
+    if (isPaused) return;
     // ----------------------------
     // Player Physics + Collision
     // ----------------------------
