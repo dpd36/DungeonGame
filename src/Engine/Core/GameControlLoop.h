@@ -2,7 +2,8 @@
 
 #include <vector>
 #include <SDL2/SDL.h>
-
+#include <SDL2/SDL_ttf.h>
+// Makes TTF_Font visible in the class definition
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "Engine/Resources/DebugConfig.h"
@@ -145,6 +146,24 @@ private:
     Tilemap tilemap;
 
     bool running = true;                     ///< Main loop flag
+
+bool isPaused = false; 
+// Tracks pause state globally → single source of truth (SRP)
+
+int pauseSelection = 0; 
+// Tracks which menu option is selected → keeps UI logic isolated
+
+bool prevPausePressed = false;
+bool prevUpPressed = false;
+bool prevDownPressed = false;
+bool prevConfirmPressed = false;
+// Input edge detection → prevents repeated inputs when holding keys
+
+TTF_Font* pauseFont = nullptr;
+// Holds font for pause menu text → keeps UI self-contained in GameControlLoop
+bool prevMouseLeftPressed = false;
+// Tracks left mouse button edge state,
+// which prevents one click from triggering the same menu action multiple times.
 };
 
 
