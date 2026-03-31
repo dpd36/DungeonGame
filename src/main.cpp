@@ -10,6 +10,14 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+if (TTF_Init() < 0)
+{
+    std::cerr << "TTF_Init failed: " << TTF_GetError() << "\n";
+    return 1;
+}
+// Initializes font system → required before using SDL_ttf
+
+
     if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0) {
         std::cerr << "Mix_OpenAudio failed: " << Mix_GetError() << "\n";
         SDL_Quit();
@@ -43,5 +51,6 @@ int main(int argc, char* argv[])
 
     Mix_CloseAudio();
 
+    TTF_Quit();// Properly shuts down font system → prevents memory issues
     return 0;
 }
