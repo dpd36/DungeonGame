@@ -52,6 +52,14 @@ void ItemDropSystem::AddItem(std::unique_ptr<Item> item)
 
     items.push_back(std::move(item));
 }
+void ItemDropSystem::Clear()
+{
+    std::cout << "[ItemDropSystem] Clearing " << items.size() << " items\n";
+
+    items.clear();
+    // Removes all items safely using vector::clear(),
+    // which automatically destroys unique_ptr elements without copy issues.
+}
 
 // ------------------------------------------------------------
 // Collision Handling
