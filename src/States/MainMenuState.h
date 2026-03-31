@@ -21,6 +21,8 @@ class MainMenuState : public IGameState
         void OnExit() override;
 
         GameState GetNextState() const override;
+        StateAction GetRequestedAction() const override;
+        // Allows MainMenuState to satisfy the shared state contract without adding controller knowledge.
 
     private:
         SDL_Window* window;
