@@ -602,5 +602,74 @@ void GameControlLoop::Render() const
     // Debug overlay
     DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
 
+    if (isPaused)
+{
+    SDL_Renderer* r = renderer->GetSDLRenderer();
+
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 160);
+
+    SDL_Rect overlay = {0, 0, 800, 600};
+    SDL_RenderFillRect(r, &overlay);
+    // Dark overlay → keeps gameplay visible but dimmed
+
+    SDL_Rect panel = {250, 150, 300, 300};
+    SDL_SetRenderDrawColor(r, 40, 40, 40, 255);
+    SDL_RenderFillRect(r, &panel);
+    // Menu background → visual separation
+
+     // -------------------------
+        // Menu options text
+        // -------------------------
+        const char* options[4] = {
+            "Resume",
+            "Restart Run",
+            "Main Menu",
+            "Quit Game"
+        };
+
+    // Highlight selection
+    for (int i = 0; i < 4; i++)
+    {
+        SDL_Color color = (i == pauseSelection)
+                ? SDL_Color{255, 215, 0, 255}   // Highlighted option
+                : SDL_Color{255, 255, 255, 255};
+
+            // Create text surface
+            SDL_Surface* surface = TTF_RenderText_Solid(
+                pauseFont,
+                options[i],
+                color
+            );
+
+            if (!surface) continue;
+            // Safety check → prevents crash if font fails
+
+            SDL_Texture* texture = SDL_CreateTextureFromSurface(r, surface);
+
+            if (!texture)
+            {
+                SDL_FreeSurface(surface);
+                continue;
+            }
+
+            // Center text horizontally
+            SDL_Rect rect = {
+                400 - surface->w / 2,
+                200 + (i * 50),
+                surface->w,
+                surface->h
+            };
+
+            SDL_RenderCopy(r, texture, nullptr, &rect);
+            // Draws menu text → makes options visible and readable
+
+            SDL_DestroyTexture(texture);
+            SDL_FreeSurface(surface);
+            // Cleans up temp resources → avoids memory leaks
+    }
+    // Simple visual highlight → satisfies “selected option visible”
+}
+
     renderer->Present();
 }
