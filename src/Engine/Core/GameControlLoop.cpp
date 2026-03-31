@@ -259,9 +259,221 @@ void GameControlLoop::ProcessInput()
         {
             Log::Debug("Input: Mouse click");
         }
+    }const Uint8* keys = SDL_GetKeyboardState(NULL);
+    // Reads the current keyboard snapshot once for this frame,
+    // which keeps input handling centralized and avoids repeated SDL queries.
+
+    bool pausePressed = keys[SDL_SCANCODE_ESCAPE] || keys[SDL_SCANCODE_P];
+    // Checks both accepted pause keys,
+    // which supports the task requirement for ESC or P to open the pause menu.
+
+    if (pausePressed && !prevPausePressed)
+    {
+        isPaused = !isPaused;
+        // Toggles pause only on the key-press edge,
+        // which prevents rapid pause/unpause flickering while the key is held.
     }
 
-    if (player)
+    prevPausePressed = pausePressed;
+    // Stores the previous pause-key state,
+    // which enables stable one-press toggle behavior.
+
+    if (isPaused)
+    {
+        bool up = keys[SDL_SCANCODE_UP] || keys[SDL_SCANCODE_W];
+        bool down = keys[SDL_SCANCODE_DOWN] || keys[SDL_SCANCODE_S];
+        bool confirm = keys[SDL_SCANCODE_RETURN] || keys[SDL_SCANCODE_SPACE];
+        // Reads pause-menu navigation keys only while paused,
+        // which keeps menu input separate from gameplay input and supports SRP.
+
+        int mouseX = 0;
+        int mouseY = 0;
+        Uint32 mouseState = SDL_GetMouseState(&mouseX, &mouseY);
+        bool mouseLeftPressed = (mouseState & SDL_BUTTON(SDL_BUTTON_LEFT)) != 0;
+        // Reads mouse position and left-click state only while paused,
+        // which keeps clickable menu behavior isolated to pause UI handling.
+
+        const int maxOptions = 4;
+        const int optionX = 270;
+        const int optionWidth = 260;
+        const int optionHeight = 40;
+        const int optionStartY = 200;
+        const int optionSpacing = 50;
+        // Defines the clickable menu layout in one place,
+        // which reduces duplication and keeps input aligned with the rendered menu.
+
+        if (up && !prevUpPressed)
+        {
+            pauseSelection = (pauseSelection - 1 + maxOptions) % maxOptions;
+            // Moves selection upward with wrap-around,
+            // which satisfies keyboard navigation acceptance criteria.
+        }
+
+        if (down && !prevDownPressed)
+        {
+            pauseSelection = (pauseSelection + 1) % maxOptions;
+            // Moves selection downward with wrap-around,
+            // which satisfies keyboard navigation acceptance criteria.
+        }
+
+        // Update highlighted option from mouse hover
+        for (int i = 0; i < maxOptions; ++i)
+        {
+            SDL_Rect optionRect = {
+                optionX,
+                optionStartY + (i * optionSpacing),
+                optionWidth,
+                optionHeight
+            };
+
+            bool mouseOverOption =
+                mouseX >= optionRect.x &&
+                mouseX < optionRect.x + optionRect.w &&
+                mouseY >= optionRect.y &&
+                mouseY < optionRect.y + optionRect.h;
+
+            if (mouseOverOption)
+            {
+                pauseSelection = i;
+                // Syncs visual selection with mouse hover,
+                // which makes the menu feel responsive and intuitive to click.
+            }
+        }
+
+        bool shouldActivateSelection = false;
+        // Collects activation from either keyboard confirm or mouse click,
+        // which lets both input methods share one action path.
+
+        if (confirm && !prevConfirmPressed)
+        {
+            shouldActivateSelection = true;
+            // Activates the currently selected option from keyboard input,
+            // which preserves your existing space/enter behavior.
+        }
+
+        if (mouseLeftPressed && !prevMouseLeftPressed)
+        {
+            SDL_Rect selectedRect = {
+                optionX,
+                optionStartY + (pauseSelection * optionSpacing),
+                optionWidth,
+                optionHeight
+            };
+
+            bool clickedSelectedOption =
+                mouseX >= selectedRect.x &&
+                mouseX < selectedRect.x + selectedRect.w &&
+                mouseY >= selectedRect.y &&
+                mouseY < selectedRect.y + selectedRect.h;
+
+            if (clickedSelectedOption)
+            {
+                shouldActivateSelection = true;
+                // Activates the hovered menu option only when it is actually clicked,
+                // which prevents accidental selection from mouse movement alone.
+            }
+        }
+
+        if (shouldActivateSelection)
+        {
+            switch (pauseSelection)
+            {
+                case 0: // Resume
+                    isPaused = false;
+                    // Closes the pause menu and resumes the exact current game state,
+                    // which satisfies the resume requirement without resetting gameplay.
+                    break;
+
+                case 1: // Restart Run
+                {
+                    delete player;
+                    player = nullptr;
+                    // Clears the old player instance first,
+                    // which prevents leaking memory before creating the new run.
+
+                    const float spawnX = 100.0f;
+                    const float spawnY = 560.0f;
+                    // Reuses the same base spawn idea as Init(),
+                    // which keeps restart behavior consistent with the normal game start.
+
+                    int spriteW = 0;
+                    int spriteH = 0;
+                    renderer->GetTextureManager().QueryTextureSize("player", spriteW, spriteH);
+                    // Reads the real player sprite size from the renderer system,
+                    // which avoids hard-coding collision dimensions and keeps data flow centralized.
+
+                    constexpr float COLLISION_SCALE = 0.55f;
+                    const float collisionW = spriteW * COLLISION_SCALE;
+                    const float collisionH = spriteH * COLLISION_SCALE;
+                    // Recomputes collision size the same way Init() does,
+                    // which keeps player construction consistent and reduces future bugs.
+
+                    const float safeY = SpawnSafetySystem::AdjustSpawnY(
+                        spawnX,
+                        spawnY,
+                        collisionH,
+                        tilemap
+                    );
+                    // Uses the spawn safety system instead of directly placing the player,
+                    // which avoids unsafe respawns and follows your low-coupling design.
+
+                    player = new Player(spawnX, safeY, collisionW, collisionH);
+                    // Recreates the player with the correct constructor signature,
+                    // which preserves the intended physics setup.
+
+                    enemies.clear();
+                    // Clears existing enemies for the new run,
+                    // which helps reset the gameplay state for restart.
+
+                    enemies.emplace_back(Enemy(300.0f, SpawnSafetySystem::AdjustSpawnY(300.0f, 560.0f, 32.0f, tilemap)));
+                    enemies.emplace_back(Enemy(450.0f, SpawnSafetySystem::AdjustSpawnY(450.0f, 560.0f, 32.0f, tilemap)));
+                    // Respawns the same temporary enemies used by Init(),
+                    // which makes restart behave more like a true fresh run.
+
+                    dropSystem.Clear();
+                    // Resets the item drop system through its own public interface,
+                    // which keeps item storage encapsulated.
+
+                    pauseSelection = 0;
+                    isPaused = false;
+                    // Resets pause menu state and resumes gameplay,
+                    // which completes the restart action cleanly.
+                    break;
+                }
+
+                case 2: // Main Menu
+                    running = false;
+                    // Temporarily exits the loop for now,
+                    // which is a safe placeholder until a real main-menu transition is added.
+                    break;
+
+                case 3: // Quit Game
+                    running = false;
+                    // Ends the application cleanly from the pause menu,
+                    // which satisfies the quit requirement.
+                    break;
+            }
+        }
+
+        prevUpPressed = up;
+        prevDownPressed = down;
+        prevConfirmPressed = confirm;
+        prevMouseLeftPressed = mouseLeftPressed;
+        // Saves previous input states,
+        // which prevents repeated actions from held keys or held mouse clicks.
+    }
+    else
+    {
+        prevUpPressed = false;
+        prevDownPressed = false;
+        prevConfirmPressed = false;
+        prevMouseLeftPressed = false;
+        // Resets pause-menu edge detection while unpaused,
+        // which prevents stale menu input from carrying into the next pause session.
+    }
+
+    // Prevents gameplay input when paused,
+    if (!isPaused && player)
         player->UpdateInput();
 }
 
