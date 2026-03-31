@@ -55,6 +55,10 @@ public:
      */
     const std::vector<std::unique_ptr<Item>>& GetItems() const { return items; }
 
+    void Clear();
+// Clears all dropped items from the system,
+// which gives GameControlLoop a clean reset hook without exposing internal storage details.
+
 private:
     std::vector<std::unique_ptr<Item>> items;
 };
