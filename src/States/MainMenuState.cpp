@@ -169,6 +169,13 @@ GameState MainMenuState::GetNextState() const
     return nextState;
 }
 
+StateAction MainMenuState::GetRequestedAction() const
+{
+    return StateAction::NONE;
+    // Main menu does not need extra action routing right now,
+    // so returning NONE keeps the interface consistent with minimal complexity.
+}
+
 void MainMenuState::renderText(const char* text, TTF_Font* font, SDL_Color color, int x, int y, SDL_Renderer* renderer)
 {
     if (!font) return;
@@ -183,4 +190,4 @@ void MainMenuState::renderText(const char* text, TTF_Font* font, SDL_Color color
         }
         SDL_FreeSurface(surface);
     }
-}
+} 
