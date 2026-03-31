@@ -11,6 +11,15 @@ enum class GameState {
     NO_CHANGE
 };
 
+// Defines high-level state outcomes without coupling states directly to game systems,
+enum class StateAction {
+    NONE,
+    RESUME_GAME,
+    RESTART_RUN,
+    OPEN_MAIN_MENU,
+    QUIT_APPLICATION
+};
+
 class IGameState
 {
 public:
@@ -24,6 +33,8 @@ public:
     virtual void OnExit() = 0;
 
     virtual GameState GetNextState() const = 0;
+    // Exposes the state's requested outcome in a generic way,
+    virtual StateAction GetRequestedAction() const = 0;
 };
 
 #endif // IGAMESTATE_H
