@@ -81,7 +81,6 @@ void Player::UpdatePhysics(float dt)
 
     jumpBufferTimer      = std::max(0.0f, jumpBufferTimer - dt);
     dashCooldown         = std::max(0.0f, dashCooldown - dt);
-    attackCooldown       = std::max(0.0f, attackCooldown - dt);
     damageFlashTimer     = std::max(0.0f, damageFlashTimer - dt);
     damageCooldownTimer  = std::max(0.0f, damageCooldownTimer - dt);
 
@@ -104,18 +103,18 @@ void Player::UpdatePhysics(float dt)
 
     dashLeftLatched  = false;
     dashRightLatched = false;
-
+    int attackType = 0;
     // Attack trigger
-    if (inputHandler.IsAnyAttackPressed() && attackCooldown <= 0.0f)
+    if (inputHandler.IsAnyAttackPressed() && combat.GetAttackCooldown() <= 0.0f)
     {
-        if      (inputHandler.IsAttackXPressed()) lastAttackType = 0;
-        else if (inputHandler.IsAttackCPressed()) lastAttackType = 1;
-        else if (inputHandler.IsAttackJPressed()) lastAttackType = 2;
-        else if (inputHandler.IsAttackKPressed()) lastAttackType = 3;
+        if      (inputHandler.IsAttackXPressed()) attackType = 0;
+        else if (inputHandler.IsAttackCPressed()) attackType = 1;
+        else if (inputHandler.IsAttackJPressed()) attackType = 2;
+        else if (inputHandler.IsAttackKPressed()) attackType = 3;
 
         AABB hitbox = GetAABB();
 
-        if (combat.StartAttack(lastAttackType,
+        if (combat.StartAttack(attackType,
                                hitbox.x, hitbox.y,
                                hitbox.w, hitbox.h,
                                facingRight))

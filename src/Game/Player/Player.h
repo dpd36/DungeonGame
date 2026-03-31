@@ -115,10 +115,6 @@ public:
     bool  dashLeftLatched = false;
     bool  dashRightLatched = false;
 
-    bool isAttacking = false;
-    float attackTimer = 0.0f;
-    float attackCooldown = 0.0f;
-    int   lastAttackType = 0;
     bool  lockMovementDuringAttack = false;
 
     MoveInput cachedInput;
@@ -139,8 +135,6 @@ public:
     static constexpr float DASH_SPEED = 900.0f;
     static constexpr float DASH_DURATION = 0.15f;
     static constexpr float DASH_COOLDOWN = 0.35f;
-    static constexpr float ATTACK_DURATION = 0.25f;
-    static constexpr float ATTACK_COOLDOWN = 0.35f;
     static constexpr float ATTACK_RANGE = 40.0f;
     static constexpr float DAMAGE_COOLDOWN = 0.6f;
     static constexpr float KNOCKBACK_FORCE = -400.0f;
