@@ -13,6 +13,7 @@
 
 #include "Game/World/Generation/Levelgenerator.h"
 #include "Game/World/TileType.h"
+#include "Game/World/Generation/PlayabilityValidatorSimple.h" // Adds lightweight validation system
 #include "Engine/Resources/DifficultyConfigLoader.h"
 #include "Engine/Resources/ChunkTemplateLoader.h"
 
@@ -79,8 +80,28 @@ LevelData LevelGenerator::GenerateLevel(std::optional<int> seed)
       // CHANGE #16: Do NOT overwrite entrance/exit tiles
         PlaceDefaultEntranceAndExit(*finalMap);
 
+
+int attempts = 0;
+const int MAX_ATTEMPTS = 5;
+
+do
+{
         ValidatePlayability(*finalMap);
-        
+        if (context.playable)
+        break;
+
+    attempts++;
+    LogDebug("Validation failed → regenerating attempt " + std::to_string(attempts));
+
+    GenerateChunks();
+    StitchChunks();
+    finalMap = BuildTilemapFromChunks();
+    PlaceDefaultEntranceAndExit(*finalMap);
+    ForceSimplePath(*finalMap);
+    } while (attempts < MAX_ATTEMPTS);
+// Ensures generator retries instead of returning broken levels → improves reliability without infinite loops    
+
+
         LevelData result(targetWidth, targetHeight, tileSize, context.seed);
         result.tilemap = std::move(finalMap);
         result.isValid = context.playable;
