@@ -78,3 +78,13 @@ private:
 
         return below.isSolid;
     }
+
+    bool IsStandingOnHazard(const Tilemap& map, int x, int y) const
+    {
+        if (!map.IsInBounds(x, y + 1)) return false;
+
+        const Tile& below = map.GetTile(x, y + 1);
+
+        return below.isHazard;
+        // If ground itself is hazard → unavoidable damage
+    }
