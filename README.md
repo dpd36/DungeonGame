@@ -247,6 +247,8 @@
 - Jira Task: SCRUM-31: Add Playability Validation Pass
   - [SCRUM-31](https://cs3398-io-s26.atlassian.net/browse/SCRUM-31), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-31-task-4-add-playability-validati/)
 
+----
+
   - **JAYDEN CASTRUITA:** Worked on Pause Menu, Level Generator, difficulty scaling, TileMap and Type, Playability validation pass. 
  - Jira Task: SCRUM-103: Add Pause Menu
   - [SCRUM-27](https://cs3398-io-s26.atlassian.net/browse/SCRUM-27), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-27-task-8-enemy-death-loot-drops)
