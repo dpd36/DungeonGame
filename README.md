@@ -225,3 +225,20 @@
     - [SCRUM-32](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-32), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-32-task-5-add-seed-based-generatio/)
 
 ---
+
+
+
+---
+- **ELISEE BAMBA:** Worked on Pause Menu, Level Generator, difficulty scaling, TileMap and Type, Playability validation pass. 
+ - Jira Task: SCRUM-103: Add Pause Menu
+  - [SCRUM-103](https://cs3398-io-s26.atlassian.net/browse/SCRUM-103), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-103-task-2-add-pause-menu/)
+- Jira Task: SCRUM-34: Create Level Generator Class with Modular Pipeline Stages
+  - [SCRUM-34](https://cs3398-io-s26.atlassian.net/browse/SCRUM-34), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-34-task-1-create-level-generator-c/)
+- Jira Task: SCRUM-36: Add Difficulty Scaling Parameters
+  - [SCRUM-36](https://cs3398-io-s26.atlassian.net/browse/SCRUM-36), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-36-task-3-add-difficulty-scaling-p/)
+- Jira Task: SCRUM-40: Design Tile Data Structure (TileMap + Tile Types)
+  - [SCRUM-40](https://cs3398-io-s26.atlassian.net/browse/SCRUM-40), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-40-task-1-design-tile-data-structu/)
+- Jira Task: SCRUM-31: Add Playability Validation Pass
+  - [SCRUM-31](https://cs3398-io-s26.atlassian.net/browse/SCRUM-31), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-31-task-4-add-playability-validati/)
+
+----
