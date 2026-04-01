@@ -6,14 +6,17 @@
 #include <vector>
 #include <string>
 
+// Forward declaration
+class Renderer;
+
 class MainMenuState : public IGameState
 {
     public:
-        MainMenuState(SDL_Window* window, SDL_Renderer* renderer);
+        MainMenuState(SDL_Window* window, Renderer* renderer);
         ~MainMenuState();
 
         void Update(float deltaTime) override;
-        void Render(SDL_Renderer* renderer) override;
+        void Render(SDL_Renderer* sdlRenderer) override;
         void HandleEvents(const Uint8* keys) override;
 
         void OnEnter() override;
