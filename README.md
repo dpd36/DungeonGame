@@ -248,3 +248,65 @@
   - [SCRUM-31](https://cs3398-io-s26.atlassian.net/browse/SCRUM-31), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-31-task-4-add-playability-validati/)
 
 ----
+
+- **CONAN DOYLE:** "Worked on engine architecture, rendering systems, tilemap/tileset pipeline, collision systems, world‑loading, and full engine stabilization."
+
+  - **Jira Task: SCRUM‑29 — Implement Chunk Templates**  
+    - [SCRUM‑29](https://cs3398-io-s26.atlassian.net/browse/SCRUM-29)  
+    - **Commits:**  
+      <span>[Bitbucket‑commit eb0c130](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/eb0c130), [Bitbucket‑commit b3e8c6c](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b3e8c6c), [Bitbucket‑commit 4aba8c8](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/4aba8c8), [Bitbucket‑commit 1ac6285](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/1ac6285), [Bitbucket‑commit de43812](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/de43812), [Bitbucket‑commit e0ddf7a](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e0ddf7a), [Bitbucket‑commit a6c3e2c](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/a6c3e2c), [Bitbucket‑commit 1f6d073](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/1f6d073), [Bitbucket‑commit d95f681](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/d95f681), [Bitbucket‑commit b516f92](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b516f92), [Bitbucket‑commit ba02207](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/ba02207), [Bitbucket‑commit f479be9](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/f479be9), [Bitbucket‑commit e6ffda0](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e6ffda0), [Bitbucket‑commit 1be2050](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/1be2050), [Bitbucket‑commit 3fa1fb6](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/3fa1fb6), [Bitbucket‑commit fb8ea9c](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/fb8ea9c), [Bitbucket‑commit 7f7687d](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/7f7687d), [Bitbucket‑commit 80a40d2](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/80a40d2), [Bitbucket‑commit 899aa5b](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/899aa5b), [Bitbucket‑commit 0f43b83](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/0f43b83), [Bitbucket‑commit b392607](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b392607), [Bitbucket‑commit 81dd140](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/81dd140), [Bitbucket‑commit 15da535](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/15da535)</span>
+
+  - **Jira Task: SCRUM‑43 — Implement Tile Rendering**  
+    - [SCRUM‑43](https://cs3398-io-s26.atlassian.net/browse/SCRUM-43)  
+    - **Commits:**  
+      <span>[Bitbucket‑commit f892c42](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/f892c42), [Bitbucket‑commit 1626777](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/1626777), [Bitbucket‑commit 5405a81](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/5405a81)</span>
+
+  - **Jira Task: SCRUM‑64 — Tile Collision Properties & Collision System**  
+    - [SCRUM‑64](https://cs3398-io-s26.atlassian.net/browse/SCRUM-64)  
+    - **Commits:**  
+      <span>[Bitbucket‑commit 2ea715b](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/2ea715b), [Bitbucket‑commit 5a193f3](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/5a193f3), [Bitbucket‑commit 92a3db6](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/92a3db6), [Bitbucket‑commit 3d6b409](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/3d6b409), [Bitbucket‑commit a1cac44](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/a1cac44), [Bitbucket‑commit bf96aa7](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/bf96aa7), [Bitbucket‑commit dc43ce8](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/dc43ce8), [Bitbucket‑commit 9d058d7](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/9d058d7), [Bitbucket‑commit 2b935bc](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/2b935bc), [Bitbucket‑commit fa9d7c8](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/fa9d7c8), [Bitbucket‑commit b3c001f](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b3c001f), [Bitbucket‑commit 84c3ba7](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/84c3ba7)</span>
+
+  - **Jira Task: SCRUM‑119 — Create New Engine/Game Architecture**  
+    - [SCRUM‑119](https://cs3398-io-s26.atlassian.net/browse/SCRUM-119)  
+    - **Commits:**  
+      <span>[Bitbucket‑commit 253d9d8](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/253d9d8)</span>
+
+  - **Jira Task: SCRUM‑120 — Rendering Pipeline, Tilemap Overhaul, GameControlLoop Migration**  
+    - [SCRUM‑120](https://cs3398-io-s26.atlassian.net/browse/SCRUM-120)  
+    - **Commits:**  
+      <span>[Bitbucket‑commit fbcdabe](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/fbcdabe), [Bitbucket‑commit 7714a54](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/7714a54), [Bitbucket‑commit dca2287](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/dca2287), [Bitbucket‑commit 21a087c](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/21a087c), [Bitbucket‑commit 198cf81](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/198cf81), [Bitbucket‑commit 5483afb](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/5483afb), [Bitbucket‑commit 9f64649](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/9f64649), [Bitbucket‑commit 44148c4](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/44148c4), [Bitbucket‑commit 4156a9e](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/4156a9e), [Bitbucket‑commit 7cb0ed1](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/7cb0ed1), [Bitbucket‑commit 772efe3](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/772efe3), [Bitbucket‑commit 8b2269c](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/8b2269c), [Bitbucket‑commit b7db932](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b7db932)</span>
+
+  - **Jira Task: SCRUM‑130 — Implement Tileset Loading**  
+    - [SCRUM‑130](https://cs3398-io-s26.atlassian.net/browse/SCRUM-130)  
+    - **Commits:**  
+      <span>[Bitbucket‑commit 88c6bd3](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/88c6bd3), [Bitbucket‑commit e62351c](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e62351c), [Bitbucket‑commit 35244e1](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/35244e1), [Bitbucket‑commit 4cc7803](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/4cc7803), [Bitbucket‑commit 17ff41a](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/17ff41a), [Bitbucket‑commit b6ac2a3](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b6ac2a3)</span>
+
+  - **Jira Task: SCRUM‑131 — Implement TextureManager Loading**  
+    - [SCRUM‑131](https://cs3398-io-s26.atlassian.net/browse/SCRUM-131)  
+    - **Commits:**  
+      <span>[Bitbucket‑commit 0eba9a3](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/0eba9a3)</span>
+
+  - **Jira Task: SCRUM‑132 — Tilemap/Tileset Loading + Tile Rendering Integration**  
+    - [SCRUM‑132](https://cs3398-io-s26.atlassian.net/browse/SCRUM-132)  
+    - **Commits:**  
+      <span>[Bitbucket‑commit b7b504e](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b7b504e), [Bitbucket‑commit 9e8a6c7](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/9e8a6c7), [Bitbucket‑commit bfa20a9](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/bfa20a9), [Bitbucket‑commit df53c27](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/df53c27)</span>
+
+  - **Jira Task: SCRUM‑133 — Update Player Movement & Rendering Integration**  
+    - [SCRUM‑133](https://cs3398-io-s26.atlassian.net/browse/SCRUM-133)  
+    - **Commits:**  
+      <span>[Bitbucket‑commit 4cc237b](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/4cc237b)</span>
+
+  - **Jira Task: SCRUM‑135 — Engine Stabilization & Runtime Validation**  
+    - [SCRUM‑135](https://cs3398-io-s26.atlassian.net/browse/SCRUM-135)  
+    - **Commits:**  
+      <span>[Bitbucket‑commit e0878c1](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e0878c1), [Bitbucket‑commit d5e47c5](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/d5e47c5), [Bitbucket‑commit 3b30136](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/3b30136), [Bitbucket‑commit 55c7e99](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/55c7e99), [Bitbucket‑commit e32c4f4](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e32c4f4), [Bitbucket‑commit df8a9df](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/df8a9df), [Bitbucket‑commit 7f380eb](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/7f380eb), [Bitbucket‑commit 0e09fb4](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/0e09fb4), [Bitbucket‑commit 5bf2597](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/5bf2597), [Bitbucket‑commit a2f21d0](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/a2f21d0), [Bitbucket‑commit 66a19d0](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/66a19d0), [Bitbucket‑commit 2ab21ca](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/2ab21ca), [Bitbucket‑commit da5773a](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/da5773a), [Bitbucket‑commit e702daf](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e702daf), [Bitbucket‑commit eb5afdb](https://bitbucket.org/cs3398-io-s26/dungeongame/commits/eb5afdb)</span>
+
+----
+
+**Summary:**  
+Massive stabilization pass: Renderer refactor, GameControlLoop overhaul, Collision fixes, SpawnSafetySystem, DebugOverlay updates, Item/Enemy system cleanup, RendererConfig finalization, and full runtime validation.
+
+---
+
+### Sprint 2 Summary  
+Delivered the engine architecture, rendering pipeline, tilemap/tileset pipeline, collision system, game loop, texture/tileset loaders, debug/logging systems, and full runtime stabilization. This work forms the backbone of the DungeonGame engine going into Sprint 3.
