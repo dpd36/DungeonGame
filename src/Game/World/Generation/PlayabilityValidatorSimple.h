@@ -88,3 +88,30 @@ private:
         return below.isHazard;
         // If ground itself is hazard → unavoidable damage
     }
+
+    bool IsOverTooWideGap(const Tilemap& map, int x, int y) const
+    {
+        int gapWidth = 0;
+
+        for (int dx = 1; dx <= MAX_JUMP_ACROSS + 2; ++dx)
+        {
+            int nx = x + dx;
+
+            if (!map.IsInBounds(nx, y + 1))
+                break;
+
+            const Tile& below = map.GetTile(nx, y + 1);
+
+            if (!below.isSolid)
+            {
+                gapWidth++;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return gapWidth > MAX_JUMP_ACROSS;
+        // Rejects gaps larger than jump capability
+    }
