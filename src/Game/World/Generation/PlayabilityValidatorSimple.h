@@ -55,3 +55,26 @@ public:
 
         return true;
     }
+
+private:
+
+    static constexpr int MAX_JUMP_UP = 3;
+    static constexpr int MAX_JUMP_ACROSS = 4;
+    static constexpr int MAX_SAFE_DROP = 5;
+
+    bool IsStandable(const Tilemap& map, int x, int y) const
+    {
+        if (!map.IsInBounds(x, y)) return false;
+
+        const Tile& current = map.GetTile(x, y);
+
+        if (current.type != TileType::Empty)
+            return false;
+
+        if (!map.IsInBounds(x, y + 1))
+            return false;
+
+        const Tile& below = map.GetTile(x, y + 1);
+
+        return below.isSolid;
+    }
