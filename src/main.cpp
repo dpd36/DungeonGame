@@ -2,7 +2,7 @@
 #include <SDL2/SDL_mixer.h>
 #include "Engine/Core/GameControlLoop.h"
 #include "Engine/Rendering/Renderer.h"
-
+#include "Tests/TestChunkLoading.h"  // Allows the isolated Task 1 validation to run at startup without embedding debug logic into engine data structures.
 int main(int argc, char* argv[])
 {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) {
@@ -40,7 +40,7 @@ if (TTF_Init() < 0)
     // GameControlLoop owns the game logic and uses the engine renderer
     // ---------------------------------------------------------
     GameControlLoop game(&engineRenderer);
-
+    TestChunkLoading();  // Runs the isolated tilemap validation once at startup so Task 1 can be verified without changing gameplay systems.
     // Main loop
     if (!game.Init()) {
         std::cerr << "Game initialization failed\n";
