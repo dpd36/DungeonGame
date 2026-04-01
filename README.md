@@ -226,6 +226,12 @@
 
 ---
 
+- **KORY ESTRADA** "Worked on Attack Combo System and Combat Feedback Knockback."
+  -Jira Task: SCRUM-24: Attack Combo System
+    -[SCRUM-24](https://cs3398-io-s26.atlassian.net/browse/SCRUM-24), [Bitbucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-24-task-6-attack-combo-system)
+  -Jira Task: SCRUM-22: Combat Feedback Knockback
+    -[SCRUM-23](https://cs3398-io-s26.atlassian.net/browse/SCRUM-22), [Bitbucket](https://bitbucket.org/cs3398-io-s26/%7Bece578ba-bea4-42cf-95e5-afcb37d3998c%7D/branch/SCRUM-22-task-5-combat-feedback-knockback)
+
 
 
 ---
