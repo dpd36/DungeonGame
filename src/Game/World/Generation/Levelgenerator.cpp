@@ -650,13 +650,20 @@ void LevelGenerator::ValidatePlayability(Tilemap& tilemap)
         bool hasPlayablePath = false;
         if (hasEntrance && hasExit)
             hasPlayablePath = ValidatePathExists(tilemap);
-        
-        context.playable = hasEntrance && hasExit && hasPlayablePath;
+        PlayabilityValidatorSimple validator;
+    // Creates a separate validation system → follows SRP (validation is isolated)
+
+    bool traversalValid = validator.ValidateBasicTraversal(tilemap);
+    // Checks for unreachable platforms, impossible jumps, and dead zones
+
+        context.playable = hasEntrance && hasExit && hasPlayablePath && traversalValid;
         
         LogDebug("  Default validation: " + std::string(context.playable ? "PASS" : "FAIL"));
         LogDebug("    Entrance: " + std::string(hasEntrance ? "Yes" : "No"));
         LogDebug("    Exit: " + std::string(hasExit ? "Yes" : "No"));
         LogDebug("    Path exists: " + std::string(hasPlayablePath ? "Yes" : "No"));
+        LogDebug("    Traversal valid: " + std::string(traversalValid ? "Yes" : "No"));
+        // Shows WHY validation failed → helps debugging generation issues
     }
     else
     {
