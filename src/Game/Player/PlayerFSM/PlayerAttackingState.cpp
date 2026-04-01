@@ -30,13 +30,8 @@
 void PlayerAttackingState::Enter() {
     FSM_LOG("FSM: Enter Attacking");
 
-    // Begin attack
-    player.isAttacking = true;
-    player.attackTimer = player.ATTACK_DURATION;
-    player.attackCooldown = player.ATTACK_COOLDOWN;
-
     // Light attacks allow movement; heavy/special attacks lock movement
-    bool isLightAttack = (player.lastAttackType == 0);
+    bool isLightAttack = (player.combat.GetLastAttackType() == 0);
     player.lockMovementDuringAttack = !isLightAttack;
 
     if (player.lockMovementDuringAttack)
@@ -45,9 +40,6 @@ void PlayerAttackingState::Enter() {
 
 void PlayerAttackingState::Update(float dt) {
     FSM_LOG("FSM: Update Attacking");
-
-    // Decrease attack timer
-    player.attackTimer -= dt;
 
     // Lock horizontal movement if required
     if (player.lockMovementDuringAttack)
@@ -60,7 +52,7 @@ void PlayerAttackingState::Update(float dt) {
     }
 
     // End attack when timer expires
-    if (player.attackTimer <= 0.0f) {
+    if (!player.combat.IsAttacking()) {
         player.velocityX = 0.0f;
 
         if (player.onGround) {

@@ -51,6 +51,17 @@ void CombatComponent::Update(
         if (attackCooldown < 0.0f) attackCooldown = 0.0f;
     }
 
+    //Combo window timer
+    if(comboTimer > 0.0f)
+    {
+        comboTimer -= deltaTime;
+        if (comboTimer <= 0.0f)
+        {
+            comboTimer = 0.0f;
+            comboStep = 0;
+        }
+    }
+
     // Active attack timer
     if (isAttacking)
     {
@@ -84,6 +95,18 @@ bool CombatComponent::StartAttack(
     if (attackCooldown > 0.0f)
         return false;
 
+    if(comboTimer > 0.0f)
+    {
+        comboStep++;
+        if (comboStep > 2)
+        comboStep = 0;
+    }
+    else
+    {
+        comboStep = 0;
+    }
+    std::cout << "[Combat] Combo step: " << comboStep + 1 << " / 3\n";
+    comboTimer = COMBO_WINDOW;
     isAttacking = true;
     attackTimer = ATTACK_DURATION;
     attackCooldown = ATTACK_COOLDOWN;
