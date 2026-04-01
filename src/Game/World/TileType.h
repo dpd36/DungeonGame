@@ -7,5 +7,7 @@ enum class TileType
     Wall,
     Platform,
     Entrance,
-    Exit
+    Exit,
+    ExitDoor = Exit     // Provides the task-required ExitDoor name without breaking existing references to Exit.
+
 };
