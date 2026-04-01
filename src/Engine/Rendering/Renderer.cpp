@@ -347,3 +347,103 @@ SDL_Window* Renderer::GetWindow() const
 {
     return mWindow;
 }
+
+// ============================================================================
+// LoadMenuFonts
+// ============================================================================
+bool Renderer::LoadMenuFonts()
+{
+    // Required include for SDL_ttf.h to be available
+    
+    // Load title font (48pt)
+    mTitleFont = TTF_OpenFont("Assets/Fonts/Groovy Pixel Demo.ttf", 48);
+    if (!mTitleFont) {
+        DebugOverlay::Get().LogError(
+            std::string("Failed to load title font: ") + TTF_GetError()
+        );
+        return false;
+    }
+
+    // Load menu font (24pt)
+    mMenuFont = TTF_OpenFont("Assets/Fonts/Groovy Pixel Demo.ttf", 24);
+    if (!mMenuFont) {
+        DebugOverlay::Get().LogError(
+            std::string("Failed to load menu font: ") + TTF_GetError()
+        );
+        return false;
+    }
+
+    // Create title texture upfront
+    if (mTitleFont) {
+        SDL_Color white = {255, 255, 255, 255};
+        SDL_Surface* surface = TTF_RenderText_Solid(mTitleFont, "Dungeon Game", white);
+        if (surface) {
+            mMainMenuTitle = SDL_CreateTextureFromSurface(mRenderer, surface);
+            SDL_FreeSurface(surface);
+        } else {
+            DebugOverlay::Get().LogError(
+                std::string("Failed to render title text: ") + TTF_GetError()
+            );
+            return false;
+        }
+    }
+
+    DebugOverlay::Get().LogInfo("Menu fonts loaded successfully");
+    return true;
+}
+
+// ============================================================================
+// RenderText
+// ============================================================================
+void Renderer::RenderText(const char* text, const char* fontKey, int x, int y, SDL_Color color)
+{
+    if (!text || !mRenderer) {
+        return;
+    }
+
+    // Select font based on fontKey
+    TTF_Font* font = nullptr;
+    if (std::string(fontKey) == "title" && mTitleFont) {
+        font = mTitleFont;
+    } else if (std::string(fontKey) == "menu" && mMenuFont) {
+        font = mMenuFont;
+    } else {
+        return;
+    }
+
+    SDL_Surface* surface = TTF_RenderText_Solid(font, text, color);
+    if (surface) {
+        SDL_Texture* texture = SDL_CreateTextureFromSurface(mRenderer, surface);
+        if (texture) {
+            SDL_Rect rect = {x, y, surface->w, surface->h};
+            SDL_RenderCopy(mRenderer, texture, nullptr, &rect);
+            SDL_DestroyTexture(texture);
+        }
+        SDL_FreeSurface(surface);
+    }
+}
+
+// ============================================================================
+// RenderMainMenu
+// ============================================================================
+void Renderer::RenderMainMenu(const MainMenuState* menuState)
+{
+    if (!menuState || !mRenderer) {
+        return;
+    }
+
+    // Clear the screen
+    Clear();
+
+    // Render title
+    if (mMainMenuTitle) {
+        int textW, textH;
+        SDL_QueryTexture(mMainMenuTitle, nullptr, nullptr, &textW, &textH);
+        SDL_Rect titleRect = {400 - textW / 2, 100, textW, textH};
+        SDL_RenderCopy(mRenderer, mMainMenuTitle, nullptr, &titleRect);
+    }
+
+    // TODO: Render buttons - this will be called by MainMenuState
+    // The buttons will be rendered through their own renderer methods
+    // or through a dedicated RenderButtons method that takes button data
+}
