@@ -115,3 +115,29 @@ private:
         return gapWidth > MAX_JUMP_ACROSS;
         // Rejects gaps larger than jump capability
     }
+
+    bool HasReachableNeighbor(const Tilemap& map, int x, int y) const
+    {
+        for (int dx = -MAX_JUMP_ACROSS; dx <= MAX_JUMP_ACROSS; ++dx)
+        {
+            for (int dy = -MAX_JUMP_UP; dy <= MAX_SAFE_DROP; ++dy)
+            {
+                int nx = x + dx;
+                int ny = y + dy;
+
+                if (!map.IsInBounds(nx, ny)) continue;
+                if (nx == x && ny == y) continue;
+
+                if (!IsStandable(map, nx, ny)) continue;
+
+                if (std::abs(dx) > MAX_JUMP_ACROSS) continue;
+                if (dy < -MAX_JUMP_UP) continue;
+                if (dy > MAX_SAFE_DROP) continue;
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+};
