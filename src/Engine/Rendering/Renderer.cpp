@@ -61,6 +61,22 @@ Renderer::Renderer()
 
 Renderer::~Renderer()
 {
+    // Cleanup fonts
+    if (mTitleFont) {
+        TTF_CloseFont(mTitleFont);
+        mTitleFont = nullptr;
+    }
+    if (mMenuFont) {
+        TTF_CloseFont(mMenuFont);
+        mMenuFont = nullptr;
+    }
+
+    // Cleanup title texture
+    if (mMainMenuTitle) {
+        SDL_DestroyTexture(mMainMenuTitle);
+        mMainMenuTitle = nullptr;
+    }
+
     delete mTileRenderer;
     mTileRenderer = nullptr;
 
