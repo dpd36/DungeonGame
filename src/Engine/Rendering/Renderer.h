@@ -82,6 +82,7 @@ public:
     // Temporary escape hatch for DebugOverlay
     // ------------------------------------------------------------------------
     SDL_Renderer* GetSDLRenderer() const;
+    SDL_Window* GetWindow() const;
 
     // Accessor for TextureManager (rarely needed by game code)
     TextureManager& GetTextureManager() { return mTextureManager; }

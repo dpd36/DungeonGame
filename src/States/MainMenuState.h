@@ -33,6 +33,7 @@ class MainMenuState : public IGameState
         std::vector<std::string> m_menuOptions;
         int selectedOption;
         GameState nextState;
+        StateAction requestedAction;
 
         UIButton* startButton;
         UIButton* exitButton;
@@ -42,6 +43,7 @@ class MainMenuState : public IGameState
         bool prevUpPressed;
         bool prevDownPressed;
         bool prevSelectedPressed;
+        bool prevMouseLeftPressed;
 
         void renderText(const char* text, TTF_Font* font, SDL_Color color, int x, int y, SDL_Renderer* renderer);
 };

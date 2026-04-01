@@ -322,3 +322,8 @@ SDL_Renderer* Renderer::GetSDLRenderer() const
 {
     return mRenderer;
 }
+
+SDL_Window* Renderer::GetWindow() const
+{
+    return mWindow;
+}

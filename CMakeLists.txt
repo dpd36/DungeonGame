@@ -83,6 +83,15 @@ set(GAME_SOURCES
     # Game/World/Generation
     ${PROJECT_SOURCE_DIR}/src/Game/World/Generation/Levelgenerator.cpp
 
+    # Game States
+    ${PROJECT_SOURCE_DIR}/src/States/MainMenuState.cpp
+    ${PROJECT_SOURCE_DIR}/src/States/PlayingState.cpp
+    ${PROJECT_SOURCE_DIR}/src/States/PauseState.cpp
+
+    # Buttons/UI
+    ${PROJECT_SOURCE_DIR}/src/Buttons/Button.cpp
+    ${PROJECT_SOURCE_DIR}/src/Buttons/UIButton.cpp
+
     # Tests
     ${PROJECT_SOURCE_DIR}/src/Tests/TestChunkLoading.cpp
     ${PROJECT_SOURCE_DIR}/src/Tests/tests.cpp

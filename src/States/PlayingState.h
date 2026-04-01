@@ -3,10 +3,20 @@
 
 #include "IGameState.h"
 #include <cstddef>
+#include <vector>
+#include <memory>
+
+// Forward declarations
+class Player;
+class Enemy;
+class Tilemap;
+class ItemDropSystem;
+class Renderer;
 
 class PlayingState : public IGameState {
 public:
-    PlayingState();
+    PlayingState(Player* player, std::vector<Enemy>* enemies, Tilemap* tilemap, 
+                 ItemDropSystem* dropSystem, Renderer* renderer);
     ~PlayingState() = default;
 
     void Update(float deltaTime) override;
@@ -17,17 +27,19 @@ public:
     void OnExit() override;
 
     GameState GetNextState() const override;
-
-    // Returns the current requested action so the loop can respond without hard-coded coupling.
     StateAction GetRequestedAction() const override;
     
 private:
     GameState nextState;
-    // TODO: Add Player, Tilemap, etc. later
+    StateAction requestedAction;
+    bool prevPausePressed;
 
-// Stores pause request state and edge-detection flag,
-StateAction requestedAction;
-bool prevPausePressed;
+    // Game systems (borrowed references)
+    Player* player;
+    std::vector<Enemy>* enemies;
+    Tilemap* tilemap;
+    ItemDropSystem* dropSystem;
+    Renderer* renderer;
 };
 
 #endif // PLAYINGSTATE_H

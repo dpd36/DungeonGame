@@ -8,11 +8,13 @@ MainMenuState::MainMenuState(SDL_Window* window, SDL_Renderer* renderer)
         menuFont(nullptr),
         selectedOption(0),
         nextState(GameState::NO_CHANGE),
+        requestedAction(StateAction::NONE),
         startButton(nullptr),
         exitButton(nullptr),
         prevUpPressed(false),
         prevDownPressed(false),
         prevSelectedPressed(false),
+        prevMouseLeftPressed(false),
         window(window), 
         titleTexture(nullptr)
 {
@@ -65,15 +67,25 @@ void MainMenuState::Render(SDL_Renderer* renderer)
 void MainMenuState::HandleEvents(const Uint8* keys)
 {
     bool enterPressed = keys[SDL_SCANCODE_RETURN] || keys[SDL_SCANCODE_KP_ENTER];
-    bool upPressed = keys[SDL_SCANCODE_UP];
-    bool downPressed = keys[SDL_SCANCODE_DOWN];
+    bool upPressed = keys[SDL_SCANCODE_UP] || keys[SDL_SCANCODE_W];
+    bool downPressed = keys[SDL_SCANCODE_DOWN] || keys[SDL_SCANCODE_S];
 
+    // Handle keyboard navigation
     if (upPressed && !prevUpPressed) {
-        selectedOption = (selectedOption - 1 + m_menuOptions.size()) % m_menuOptions.size();
+        selectedOption = (selectedOption - 1 + static_cast<int>(m_menuOptions.size())) % static_cast<int>(m_menuOptions.size());
     }
 
     if (downPressed && !prevDownPressed) {
-        selectedOption = (selectedOption + 1) % m_menuOptions.size();
+        selectedOption = (selectedOption + 1) % static_cast<int>(m_menuOptions.size());
+    }
+
+    // Handle keyboard selection
+    if (enterPressed && !prevSelectedPressed) {
+        if (selectedOption == 0) {  // Start Game
+            nextState = GameState::PLAYING;
+        } else if (selectedOption == 1) {  // Exit
+            requestedAction = StateAction::QUIT_APPLICATION;
+        }
     }
 
     // Handle mouse clicks
@@ -95,7 +107,8 @@ void MainMenuState::HandleEvents(const Uint8* keys)
     if (startButton) {
         if (startButton->IsHovered(logicalX, logicalY)) {
             startButton->SetState(ButtonState::HOVER);
-            if (leftClick) {
+            selectedOption = 0;  // Update selection to match hover
+            if (leftClick && !prevMouseLeftPressed) {
                 startButton->SetState(ButtonState::CLICKED);
                 nextState = GameState::PLAYING;
             }
@@ -107,9 +120,10 @@ void MainMenuState::HandleEvents(const Uint8* keys)
     if (exitButton) {
         if (exitButton->IsHovered(logicalX, logicalY)) {
             exitButton->SetState(ButtonState::HOVER);
-            if (leftClick) {
+            selectedOption = 1;  // Update selection to match hover
+            if (leftClick && !prevMouseLeftPressed) {
                 exitButton->SetState(ButtonState::CLICKED);
-                nextState = GameState::GAME_OVER;
+                requestedAction = StateAction::QUIT_APPLICATION;
             }
         } else {
             exitButton->SetState(ButtonState::NORMAL);
@@ -119,6 +133,7 @@ void MainMenuState::HandleEvents(const Uint8* keys)
     prevUpPressed = upPressed;
     prevDownPressed = downPressed;
     prevSelectedPressed = enterPressed;
+    prevMouseLeftPressed = leftClick;
 }
 
 void MainMenuState::OnEnter()
@@ -162,6 +177,7 @@ void MainMenuState::OnExit()
 {
     std::cout << "Exiting Main Menu State" << std::endl;
     nextState = GameState::NO_CHANGE;
+    requestedAction = StateAction::NONE;
 }
 
 GameState MainMenuState::GetNextState() const
@@ -171,9 +187,7 @@ GameState MainMenuState::GetNextState() const
 
 StateAction MainMenuState::GetRequestedAction() const
 {
-    return StateAction::NONE;
-    // Main menu does not need extra action routing right now,
-    // so returning NONE keeps the interface consistent with minimal complexity.
+    return requestedAction;
 }
 
 void MainMenuState::renderText(const char* text, TTF_Font* font, SDL_Color color, int x, int y, SDL_Renderer* renderer)

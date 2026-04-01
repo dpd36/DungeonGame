@@ -1,40 +1,72 @@
 #include "PlayingState.h"
+#include "../Game/Player/Player.h"
+#include "../Game/Systems/Enemy/Enemy.h"
+#include "../Game/World/Tilemap.h"
+#include "../Game/Systems/Item/ItemDropSystem.h"
+#include "../Engine/Rendering/Renderer.h"
+#include "../Game/World/SpawnSafetySystem.h"
+#include "../Engine/Physics/CollisionSystem.h"
 #include <iostream>
+#include <SDL2/SDL.h>
 
-PlayingState::PlayingState() 
-    : nextState(GameState::NO_CHANGE),
-    requestedAction(StateAction::NONE),
-    prevPausePressed(false)
+PlayingState::PlayingState(Player* player, std::vector<Enemy>* enemies, Tilemap* tilemap,
+                           ItemDropSystem* dropSystem, Renderer* renderer)
+    : player(player),
+      enemies(enemies),
+      tilemap(tilemap),
+      dropSystem(dropSystem),
+      renderer(renderer),
+      nextState(GameState::NO_CHANGE),
+      requestedAction(StateAction::NONE),
+      prevPausePressed(false)
 {
-    // Initialize game-specific members here (e.g., player, enemies, level data)
 }
 
 void PlayingState::Update(float deltaTime)
 {
-     (void)deltaTime;
-    // Update game logic here (e.g., move player, check collisions, update enemies)
+    if (!player || !enemies || !tilemap)
+        return;
+
+    // Update player input
+    player->UpdateInput();
+
+    // Enemy AI runs in variable timestep (uses player position for decisions)
+    for (auto& enemy : *enemies)
+        enemy.Update(deltaTime, *player);
 }
 
-void PlayingState::Render(SDL_Renderer* renderer)
+void PlayingState::Render(SDL_Renderer* sdlRenderer)
 {
-      (void)renderer;
-    // Render the game scene here (e.g., draw player, enemies, level)
+    if (!renderer || !player || !enemies || !tilemap)
+        return;
+
+    // TEMPORARY GROUND (until tilemap rendering is complete)
+    SDL_Rect ground = {0, 560, 800, 40};
+    SDL_SetRenderDrawColor(sdlRenderer, 0, 255, 0, 255);
+    SDL_RenderFillRect(sdlRenderer, &ground);
+
+    // Player
+    if (player)
+        renderer->RenderPlayer(*player);
+
+    // Enemies
+    renderer->RenderEnemies(*enemies);
+
+    // Items
+    if (dropSystem)
+        renderer->RenderItems(dropSystem->GetItems());
 }
 
 void PlayingState::HandleEvents(const Uint8* keys)
 {
-        bool pausePressed = keys[SDL_SCANCODE_ESCAPE] || keys[SDL_SCANCODE_P];
-    // Handle input for controlling the player and other game actions
+    bool pausePressed = keys[SDL_SCANCODE_ESCAPE] || keys[SDL_SCANCODE_P];
+    
     if (pausePressed && !prevPausePressed)
     {
         nextState = GameState::PAUSED;
-        requestedAction = StateAction::NONE;
-        // Requests transition into PauseState on a key press edge,
-        // which prevents repeated triggering while the key is held down.
     }
 
     prevPausePressed = pausePressed;
-    // Stores the previous key state to support responsive one-shot pause input.
 }
 
 void PlayingState::OnEnter()
@@ -43,16 +75,14 @@ void PlayingState::OnEnter()
     nextState = GameState::NO_CHANGE;
     requestedAction = StateAction::NONE;
     prevPausePressed = false;
-    // Resets transient state on enter so this state always starts from a clean transition baseline.
 }
 
 void PlayingState::OnExit()
 {
     std::cout << "Exiting Playing State" << std::endl;
     nextState = GameState::NO_CHANGE;
-     requestedAction = StateAction::NONE;
+    requestedAction = StateAction::NONE;
     prevPausePressed = false;
-    // Clears transition flags on exit so old input does not leak into the next active state.
 }
 
 GameState PlayingState::GetNextState() const
@@ -63,6 +93,4 @@ GameState PlayingState::GetNextState() const
 StateAction PlayingState::GetRequestedAction() const
 {
     return requestedAction;
-    // Returns the current action request in a generic form,
-    // which keeps PlayingState independent from the controller implementation.
 }

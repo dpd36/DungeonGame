@@ -247,6 +247,14 @@
 - Jira Task: SCRUM-31: Add Playability Validation Pass
   - [SCRUM-31](https://cs3398-io-s26.atlassian.net/browse/SCRUM-31), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-31-task-4-add-playability-validati/)
 
+  - **JAYDEN CASTRUITA:** Worked on Pause Menu, Level Generator, difficulty scaling, TileMap and Type, Playability validation pass. 
+ - Jira Task: SCRUM-103: Add Pause Menu
+  - [SCRUM-27](https://cs3398-io-s26.atlassian.net/browse/SCRUM-27), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-27-task-8-enemy-death-loot-drops)
+- Jira Task: SCRUM-34: Create Level Generator Class with Modular Pipeline Stages
+  - [SCRUM-101](https://cs3398-io-s26.atlassian.net/browse/SCRUM-101), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-101-add-main-menu)
+- Jira Task: SCRUM-36: Add Difficulty Scaling Parameters
+  - [SCRUM-168](https://cs3398-io-s26.atlassian.net/browse/SCRUM-168), [Bitbucket] (https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-168-refactor-main-menu-code)
+
 ----
 
 - **CONAN DOYLE:** "Worked on engine architecture, rendering systems, tilemap/tileset pipeline, collision systems, world‑loading, and full engine stabilization."

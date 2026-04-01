@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <memory>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 // Makes TTF_Font visible in the class definition
@@ -20,6 +21,12 @@
 
 // Item drop system
 #include "Game/Systems/Item/ItemDropSystem.h"
+
+// State management
+#include "States/IGameState.h"
+#include "States/MainMenuState.h"
+#include "States/PlayingState.h"
+#include "States/PauseState.h"
 
 /**
  * @class GameControlLoop
@@ -147,23 +154,11 @@ private:
 
     bool running = true;                     ///< Main loop flag
 
-bool isPaused = false; 
-// Tracks pause state globally → single source of truth (SRP)
-
-int pauseSelection = 0; 
-// Tracks which menu option is selected → keeps UI logic isolated
-
-bool prevPausePressed = false;
-bool prevUpPressed = false;
-bool prevDownPressed = false;
-bool prevConfirmPressed = false;
-// Input edge detection → prevents repeated inputs when holding keys
-
-TTF_Font* pauseFont = nullptr;
-// Holds font for pause menu text → keeps UI self-contained in GameControlLoop
-bool prevMouseLeftPressed = false;
-// Tracks left mouse button edge state,
-// which prevents one click from triggering the same menu action multiple times.
+    // -----------------------------------------------------------------------
+    // State Management
+    // -----------------------------------------------------------------------
+    IGameState* currentState;               ///< Current active state
+    GameState currentGameState;             ///< Current game state enum
 };
 
 
