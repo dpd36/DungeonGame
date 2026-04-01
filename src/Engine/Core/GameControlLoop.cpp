@@ -204,7 +204,7 @@ void GameControlLoop::Run()
                         break;
                     }
                     case GameState::PAUSED:
-                        currentState = new PauseState(renderer->GetSDLRenderer(), player, &enemies, &tilemap, &dropSystem, renderer);
+                        currentState = new PauseState(renderer->GetSDLRenderer());
                         break;
                     default:
                         break;
