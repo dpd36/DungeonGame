@@ -98,7 +98,7 @@ bool GameControlLoop::Init()
     }
 
     // Create and enter the main menu state
-    currentState = new MainMenuState(window, renderer->GetSDLRenderer());
+    currentState = new MainMenuState(window, renderer);
     if (!currentState)
     {
         Log::Error("GameControlLoop::Init - Failed to create MainMenuState");
@@ -166,7 +166,7 @@ void GameControlLoop::Run()
                 switch (nextState)
                 {
                     case GameState::MENU:
-                        currentState = new MainMenuState(window, renderer->GetSDLRenderer());
+                        currentState = new MainMenuState(window, renderer);
                         break;
                     case GameState::PLAYING:
                     {
