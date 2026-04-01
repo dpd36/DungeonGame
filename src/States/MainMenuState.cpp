@@ -2,10 +2,14 @@
 #include "../Buttons/UIButton.h"
 #include <iostream>
 
-MainMenuState::MainMenuState(SDL_Window* window, SDL_Renderer* renderer)
-    :   m_renderer(renderer),
-        titleFont(nullptr),
-        menuFont(nullptr),
+#include "MainMenuState.h"
+#include "../Buttons/UIButton.h"
+#include "Engine/Rendering/Renderer.h"
+#include <iostream>
+
+MainMenuState::MainMenuState(SDL_Window* window, Renderer* renderer)
+    :   renderer(renderer),
+        window(window),
         selectedOption(0),
         nextState(GameState::NO_CHANGE),
         requestedAction(StateAction::NONE),
@@ -14,26 +18,15 @@ MainMenuState::MainMenuState(SDL_Window* window, SDL_Renderer* renderer)
         prevUpPressed(false),
         prevDownPressed(false),
         prevSelectedPressed(false),
-        prevMouseLeftPressed(false),
-        window(window), 
-        titleTexture(nullptr)
+        prevMouseLeftPressed(false)
 {
     m_menuOptions = {"Start Game", "Exit"};
 }
 
 MainMenuState::~MainMenuState()
 {
-    if (titleFont) {
-        TTF_CloseFont(titleFont);
-    }
-    if (menuFont) {
-        TTF_CloseFont(menuFont);
-    }
     delete startButton;
     delete exitButton;
-    if (titleTexture) {
-        SDL_DestroyTexture(titleTexture);
-    }
 }
 
 void MainMenuState::Update(float deltaTime)
@@ -41,26 +34,19 @@ void MainMenuState::Update(float deltaTime)
     // No dynamic elements to update in the main menu for now
 }
 
-void MainMenuState::Render(SDL_Renderer* renderer)
+void MainMenuState::Render(SDL_Renderer* sdlRenderer)
 {
-    // Clear the screen
-    SDL_SetRenderDrawColor(m_renderer, 0, 0, 0, 255);
-    SDL_RenderClear(m_renderer);
+    // Delegate all rendering to the Renderer
+    if (renderer) {
+        renderer->RenderMainMenu(this);
 
-    // Render title
-    if (titleTexture) {
-        int textW, textH;
-        SDL_QueryTexture(titleTexture, nullptr, nullptr, &textW, &textH);
-        SDL_Rect titleRect = {400 - textW / 2, 100, textW, textH};
-        SDL_RenderCopy(m_renderer, titleTexture, nullptr, &titleRect);
-    }
-
-    // Render buttons
-    if (startButton) {
-        startButton->Render(renderer);
-    }
-    if (exitButton) {
-        exitButton->Render(renderer);
+        // Render buttons
+        if (startButton) {
+            startButton->Render(renderer->GetSDLRenderer());
+        }
+        if (exitButton) {
+            exitButton->Render(renderer->GetSDLRenderer());
+        }
     }
 }
 
@@ -188,20 +174,4 @@ GameState MainMenuState::GetNextState() const
 StateAction MainMenuState::GetRequestedAction() const
 {
     return requestedAction;
-}
-
-void MainMenuState::renderText(const char* text, TTF_Font* font, SDL_Color color, int x, int y, SDL_Renderer* renderer)
-{
-    if (!font) return;
-    
-    SDL_Surface* surface = TTF_RenderText_Solid(font, text, color);
-    if (surface) {
-        SDL_Texture* texture = SDL_CreateTextureFromSurface(renderer, surface);
-        if (texture) {
-            SDL_Rect rect = {x, y, surface->w, surface->h};
-            SDL_RenderCopy(renderer, texture, nullptr, &rect);
-            SDL_DestroyTexture(texture);
-        }
-        SDL_FreeSurface(surface);
-    }
 } 
