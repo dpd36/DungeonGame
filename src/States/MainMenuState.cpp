@@ -126,37 +126,29 @@ void MainMenuState::OnEnter()
 {
     std::cout << "Entering Main Menu State" << std::endl;
     
-    // Load fonts
-    titleFont = TTF_OpenFont("Assets/Fonts/Groovy Pixel Demo.ttf", 48);
-    if (!titleFont) {
-        std::cerr << "Failed to load title font: " << TTF_GetError() << std::endl;
-    }
-    
-    menuFont = TTF_OpenFont("Assets/Fonts/Groovy Pixel Demo.ttf", 24);
-    if (!menuFont) {
-        std::cerr << "Failed to load menu font: " << TTF_GetError() << std::endl;
-    }
-    
-    // Create title texture
-    if (titleFont) {
-        SDL_Color white = {255, 255, 255, 255};
-        SDL_Surface* surface = TTF_RenderText_Solid(titleFont, "Dungeon Game", white);
-        if (surface) {
-            titleTexture = SDL_CreateTextureFromSurface(m_renderer, surface);
-            SDL_FreeSurface(surface);
+    // Let the Renderer load and manage menu fonts
+    if (renderer) {
+        if (!renderer->LoadMenuFonts()) {
+            std::cerr << "Failed to load menu fonts from Renderer" << std::endl;
         }
+
+        // Get SDL_Renderer from the engine's Renderer
+        SDL_Renderer* sdlRenderer = renderer->GetSDLRenderer();
+        TTF_Font* menuFont = renderer->GetMenuFont();
+
+        // Button positions
+        const int buttonWidth = 250;
+        const int buttonHeight = 40;
+        const int centerX = 400 - buttonWidth / 2;
+        const int startY = 300;
+        const int exitY = 360;
+
+        // Create buttons with the renderer's menu font
+        startButton = new UIButton(centerX, startY, buttonWidth, buttonHeight, "Start Game", menuFont, sdlRenderer);
+        exitButton = new UIButton(centerX, exitY, buttonWidth, buttonHeight, "Exit", menuFont, sdlRenderer);
+    } else {
+        std::cerr << "Renderer not initialized in MainMenuState::OnEnter" << std::endl;
     }
-    
-    // Button positions
-    const int buttonWidth = 250;
-    const int buttonHeight = 40;
-    const int centerX = 400 - buttonWidth / 2;
-    const int startY = 300;
-    const int exitY = 360;
-    
-    // Create buttons
-    startButton = new UIButton(centerX, startY, buttonWidth, buttonHeight, "Start Game", menuFont, m_renderer);
-    exitButton = new UIButton(centerX, exitY, buttonWidth, buttonHeight, "Exit", menuFont, m_renderer);
 }
 
 void MainMenuState::OnExit()
