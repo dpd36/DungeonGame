@@ -320,3 +320,40 @@ Massive stabilization pass: Renderer refactor, GameControlLoop overhaul, Collisi
 
 ### Sprint 2 Summary  
 Delivered the engine architecture, rendering pipeline, tilemap/tileset pipeline, collision system, game loop, texture/tileset loaders, debug/logging systems, and full runtime stabilization. This work forms the backbone of the DungeonGame engine going into Sprint 3.
+
+----
+
+## Sprint 3 – Next Steps
+
+For the next sprint, We will focus on deeper engine modernization and preparing the codebase for scalable gameplay systems. Our planned work includes:
+
+- **Begin migration to an Entity–Component–System (ECS) architecture**  
+  - Decouple gameplay logic from monolithic classes  
+  - Introduce component-based data structures (Transform, Sprite, Physics, AI, Health, etc.)  
+  - Implement a minimal Systems layer (RenderSystem, PhysicsSystem, CollisionSystem, AnimationSystem)  
+  - Ensure deterministic update ordering and clean separation of responsibilities
+
+- **Add support for layered tilemaps**  
+  - Implement multi‑layer rendering (background, midground, foreground)  
+  - Update TilemapLoader to parse layered JSON tilemaps  
+  - Integrate layers into TileRenderer with correct draw ordering  
+  - Prepare for biome‑based decorative layers and parallax effects
+
+- **Expand animation system**  
+  - Add data‑driven animation definitions (frame timing, sequences, transitions)  
+  - Integrate animation playback into the Renderer and ECS Sprite/Animation components  
+  - Replace hardcoded animation logic in Player and Enemy classes  
+  - Support directional animations and state‑based transitions
+
+- **Isolate core game loop responsibilities**  
+  - Ensure each subsystem handles exactly one responsibility  
+  - Move remaining logic out of GameControlLoop into dedicated systems  
+  - Improve testability and reduce cross‑module coupling  
+  - Prepare the engine for future features like AI, combat, and item systems
+
+- **Additional improvements**  
+  - Add validation tests for tilemaps, tilesets, and animation data  
+  - Improve error reporting and logging for asset loading  
+  - Begin documenting the ECS migration and subsystem boundaries
+
+These steps will move the engine toward a scalable, maintainable architecture suitable for larger gameplay features in future sprints.
