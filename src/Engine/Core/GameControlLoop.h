@@ -158,6 +158,7 @@ private:
     // State Management
     // -----------------------------------------------------------------------
     IGameState* currentState;               ///< Current active state
+    IGameState* previousState = nullptr;    ///< Previous state (used for resume)
     GameState currentGameState;             ///< Current game state enum
 };
 
