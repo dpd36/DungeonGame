@@ -55,7 +55,10 @@ Renderer::Renderer()
       mTileRenderer(nullptr),
       mPlayerTexture(nullptr),
       mEnemyTexture(nullptr),
-      mItemTexture(nullptr)
+      mItemTexture(nullptr),
+      mTitleFont(nullptr),
+      mMenuFont(nullptr),
+      mMainMenuTitle(nullptr)
 {
 }
 
@@ -77,15 +80,24 @@ Renderer::~Renderer()
         mMainMenuTitle = nullptr;
     }
 
-    delete mTileRenderer;
-    mTileRenderer = nullptr;
+    // Cleanup tile renderer
+    if (mTileRenderer) {
+        delete mTileRenderer;
+        mTileRenderer = nullptr;
+    }
 
+    // Shutdown texture manager
     mTextureManager.Shutdown();
 
-    if (mRenderer) SDL_DestroyRenderer(mRenderer);
-    if (mWindow)   SDL_DestroyWindow(mWindow);
-
-    SDL_Quit();
+    // Cleanup SDL objects (but NOT SDL_Quit - that's handled by main)
+    if (mRenderer) {
+        SDL_DestroyRenderer(mRenderer);
+        mRenderer = nullptr;
+    }
+    if (mWindow) {
+        SDL_DestroyWindow(mWindow);
+        mWindow = nullptr;
+    }
 }
 
 bool Renderer::Init(const char* title, int width, int height)
@@ -431,9 +443,6 @@ void Renderer::RenderMainMenu(const MainMenuState* menuState)
     if (!menuState || !mRenderer) {
         return;
     }
-
-    // Clear the screen
-    Clear();
 
     // Render title
     if (mMainMenuTitle) {
