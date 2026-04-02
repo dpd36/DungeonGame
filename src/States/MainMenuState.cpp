@@ -94,6 +94,9 @@ void MainMenuState::HandleEvents(const Uint8* keys)
                 startButton->SetState(ButtonState::CLICKED);
                 nextState = GameState::PLAYING;
             }
+        } else if (selectedOption == 0) {
+            // Keyboard navigation - show hover state for selected option
+            startButton->SetState(ButtonState::HOVER);
         } else {
             startButton->SetState(ButtonState::NORMAL);
         }
@@ -107,6 +110,9 @@ void MainMenuState::HandleEvents(const Uint8* keys)
                 exitButton->SetState(ButtonState::CLICKED);
                 requestedAction = StateAction::QUIT_APPLICATION;
             }
+        } else if (selectedOption == 1) {
+            // Keyboard navigation - show hover state for selected option
+            exitButton->SetState(ButtonState::HOVER);
         } else {
             exitButton->SetState(ButtonState::NORMAL);
         }
