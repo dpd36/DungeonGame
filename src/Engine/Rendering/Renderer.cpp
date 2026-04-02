@@ -83,14 +83,14 @@ bool Renderer::Init(const char* title, int width, int height)
         return false;
     }
 
-    // --- Window ---
+    // --- Window (Resizable) ---
     mWindow = SDL_CreateWindow(
         title,
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
         width,
         height,
-        SDL_WINDOW_SHOWN
+        SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE
     );
 
     if (!mWindow)
@@ -115,6 +115,10 @@ bool Renderer::Init(const char* title, int width, int height)
         );
         return false;
     }
+
+    // Maintain logical resolution (800x600) even when window is resized
+    SDL_RenderSetLogicalSize(mRenderer, 800, 600);
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "2");   // better scaling quality
 
     // --- TextureManager ---
     if (!mTextureManager.Init(mRenderer))
