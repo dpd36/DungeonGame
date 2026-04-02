@@ -1,9 +1,5 @@
 #include "MainMenuState.h"
 #include "../Buttons/UIButton.h"
-#include <iostream>
-
-#include "MainMenuState.h"
-#include "../Buttons/UIButton.h"
 #include "Engine/Rendering/Renderer.h"
 #include <iostream>
 
