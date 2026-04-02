@@ -2,9 +2,11 @@
 #define PAUSESTATE_H
 
 #include "IGameState.h"
+#include "../Buttons/UIButton.h"
 #include <SDL2/SDL_ttf.h>
 #include <string>
 #include <vector>
+#include <memory>
 
 class PauseState : public IGameState
 {
@@ -27,7 +29,7 @@ private:
     TTF_Font* titleFont;
     TTF_Font* menuFont;
 
-    std::vector<std::string> m_menuOptions;
+    std::vector<std::unique_ptr<UIButton>> m_buttons;
     int selectedOption;
 
     GameState nextState;
@@ -37,7 +39,10 @@ private:
     bool prevDownPressed;
     bool prevConfirmPressed;
     bool prevPausePressed;
+    bool prevMouseLeftPressed;
 
+    void CreateButtons();
+    void ExecuteMenuAction(int buttonIndex);
     void RenderTextCentered(const std::string& text, TTF_Font* font, SDL_Color color, int centerX, int y);
     // Centralizes text drawing for this menu only,
     // which keeps PauseState self-contained and avoids spreading UI code across the project.
