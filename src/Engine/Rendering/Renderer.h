@@ -3,6 +3,7 @@
 #include <vector>
 #include <memory>
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_ttf.h>
 
 #include "Game/World/Tilemap.h"
 #include "Engine/Rendering/TextureManager.h"
@@ -16,6 +17,7 @@ class TileRenderer;
 class Player;
 class Enemy;
 class Item;
+class MainMenuState;
 
 // ============================================================================
 // Renderer (ENGINE/RENDERING)
@@ -79,8 +81,33 @@ public:
     void RenderItems(const std::vector<std::unique_ptr<Item>>& items);
 
     // ------------------------------------------------------------------------
-    // Temporary escape hatch for DebugOverlay
+    // UI Rendering (TEXT, MENUS, UI ELEMENTS)
     // ------------------------------------------------------------------------
+    /**
+     * Renders text at specified position.
+     * @param text The text string to render
+     * @param fontKey The font key (must be pre-loaded in TextureManager)
+     * @param x X position on screen
+     * @param y Y position on screen
+     * @param color SDL_Color for text
+     */
+    void RenderText(const char* text, const char* fontKey, int x, int y, SDL_Color color);
+
+    /**
+     * Renders the main menu UI.
+     * Centralized rendering for all main menu elements (title, buttons, etc).
+     * Call this from MainMenuState::Render() instead of handling rendering locally.
+     */
+    void RenderMainMenu(const class MainMenuState* menuState);
+
+    // Pre-load fonts at startup (call after Init)
+    bool LoadMenuFonts();
+
+    // Font getters for UI button creation
+    TTF_Font* GetMenuFont() const { return mMenuFont; }
+    TTF_Font* GetTitleFont() const { return mTitleFont; }
+
+    // Temporary escape hatch for DebugOverlay
     SDL_Renderer* GetSDLRenderer() const;
     SDL_Window* GetWindow() const;
 
@@ -107,4 +134,11 @@ private:
     SDL_Texture* mPlayerTexture = nullptr; // Player sprite
     SDL_Texture* mEnemyTexture  = nullptr; // Enemy sprite
     SDL_Texture* mItemTexture   = nullptr; // Dropped item sprite
+
+    // ------------------------------------------------------------------------
+    // UI/Menu Rendering Resources
+    // ------------------------------------------------------------------------
+    TTF_Font*    mTitleFont      = nullptr; // Main menu title font
+    TTF_Font*    mMenuFont       = nullptr; // Main menu options font
+    SDL_Texture* mMainMenuTitle  = nullptr; // Cached title texture
 };
