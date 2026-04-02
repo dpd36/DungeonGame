@@ -11,20 +11,17 @@ PauseState::PauseState(SDL_Renderer* renderer)
       prevUpPressed(false),
       prevDownPressed(false),
       prevConfirmPressed(false),
-      prevPausePressed(false)
+      prevPausePressed(false),
+      prevMouseLeftPressed(false)
 {
-    m_menuOptions = {
-        "Resume",
-        "Restart Run",
-        "Main Menu",
-        "Quit Game"
-    };
-    // Stores pause options locally inside PauseState,
-    // which keeps pause menu data owned by the pause feature and supports SRP.
+    // Buttons will be created in OnEnter when fonts are loaded
 }
 
 PauseState::~PauseState()
 {
+    m_buttons.clear();
+    // UIButton destructors are called automatically when clearing the vector
+
     if (titleFont) {
         TTF_CloseFont(titleFont);
         titleFont = nullptr;
@@ -36,6 +33,76 @@ PauseState::~PauseState()
     }
     // Releases PauseState-owned font resources in one place,
     // which prevents leaks and keeps resource ownership clear.
+}
+
+void PauseState::CreateButtons()
+{
+    m_buttons.clear();
+    // Clears previous buttons before creating new ones
+
+    std::vector<std::string> buttonLabels = {
+        "Resume",
+        "Restart Run",
+        "Main Menu",
+        "Quit Game"
+    };
+
+    const int buttonWidth = 200;
+    const int buttonHeight = 40;
+    const int buttonStartX = 300;  // Center of panel (400) - half width (100)
+    const int buttonStartY = 220;
+    const int buttonSpacing = 50;
+
+    for (int i = 0; i < static_cast<int>(buttonLabels.size()); ++i)
+    {
+        int buttonX = buttonStartX;
+        int buttonY = buttonStartY + (i * buttonSpacing);
+
+        auto button = std::make_unique<UIButton>(
+            buttonX, buttonY, buttonWidth, buttonHeight,
+            buttonLabels[i], menuFont, m_renderer
+        );
+        // Creates a UIButton for each menu option with precise positioning
+
+        m_buttons.push_back(std::move(button));
+        // Stores the button in the vector for rendering and interaction
+    }
+}
+
+void PauseState::ExecuteMenuAction(int buttonIndex)
+{
+    switch (buttonIndex)
+    {
+        case 0:
+            nextState = GameState::PLAYING;
+            requestedAction = StateAction::RESUME_GAME;
+            // Resume returns to the existing playing session,
+            // which preserves the exact player and world state.
+            break;
+
+        case 1:
+            nextState = GameState::PLAYING;
+            requestedAction = StateAction::RESTART_RUN;
+            // Restart requests a fresh gameplay session without making PauseState rebuild the world itself.
+            break;
+
+        case 2:
+            nextState = GameState::MENU;
+            requestedAction = StateAction::OPEN_MAIN_MENU;
+            // Main Menu requests a state transition without directly manipulating the controller,
+            // which keeps PauseState decoupled from application flow.
+            break;
+
+        case 3:
+            nextState = GameState::NO_CHANGE;
+            requestedAction = StateAction::QUIT_APPLICATION;
+            // Quit requests a clean shutdown through the controller rather than calling SDL_Quit here,
+            // which avoids mixing UI code with application lifecycle management.
+            break;
+
+        default:
+            break;
+    }
 }
 
 void PauseState::Update(float deltaTime)
@@ -70,16 +137,22 @@ void PauseState::Render(SDL_Renderer* renderer)
     RenderTextCentered("PAUSED", titleFont, titleColor, 400, 150);
     // Renders the title to clearly communicate that gameplay is currently paused.
 
-    for (int i = 0; i < static_cast<int>(m_menuOptions.size()); ++i)
+    // Render all buttons
+    for (int i = 0; i < static_cast<int>(m_buttons.size()); ++i)
     {
-        SDL_Color textColor = (i == selectedOption)
-            ? SDL_Color{255, 215, 0, 255}
-            : SDL_Color{255, 255, 255, 255};
-        // Uses a different color for the selected option,
-        // which makes navigation feedback obvious to the player.
+        // Update button visual state based on selection
+        if (i == selectedOption)
+        {
+            m_buttons[i]->SetState(ButtonState::HOVER);
+        }
+        else
+        {
+            m_buttons[i]->SetState(ButtonState::NORMAL);
+        }
+        // Uses button state to provide visual feedback for the selected option
 
-        RenderTextCentered(m_menuOptions[i], menuFont, textColor, 400, 220 + (i * 45));
-        // Renders each menu option in a vertical list to match the acceptance criteria.
+        m_buttons[i]->Render(m_renderer);
+        // Delegates rendering to the button, keeping PauseState focused on layout
     }
 }
 
@@ -94,15 +167,15 @@ void PauseState::HandleEvents(const Uint8* keys)
 
     if (upPressed && !prevUpPressed)
     {
-        selectedOption = (selectedOption - 1 + static_cast<int>(m_menuOptions.size()))
-            % static_cast<int>(m_menuOptions.size());
+        selectedOption = (selectedOption - 1 + static_cast<int>(m_buttons.size()))
+            % static_cast<int>(m_buttons.size());
         // Moves selection upward with wrap-around,
         // which satisfies the menu navigation acceptance criteria.
     }
 
     if (downPressed && !prevDownPressed)
     {
-        selectedOption = (selectedOption + 1) % static_cast<int>(m_menuOptions.size());
+        selectedOption = (selectedOption + 1) % static_cast<int>(m_buttons.size());
         // Moves selection downward with wrap-around,
         // which satisfies the menu navigation acceptance criteria.
     }
@@ -117,37 +190,40 @@ void PauseState::HandleEvents(const Uint8* keys)
 
     if (confirmPressed && !prevConfirmPressed)
     {
-        switch (selectedOption)
+        ExecuteMenuAction(selectedOption);
+        // Executes the action for the currently selected button
+    }
+
+    // Handle mouse interaction
+    int mouseX, mouseY;
+    Uint32 mouseState = SDL_GetMouseState(&mouseX, &mouseY);
+    bool mouseLeftClick = mouseState & SDL_BUTTON(SDL_BUTTON_LEFT);
+
+    if (mouseLeftClick && !prevMouseLeftPressed)
+    {
+        // Check which button was clicked
+        for (int i = 0; i < static_cast<int>(m_buttons.size()); ++i)
         {
-            case 0:
-                nextState = GameState::PLAYING;
-                requestedAction = StateAction::RESUME_GAME;
-                // Resume returns to the existing playing session,
-                // which preserves the exact player and world state.
+            if (m_buttons[i]->IsClicked(mouseX, mouseY))
+            {
+                selectedOption = i;
+                // Updates selection to reflect the clicked button
+                ExecuteMenuAction(i);
+                // Immediately executes the action for the clicked button
                 break;
-
-            case 1:
-                nextState = GameState::PLAYING;
-                requestedAction = StateAction::RESTART_RUN;
-                // Restart requests a fresh gameplay session without making PauseState rebuild the world itself.
-                break;
-
-            case 2:
-                nextState = GameState::MENU;
-                requestedAction = StateAction::OPEN_MAIN_MENU;
-                // Main Menu requests a state transition without directly manipulating the controller,
-                // which keeps PauseState decoupled from application flow.
-                break;
-
-            case 3:
-                nextState = GameState::NO_CHANGE;
-                requestedAction = StateAction::QUIT_APPLICATION;
-                // Quit requests a clean shutdown through the controller rather than calling SDL_Quit here,
-                // which avoids mixing UI code with application lifecycle management.
-                break;
-
-            default:
-                break;
+            }
+        }
+    }
+    else if (!mouseLeftClick)
+    {
+        // Update button hover states
+        for (int i = 0; i < static_cast<int>(m_buttons.size()); ++i)
+        {
+            if (m_buttons[i]->IsHovered(mouseX, mouseY) && i != selectedOption)
+            {
+                selectedOption = i;
+                // Updates selection based on mouse hover
+            }
         }
     }
 
@@ -155,6 +231,7 @@ void PauseState::HandleEvents(const Uint8* keys)
     prevDownPressed = downPressed;
     prevConfirmPressed = confirmPressed;
     prevPausePressed = pausePressed;
+    prevMouseLeftPressed = mouseLeftClick;
     // Saves previous input states so navigation and selection trigger once per press,
     // which prevents accidental repeated actions while keys are held.
 }
@@ -170,6 +247,7 @@ void PauseState::OnEnter()
     prevDownPressed = false;
     prevConfirmPressed = false;
     prevPausePressed = false;
+    prevMouseLeftPressed = false;
     // Resets temporary pause-menu state on entry so every pause session starts cleanly and predictably.
 
     titleFont = TTF_OpenFont("Assets/Fonts/Groovy Pixel Demo.ttf", 40);
@@ -185,6 +263,9 @@ void PauseState::OnEnter()
     }
     // Loads the menu font for the pause options,
     // which keeps pause rendering resources self-contained.
+
+    CreateButtons();
+    // Creates menu buttons now that fonts are loaded
 }
 
 void PauseState::OnExit()
@@ -197,7 +278,11 @@ void PauseState::OnExit()
     prevDownPressed = false;
     prevConfirmPressed = false;
     prevPausePressed = false;
+    prevMouseLeftPressed = false;
     // Clears transient pause state on exit so old inputs do not carry into the next state.
+
+    m_buttons.clear();
+    // Clears buttons on exit to free resources
 }
 
 GameState PauseState::GetNextState() const
