@@ -98,6 +98,7 @@ set(GAME_SOURCES
 
     # Config
     ${PROJECT_SOURCE_DIR}/Config/RendererConfigLoader.cpp
+    ${PROJECT_SOURCE_DIR}/src/Config/TileConfig.cpp
 )
 
 # ------------------------------------------------------------
