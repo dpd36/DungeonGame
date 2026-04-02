@@ -1,0 +1,9 @@
+{
+  "tiles": {
+    "0": { "name": "empty",          "isSolid": false },
+    "1": { "name": "stone_floor",    "isSolid": true },
+    "2": { "name": "stone_wall",     "isSolid": true },
+    "3": { "name": "spike_hazard",   "isSolid": false, "isHazard": true, "hazardType": "spike" },
+    "4": { "name": "lava_hazard",    "isSolid": false, "isHazard": true, "hazardType": "lava" }
+  }
+}
