@@ -159,8 +159,23 @@ void GameControlLoop::Run()
                 // Transition to a new state
                 currentState->OnExit();
                 
-                IGameState* previousState = currentState;
+                IGameState* oldState = currentState;
                 currentState = nullptr;
+
+                // Special handling for resuming from pause
+                if (nextState == GameState::PLAYING && 
+                    currentGameState == GameState::PAUSED && 
+                    requestedAction == StateAction::RESUME_GAME && 
+                    previousState != nullptr)
+                {
+                    // Resume the previous playing state without reinitializing
+                    currentState = previousState;
+                    previousState = nullptr;
+                    delete oldState;  // Delete the pause state
+                    currentState->OnEnter();
+                    continue;  // Skip to next loop iteration to avoid reinitializing gameplay
+                }
+
                 currentGameState = nextState;
 
                 switch (nextState)
@@ -201,9 +216,23 @@ void GameControlLoop::Run()
 
                         // Create playing state with game systems
                         currentState = new PlayingState(player, &enemies, &tilemap, &dropSystem, renderer);
+                        
+                        // Clean up old state
+                        if (previousState)
+                        {
+                            delete previousState;
+                            previousState = nullptr;
+                        }
                         break;
                     }
                     case GameState::PAUSED:
+                        // Save the current playing state before transitioning to pause
+                        if (previousState)
+                        {
+                            delete previousState;
+                        }
+                        previousState = oldState;
+                        oldState = nullptr;
                         currentState = new PauseState(renderer->GetSDLRenderer());
                         break;
                     default:
@@ -215,7 +244,7 @@ void GameControlLoop::Run()
                     currentState->OnEnter();
                 }
 
-                delete previousState;
+                delete oldState;  // Delete any remaining old state
             }
 
             // Handle state actions (like quit)
@@ -245,6 +274,12 @@ void GameControlLoop::Shutdown()
     {
         delete currentState;
         currentState = nullptr;
+    }
+
+    if (previousState)
+    {
+        delete previousState;
+        previousState = nullptr;
     }
 }
 
