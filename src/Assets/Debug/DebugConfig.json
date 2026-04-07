@@ -1,0 +1,23 @@
+{
+    "showOverlay": true,
+    "showFPS": true,
+    "showEntityInfo": false,
+    "showPhysics": false,
+    "showAnimation": false,
+    "showInput": false,
+
+    "targetEntity": 0,
+
+    "overlay": {
+        "fontSize": 14,
+        "padding": 6,
+        "backgroundAlpha": 0.55
+    },
+
+    "logging": {
+        "enableInfo": true,
+        "enableWarning": true,
+        "enableError": true,
+        "enableDebug": false
+    }
+}
