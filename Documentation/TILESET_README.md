@@ -1,141 +1,221 @@
-# Tileset System Overview
-
-The Tileset system defines how a PNG tilesheet is sliced into individual tiles
-for use by the rendering pipeline. It provides metadata only — no textures, no
-SDL types, and no rendering logic. The Tileset is consumed by the TextureManager
-and TileRenderer during the rendering phase.
+#  TILESET_README.md
+### Authoritative Specification for the Tileset System (Numbered Tileset Schema)
 
 ---
 
-## Purpose of a Tileset
+##  Overview
+
+The **Tileset system** defines how a PNG tilesheet is sliced into individual tiles for use by the rendering pipeline.  
+Tilesets provide **metadata only** — no textures, no SDL types, and no rendering logic.
+
+Tileset metadata is consumed by:
+
+- **TilesetCache** (stores metadata + textures by ID)
+- **TileRenderer** (slices tilesheet into source rects)
+- **TilemapCollision** (reads per‑tile metadata)
+- **GameLoader** (constructs collision oracle)
+
+Tilesets are referenced by **numeric IDs**, not file paths.  
+These IDs are defined in:
+
+```
+Assets/Data/TilesetFileRegistry.json
+```
+
+---
+
+##  Tileset Responsibilities
 
 A Tileset describes:
 
-- The path to the PNG tilesheet
+- The PNG filename (relative path)
 - The width and height of each tile (in pixels)
-- The number of columns and rows in the tilesheet grid
+- The number of columns in the tilesheet
+- Optional overrides for tile size and layout
+- Per‑tile metadata (solid, hazard, friction, spawn pool, etc.)
 
-This metadata allows the renderer to compute the correct source rectangles when
-drawing tiles to the screen.
-
----
-
-## JSON Format
-
-Tilesets are defined using a simple JSON file.
-
-### Example
-
-    {
-        "texture": "src/Assets/Textures/basic_tileset.png",
-        "tileWidth": 16,
-        "tileHeight": 16,
-        "columns": 8,
-        "rows": 8
-    }
-
-### Field Descriptions
-
-| Field        | Type    | Description                                      |
-|--------------|---------|--------------------------------------------------|
-| `texture`    | string  | Path to the PNG tilesheet                        |
-| `tileWidth`  | integer | Width of each tile in pixels                     |
-| `tileHeight` | integer | Height of each tile in pixels                    |
-| `columns`    | integer | Number of tiles horizontally in the PNG          |
-| `rows`       | integer | Number of tiles vertically in the PNG            |
-
----
-
-## Code Components
-
-### `Tileset.h`
-
-A pure data structure containing:
-
-- `texturePath`
-- `tileWidth`
-- `tileHeight`
-- `columns`
-- `rows`
-- `IsValid()` helper
-
-### `TilesetLoader.h / .cpp`
-
-Responsible for:
-
-- Opening and parsing the JSON file
-- Extracting metadata
-- Validating fields
-- Logging errors
-- Returning a populated `Tileset` object
-
-**Does NOT:**
+Tilesets do **not**:
 
 - Load PNG textures  
-- Render tiles  
+- Perform rendering  
 - Interpret tilemaps  
+- Store world or chunk data  
 
 ---
 
-## How Tileset Fits Into the Engine
+##  File Locations
 
-The Tileset system is one part of the tile rendering pipeline:
+```
+Assets/Data/TilesetFileRegistry.json   ← authoritative tileset list
+Assets/Data/TileMetadata.json          ← universal per‑tile metadata
+Assets/Textures/*.png                  ← tilesheet images
+```
 
-    TilesetLoader → Tileset → TextureManager → TileRenderer
-    TilemapLoader → Tilemap  → TileRenderer
+---
+
+#  TilesetFileRegistry.json (Authoritative Format)
+
+This registry defines **all tilesets** available to the engine.
+
+```jsonc
+{
+  "tilesets": [
+    {
+      "id": 1,                     // Unique numeric ID
+      "file": "dungeon_tiles.png", // PNG filename
+      "tileWidth": 16,             // Optional override
+      "tileHeight": 16,
+      "columns": 16                // Required
+    }
+  ]
+}
+```
+
+### Field Definitions
+
+| Field        | Type    | Description |
+|--------------|---------|-------------|
+| `id`         | int     | Unique numeric ID referenced by chunks |
+| `file`       | string  | PNG filename (relative to texture root) |
+| `tileWidth`  | int     | Optional override for tile width |
+| `tileHeight` | int     | Optional override for tile height |
+| `columns`    | int     | Required; number of tiles per row |
+
+---
+
+#  TileMetadata.json (Universal Metadata)
+
+This file defines **per‑tile properties** shared across all tilesets unless overridden.
+
+```jsonc
+{
+  "tileWidth": 16,
+  "tileHeight": 16,
+  "columns": 16,
+
+  "tiles": [
+    {
+      "id": 0,
+      "solid": false,
+      "hazard": false,
+      "slope": false,
+      "friction": 1.0,
+      "randomSpawnPool": ""
+    }
+  ]
+}
+```
+
+### Per‑Tile Fields
+
+| Field             | Type    | Description |
+|------------------|---------|-------------|
+| `id`             | int     | Tile index |
+| `solid`          | bool    | Blocks movement |
+| `hazard`         | bool    | Damages entities |
+| `slope`          | bool    | Marks tile as slope |
+| `friction`       | float   | Movement friction multiplier |
+| `randomSpawnPool`| string  | Biome spawn pool tag |
+
+---
+
+#  Tileset Class (C++)
+
+The `Tileset` class is a **pure metadata container**.
+
+### Contains:
+
+- `int tileWidth`
+- `int tileHeight`
+- `int columns`
+- `std::vector<TileMetadata> metadata`
+- `bool IsValid() const`
+
+### Does NOT contain:
+
+- SDL_Texture*
+- File paths
+- Rendering logic
+
+Textures are stored separately in **TilesetCache**.
+
+---
+
+#  TilesetCache (ID‑Based Registry)
+
+TilesetCache stores:
+
+- `unordered_map<int, SDL_Texture*>`
+- `unordered_map<int, Tileset>`
+
+Textures and metadata are registered by SystemLoader:
+
+```
+LoadTilesetRegistry → TilesetCache::Register(id, texture, metadata)
+```
+
+TileRenderer retrieves them via:
+
+```
+TilesetCache::Get().GetTexture(id)
+TilesetCache::Get().GetMetadata(id)
+```
+
+---
+
+#  Rendering Pipeline Integration
+
+```
+TilesetFileRegistry.json → SystemLoader → TilesetCache
+TileMetadata.json        → SystemLoader → TilesetCache
+ChunkTemplate            → GameLoader   → Tilemap (tilesetId)
+TileRenderer             → TilesetCache → SDL_RenderCopy
+```
 
 ### Responsibilities Breakdown
 
-| Component        | Responsibility                                      |
-|------------------|------------------------------------------------------|
-| Tileset          | Metadata describing the tilesheet                    |
-| TilesetLoader    | Loads metadata from JSON                             |
-| TextureManager   | Loads the PNG into an SDL_Texture                    |
-| Tilemap          | Stores tile IDs placed in the world                  |
-| TilemapLoader    | Loads tilemap layout from JSON                       |
-| TileRenderer     | Draws tiles using Tileset + Tilemap + TextureManager |
+| Component        | Responsibility |
+|------------------|----------------|
+| Tileset          | Metadata only |
+| TilesetCache     | Stores textures + metadata by ID |
+| TextureManager   | Loads PNG into SDL_Texture |
+| Tilemap          | Stores tile IDs + tilesetId |
+| TileRenderer     | Draws tiles using Tileset + Tilemap |
+| TilemapCollision | Reads per‑tile metadata |
 
 ---
 
-## Example Directory Layout
+#  Validation Rules
 
-    src/
-     ├── Assets/
-     │    ├── Textures/
-     │    │     basic_tileset.png
-     │    └── Tiles/
-     │          basic_tileset.json
-     └── Engine/
-          └── Resources/
-                Tileset.h
-                Tileset.cpp
-                TilesetLoader.h
-                TilesetLoader.cpp
+A tileset is valid if:
 
----
-
-## Validation
-
-A Tileset is considered valid if:
-
-- `texture` is non-empty  
+- `id` is unique  
+- `file` exists  
+- `columns > 0`  
 - `tileWidth > 0`  
 - `tileHeight > 0`  
-- `columns > 0`  
-- `rows > 0`  
+- Metadata array is non‑empty  
 
-The loader logs detailed errors if any fields are missing or invalid.
+SystemLoader logs detailed errors for invalid entries.
 
 ---
 
-## Next Steps in the Rendering Pipeline
+#  Versioning Notes
 
-After SCRUM‑130 (Tileset Loading), the next tasks are:
+This document replaces the old path‑based Tileset README.
 
-1. **SCRUM‑131** — TextureManager loads the PNG  
-2. **SCRUM‑132** — TileRenderer draws tiles using Tileset + Tilemap  
-3. **SCRUM‑133** — Player rendering  
-4. **SCRUM‑134** — Enemy rendering  
+Old field:
 
-This README serves as the reference for SCRUM‑130 and all future tile-related work.
+```json
+"texture": "path/to/file.png"
+```
 
+New system:
+
+```json
+"tilesetId": 1
+```
+
+Tilesets are now **ID‑based**, **registry‑driven**, and **fully decoupled** from chunk files.
+
+---
