@@ -1,0 +1,13 @@
+{
+  "chunks": {
+    "901001": {
+      "name": "test_room_basic",
+      "biome": "Dungeon",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/test_room_basic.json",
+      "tilesetPath": "src/Assets/Tilesets/test_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/test_tilesheet_01.json",
+      "description": "Basic test room chunk"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "tilesets": [
+    {
+      "id": 1,
+      "file": "test_tilesheet_01.png",
+      "description": "Basic dungeon tiles",
+      "tileWidth": 32,
+      "tileHeight": 32,
+      "columns": 8,
+      "rows": 8
+    }
+  ]
+}
