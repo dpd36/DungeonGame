@@ -1,67 +1,105 @@
 #pragma once
 
-#include "Game/World/Tilemap.h"
 
-/**
- * SpawnSafetySystem.h
- * --------------------
- * Provides utility functions that ensure entities never spawn inside or
- * below solid terrain. This acts as a "spawn safety net" that corrects
- * invalid spawn positions based on tilemap collision data.
- *
- * Responsibilities:
- *   - Determine ground height at a given world X coordinate.
- *   - Adjust entity spawn Y positions to ensure valid placement.
- *   - Prevent entities from spawning inside tiles, falling forever,
- *     or becoming stuck in collision geometry.
- *
- * Design Notes:
- *   - Stateless utility class (no instances required).
- *   - Uses Tilemap's public API exclusively:
- *         GetTileWidth(), GetTileHeight(),
- *         GetTile(), GetWidth(), GetHeight()
- *   - Solidity is determined by Tile::isSolid.
- *   - Supports rectangular tiles (tileWidth != tileHeight).
- */
-class SpawnSafetySystem
+
+namespace Game
 {
-public:
+    struct SpawnTile
+    {
+        int x;
+        int y;
+    };
+
+    class Tilemap;
+    class Tileset;
 
     /**
-     * FindGroundY
-     * -----------
-     * Scans downward through the tilemap column at the given world X
-     * coordinate and returns the world‑space Y position of the first
-     * solid tile.
+     * ============================================================================
+     * @class SpawnSafetySystem
+     * @brief Ensures entity spawn positions are valid and safe.
      *
-     * Parameters:
-     *   worldX : World‑space X coordinate to sample.
-     *   map    : Tilemap containing collision metadata.
+     * OVERVIEW
+     * --------
+     * This system:
+     *   • Checks tile safety across ALL layers
+     *   • Rejects solid, breakable, hazardous, or locked‑door tiles
+     *   • Searches outward for the nearest safe tile (BFS)
+     *   • Converts tile coordinates → world coordinates
+     *   • Produces a corrected world‑space spawn position
      *
-     * Returns:
-     *   World‑space Y coordinate of the top of the first solid tile.
-     *   If no solid tile exists, returns the bottom of the map.
+     * This system is fully aligned with the BFS walkability rules.
+     * ============================================================================
      */
-    static float FindGroundY(float worldX, const Tilemap& map);
+    class SpawnSafetySystem
+    {
+    public:
 
-    /**
-     * AdjustSpawnY
-     * ------------
-     * Ensures an entity does not spawn inside or below solid terrain.
-     * If the entity's bounding box intersects ground, the spawn Y is
-     * lifted upward to a safe position.
-     *
-     * Parameters:
-     *   spawnX       : Intended world‑space spawn X.
-     *   spawnY       : Intended world‑space spawn Y.
-     *   entityHeight : Height of the entity's collision box.
-     *   map          : Tilemap used to determine ground height.
-     *
-     * Returns:
-     *   A corrected Y coordinate that guarantees the entity starts above
-     *   ground. If the original spawn is valid, returns spawnY unchanged.
-     */
-    static float AdjustSpawnY(float spawnX,
-                              float spawnY,
-                              const Tilemap& map);
-};
+        /**
+         * @brief Checks whether a world‑space position is safe for spawning.
+         *
+         * Evaluates ALL layers at the tile position.
+         *
+         * @param worldX   World‑space X coordinate
+         * @param worldY   World‑space Y coordinate
+         * @param map      Tilemap containing layers + tile IDs
+         * @param tileset  Tileset metadata
+         *
+         * @return true if the tile is safe for spawning
+         */
+        bool IsWorldPositionSafe(float worldX,
+                                 float worldY,
+                                 const Tilemap& map,
+                                 const Tileset& tileset) const;
+
+        /**
+         * @brief Finds the nearest safe tile using BFS.
+         *
+         * If the desired spawn tile is unsafe (inside a wall, hazard, etc.),
+         * this function searches outward until it finds a valid tile.
+         *
+         * @param worldX   Desired world‑space X
+         * @param worldY   Desired world‑space Y
+         * @param map      Tilemap to search
+         * @param tileset  Tileset metadata
+         *
+         * @return Int2 tile coordinate of the nearest safe tile
+         */
+        SpawnTile FindNearestSafeTile(float worldX,
+                              float worldY,
+                              const Tilemap& map,
+                              const Tileset& tileset) const;
+
+        /**
+         * @brief Converts a tile coordinate to the center of that tile in world space.
+         *
+         * @param map   Tilemap for tile dimensions
+         * @param tile  Tile coordinate
+         *
+         * @return Float2 world‑space center of the tile
+         */
+        void TileToWorldCenter(const Tilemap& map,
+                       const SpawnTile& tile,
+                       float& outX,
+                       float& outY) const;
+
+        /**
+         * @brief High‑level API: returns a corrected safe spawn position.
+         *
+         * Steps:
+         *   1. Resolve tileset from map.tilesetId
+         *   2. Find nearest safe tile
+         *   3. Convert tile → world center
+         *
+         * @param desiredX  Desired world‑space X
+         * @param desiredY  Desired world‑space Y
+         * @param map       Tilemap containing tile data
+         *
+         * @return Float2 safe world‑space spawn position
+         */
+        void GetSafeSpawnPosition(float desiredX,
+                          float desiredY,
+                          const Tilemap& map,
+                          float& outX,
+                          float& outY) const;
+    };
+} // namespace Game

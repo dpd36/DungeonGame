@@ -1,0 +1,31 @@
+#pragma once
+
+/**
+ * ============================================================================
+ * @file Spawner.h
+ * @brief Typed spawn request queue for PMMMXX‑encoded entity spawns.
+ * ============================================================================
+ */
+
+#include "Game/World/SpawnRequest.h"
+#include <vector>
+
+namespace Game
+{
+    class Spawner
+    {
+    public:
+        // Queue a typed spawn request
+        void QueueSpawn(int entityId, int level,
+                        SpawnSource source,
+                        int gridX, int gridY);
+
+        bool HasPending() const;
+
+        // Returns all pending spawns and clears the queue
+        std::vector<SpawnRequest> Consume();
+
+    private:
+        std::vector<SpawnRequest> m_queue;
+    };
+} // namespace Game

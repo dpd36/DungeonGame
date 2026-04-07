@@ -1,0 +1,31 @@
+#include "Game/World/Spawner.h"
+#include "Game/World/SpawnRequest.h"
+
+namespace Game
+{
+    void Spawner::QueueSpawn(int entityId, int level,
+                             SpawnSource source,
+                             int gridX, int gridY)
+    {
+        SpawnRequest req;
+        req.entityId = entityId;
+        req.level    = level;
+        req.source   = source;
+        req.gridX    = gridX;
+        req.gridY    = gridY;
+
+        m_queue.push_back(req);
+    }
+
+    bool Spawner::HasPending() const
+    {
+        return !m_queue.empty();
+    }
+
+    std::vector<SpawnRequest> Spawner::Consume()
+    {
+        std::vector<SpawnRequest> out = m_queue;
+        m_queue.clear();
+        return out;
+    }
+} // namespace Game
