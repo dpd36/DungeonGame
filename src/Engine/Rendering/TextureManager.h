@@ -5,73 +5,124 @@
 #include <SDL.h>
 
 /**
- * TextureManager (ENGINE/RENDERING)
- * ------------------------------------------------------------
- * PURPOSE:
- *   Centralized loader, cache, and lifetime manager for all SDL_Texture
- *   assets used by the engine. Ensures textures are loaded once, stored
- *   efficiently, and destroyed cleanly during shutdown.
+ * ============================================================================
+ * @file TextureManager.h
+ * @brief Centralized loader, cache, and lifetime manager for SDL_Texture assets.
  *
- * ARCHITECTURAL ROLE:
- *   • Renderer owns a single TextureManager instance.
- *   • All textures used by the engine must be loaded through this class.
- *   • Prevents duplicate loads and ensures consistent texture ownership.
- *   • Uses SDL2_image for PNG decoding.
+ * OVERVIEW
+ * --------
+ * TextureManager is the engine’s unified GPU texture manager. It ensures:
+ *   • Textures are loaded once and cached by ID
+ *   • All textures are destroyed cleanly on shutdown
+ *   • SDL2_image is initialized for PNG decoding
+ *   • Renderer and ECS systems share a single texture source of truth
  *
- * RESPONSIBILITIES:
- *   • Load PNG textures from disk.
- *   • Convert SDL_Surface → SDL_Texture.
- *   • Cache textures by ID for reuse.
- *   • Provide lookup access for render systems.
- *   • Destroy all textures on Shutdown().
+ * ARCHITECTURAL ROLE
+ * ------------------
+ * • Owned exclusively by Renderer (ENGINE/RENDERING layer)
+ * • ECS systems (RendererSystem, SpriteDataLoader) retrieve textures via:
+ *       TextureManager::GetTexture(id)
+ * • Prevents duplicate loads and ensures deterministic texture ownership
  *
- * NON‑RESPONSIBILITIES:
- *   • Rendering (handled by Renderer).
- *   • Tileset logic (handled by Tileset + TileRenderer).
- *   • Asset path resolution (caller provides full path).
+ * RESPONSIBILITIES
+ * ----------------
+ * • Load PNG textures from disk (via SDL2_image)
+ * • Convert SDL_Surface → SDL_Texture
+ * • Cache textures by string ID
+ * • Provide lookup and validation helpers
+ * • Destroy all textures during Shutdown()
+ *
+ * NON‑RESPONSIBILITIES
+ * ---------------------
+ * • Rendering (Renderer + RendererSystem handle that)
+ * • Tileset logic (Tileset + TileRenderer)
+ * • Asset path resolution (caller provides full path)
+ * • Animation or ECS logic
+ *
+ * DEBUG INTEGRATION
+ * -----------------
+ * • All logs routed through DebugOverlay (LogInfo / LogError)
+ * • No std::cout or std::cerr
+ *
+ * LIFECYCLE
+ * ---------
+ * Renderer::Init() calls:
+ *     TextureManager::Init(renderer)
+ *
+ * Renderer::~Renderer() calls:
+ *     TextureManager::Shutdown()
+ *
+ * ============================================================================
  */
-class TextureManager
+namespace Game
 {
-public:
-    TextureManager() = default;
-    ~TextureManager() = default;
+    class TextureManager
+    {
+    public:
+        TextureManager() = default;
+        ~TextureManager() = default;
 
-    bool Init(SDL_Renderer* renderer);
-    void Shutdown();
+        /**
+         * @brief Initialize the manager with the SDL_Renderer that will own all textures.
+         *
+         * Initializes SDL2_image (PNG support) and stores the renderer pointer.
+         *
+         * @return true on success, false on failure.
+         */
+        bool Init(SDL_Renderer* renderer);
 
-    SDL_Texture* LoadTexture(const std::string& id, const std::string& path);
-    SDL_Texture* GetTexture(const std::string& id) const;
-    bool HasTexture(const std::string& id) const;
-    void UnloadTexture(const std::string& id);
+        /**
+         * @brief Destroy all textures and shut down SDL2_image.
+         *
+         * After Shutdown(), the manager is in a clean, reusable state.
+         */
+        void Shutdown();
 
-    /**
-     * QueryTextureSize
-     * ----------------
-     * Retrieves the pixel dimensions of a previously loaded texture.
-     *
-     * PURPOSE:
-     *   Allows game logic (e.g., Player, Enemy, UI, animation systems)
-     *   to derive collision boxes, scaling factors, and layout from the
-     *   *actual* texture size rather than hard‑coded constants.
-     *
-     * PARAMETERS:
-     *   id  - Texture identifier used during LoadTexture()
-     *   outW, outH - Output parameters receiving the width/height in pixels
-     *
-     * RETURNS:
-     *   true  - Texture exists and dimensions were written to outW/outH
-     *   false - Texture not found (outW/outH remain unchanged)
-     *
-     * NOTES:
-     *   • This function does NOT load textures; they must already be loaded.
-     *   • SDL_QueryTexture is used internally to retrieve dimensions.
-     */
-    bool QueryTextureSize(const std::string& id, int& outW, int& outH) const;
+        /**
+         * @brief Load a PNG texture from disk and cache it under the given ID.
+         *
+         * If the texture is already loaded, the cached version is returned.
+         *
+         * @param id   Unique identifier for the texture (e.g., "player", "tileset").
+         * @param path Filesystem path to the PNG asset.
+         * @return SDL_Texture* or nullptr on failure.
+         */
+        SDL_Texture* LoadTexture(const std::string& id, const std::string& path);
 
-private:
-    SDL_Renderer* m_Renderer = nullptr;
-    std::unordered_map<std::string, SDL_Texture*> m_Textures;
-};
+        /**
+         * @brief Retrieve a previously loaded texture by ID.
+         *
+         * @return SDL_Texture* or nullptr if not found.
+         */
+        SDL_Texture* GetTexture(const std::string& id) const;
 
+        /**
+         * @brief Check whether a texture with the given ID is already loaded.
+         *
+         * Pure lookup — does not load or modify textures.
+         */
+        bool HasTexture(const std::string& id) const;
 
+        /**
+         * @brief Remove a single texture from memory and from the cache.
+         *
+         * Safe to call even if the texture does not exist.
+         */
+        void UnloadTexture(const std::string& id);
 
+        /**
+         * @brief Retrieve the pixel dimensions of a previously loaded texture.
+         *
+         * @param id   Texture identifier used during LoadTexture().
+         * @param outW Output width in pixels (written only on success).
+         * @param outH Output height in pixels (written only on success).
+         *
+         * @return true if the texture exists and dimensions were retrieved.
+         */
+        bool QueryTextureSize(const std::string& id, int& outW, int& outH) const;
+
+    private:
+        SDL_Renderer* m_Renderer = nullptr;  // Borrowed, not owned
+        std::unordered_map<std::string, SDL_Texture*> m_Textures;
+    };
+} // namespace Game

@@ -1,89 +1,161 @@
-#include "Engine/Rendering/TileRenderer.h"
-#include <SDL2/SDL.h>
-#include <iostream>
+/**
+ * ============================================================================
+ * @file TileRenderer.cpp
+ * @brief Low-level tile rendering subsystem for drawing Tilemap layers.
+ *
+ * OVERVIEW
+ * --------
+ * TileRenderer draws each layer of a Tilemap using a tileset texture. It
+ * computes source rectangles from tile IDs and Tileset metadata, then draws
+ * tiles at world-space positions adjusted by the camera offset.
+ *
+ * TileRenderer now resolves the tileset texture and metadata using
+ * map.tilesetId via TilesetRegistry. No file paths or external texture
+ * references are used.
+ *
+ * ============================================================================
+ */
 
-// ============================================================================
-// TileRenderer::RenderTilemap
-// ----------------------------------------------------------------------------
-// PURPOSE:
-//   Render the entire Tilemap using a tileset texture. This is the engine’s
-//   low‑level tile drawing routine and is responsible for issuing
-//   SDL_RenderCopy calls for each visible tile.
-//
-// RESPONSIBILITIES:
-//   • Iterate through the tile grid (width × height).
-//   • Read tile metadata from the Tilemap (read‑only).
-//   • Skip TileType::Empty to avoid unnecessary draw calls.
-//   • Select the correct source rectangle from the tileset based on TileType.
-//   • Compute the destination rectangle in WORLD COORDINATES.
-//   • Draw the tile using SDL_RenderCopy.
-//
-// WORLD COORDINATES (SCRUM‑43):
-//   • No camera system yet — world space == screen space.
-//   • Tile at (x,y) is drawn at pixel (x * tileWidth, y * tileHeight).
-//
-// ============================================================================
+#include "Engine/Rendering/TileRenderer.h"
+#include "Engine/Resources/TilesetRegistry.h"
+#include "Engine/DebugSystem/DebugOverlay.h"
+
+namespace Game
+{
+
 TileRenderer::TileRenderer(SDL_Renderer* renderer)
     : mRenderer(renderer)
 {
 }
 
-void TileRenderer::RenderTilemap(SDL_Texture* tileset,
-                                 const Tilemap& map)
+// ----------------------------------------------------------------------------
+// RenderTilemap
+// ----------------------------------------------------------------------------
+void TileRenderer::RenderTilemap(const Tilemap& map,
+                                 int cameraX,
+                                 int cameraY)
 {
-    if (!mRenderer || !tileset)
-        return;
+    auto& overlay = DebugOverlay::Get();
 
-    const int width     = map.GetWidth();
-    const int height    = map.GetHeight();
-    const int tileW     = map.GetTileWidth();
-    const int tileH     = map.GetTileHeight();
-
-    for (int y = 0; y < height; ++y)
+    // -------------------------------------------------------------------------
+    // Validate renderer
+    // -------------------------------------------------------------------------
+    if (!mRenderer)
     {
-        for (int x = 0; x < width; ++x)
+        overlay.LogError("Rendering", "TileRenderer: mRenderer is NULL.");
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Resolve tileset from TilesetRegistry
+    // -------------------------------------------------------------------------
+    const int tilesetId = map.tilesetId;
+
+    SDL_Texture* texture = nullptr;
+    const Tileset* tileset = nullptr;
+
+    try
+    {
+        texture = TilesetRegistry::GetTexture(tilesetId);
+        tileset = &TilesetRegistry::GetMetadata(tilesetId);
+    }
+    catch (const std::exception& e)
+    {
+        overlay.LogError("Rendering",
+                         "TileRenderer: Failed to resolve tileset ID " +
+                         std::to_string(tilesetId) + " (" + e.what() + ")");
+        return;
+    }
+
+    if (!tileset->IsValid())
+    {
+        overlay.LogError("Rendering",
+                         "TileRenderer: Invalid tileset metadata for ID " +
+                         std::to_string(tilesetId));
+        return;
+    }
+
+    // -------------------------------------------------------------------------
+    // Extract tileset metadata
+    // -------------------------------------------------------------------------
+    const int tileW = tileset->tileWidth;
+    const int tileH = tileset->tileHeight;
+    const int cols  = tileset->columns;
+
+    int texW = 0, texH = 0;
+    SDL_QueryTexture(texture, nullptr, nullptr, &texW, &texH);
+
+    if (texW < tileW || texH < tileH)
+    {
+        overlay.LogError("Rendering",
+                         "TileRenderer: Tileset texture smaller than tile size.");
+        return;
+    }
+
+    const int mapWidth  = map.GetWidth();
+    const int mapHeight = map.GetHeight();
+
+    const int baseWorldX = map.worldX;
+    const int baseWorldY = map.worldY;
+
+    const std::size_t layerCount = map.GetLayerCount();
+
+    // -------------------------------------------------------------------------
+    // Render each layer in order
+    // -------------------------------------------------------------------------
+    for (std::size_t layerIndex = 0; layerIndex < layerCount; ++layerIndex)
+    {
+        for (int y = 0; y < mapHeight; ++y)
         {
-            // Read the tile (Tile object, not TileType)
-            const Tile& tile = map.GetTile(x, y);
-            TileType type = tile.type;
-
-            // Skip empty tiles entirely
-            if (type == TileType::Empty)
-                continue;
-
-            // -------------------------------------------------------------
-            // 1. Determine source rectangle in the tileset
-            // -------------------------------------------------------------
-            SDL_Rect src{};
-
-            switch (type)
+            for (int x = 0; x < mapWidth; ++x)
             {
-                case TileType::Floor:
-                    src = { 0, 0, tileW, tileH };
-                    break;
+                const int tileID = map.GetTileID(layerIndex, x, y);
 
-                case TileType::Wall:
-                    src = { tileW, 0, tileW, tileH };
-                    break;
+                // 0 = air → skip
+                if (tileID <= 0)
+                    continue;
 
-                default:
-                    continue; // Unknown tile type — skip
+                // Shift IDs down by 1 to match PNG indexing
+                const int sheetIndex = tileID - 1;
+
+                const std::size_t tileCount = tileset->GetTileCount();
+                if (sheetIndex < 0 || sheetIndex >= static_cast<int>(tileCount))
+                {
+                    overlay.LogError(
+                        "Rendering",
+                        "TileRenderer: Invalid tile ID " + std::to_string(tileID) +
+                        " at (" + std::to_string(x) + "," + std::to_string(y) + ")"
+                    );
+                    continue;
+                }
+
+                // -------------------------------------------------------------
+                // Compute source rect (tile slicing)
+                // -------------------------------------------------------------
+                const int srcCol = static_cast<int>(sheetIndex % cols);
+                const int srcRow = static_cast<int>(sheetIndex / cols);
+
+                SDL_Rect src{
+                    srcCol * tileW,
+                    srcRow * tileH,
+                    tileW,
+                    tileH
+                };
+
+                // -------------------------------------------------------------
+                // Compute destination rect (world → screen)
+                // -------------------------------------------------------------
+                SDL_Rect dst{
+                    baseWorldX + x * tileW - cameraX,
+                    baseWorldY + y * tileH - cameraY,
+                    tileW,
+                    tileH
+                };
+
+                SDL_RenderCopy(mRenderer, texture, &src, &dst);
             }
-
-            // -------------------------------------------------------------
-            // 2. Compute destination rectangle (WORLD COORDINATES)
-            // -------------------------------------------------------------
-            SDL_Rect dst{
-                x * tileW,
-                y * tileH,
-                tileW,
-                tileH
-            };
-
-            // -------------------------------------------------------------
-            // 3. Issue the draw call
-            // -------------------------------------------------------------
-            SDL_RenderCopy(mRenderer, tileset, &src, &dst);
         }
     }
 }
+
+} // namespace Game
