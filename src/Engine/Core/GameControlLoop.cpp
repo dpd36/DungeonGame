@@ -1,35 +1,170 @@
 /**
+ * ============================================================================
  * @file GameControlLoop.cpp
- * @brief Central game loop, fixed-step physics, variable-step logic, and rendering.
+ * @brief Central runtime loop for the DungeonGame engine.
  *
- * GameControlLoop orchestrates input, physics, AI, collision resolution,
- * rendering, and subsystem coordination. It owns the Player instance and
- * manages all active enemies and items. This module is the highest-level
- * runtime controller in the engine.
+ * RESPONSIBILITIES
+ * ----------------
+ * GameControlLoop owns and orchestrates ALL runtime systems:
  *
- * @note 2026-03-10 (SCRUM‑130)
- *       - Integrated TilesetLoader validation.
- *       - Added temporary test tilemap generation.
- *       - Introduced SpawnSafetySystem for safe entity spawning.
+ *   • ECS registry + component manager
+ *   • Fixed-step physics loop
+ *   • Variable-step logic loop
+ *   • Rendering pipeline
+ *   • Runtime entity spawning (SpawnConductor)
+ *   • Future: event-driven systems (triggers, timers, scripts)
+ *   • Future: audio system
+ *   • Future: UI system + game menus
  *
- * @note 2026-03-13 (SCRUM‑132)
- *       - Updated player spawn logic to use TextureManager for collision box sizing.
- *       - Added enemy spawning with spawn safety.
- *       - Improved logging and initialization order.
+ * GameLoader performs static world construction and produces a LoadedGame.
+ * GameControlLoop consumes that LoadedGame and becomes the authoritative
+ * runtime owner of the world.
  *
- * @note 2026-03-16 (Runtime Validation Cleanup)
- *       - Removed all std::cout debug output from input and initialization.
- *       - Standardized physics update order (input → fixed physics → variable logic → render).
- *       - Updated enemy integration to use temporary Enemy::Update(dt, player) signature.
- *       - Prepared GameControlLoop for upcoming ECS migration and unified collision layer.
+ * ============================================================================
  *
-  * @note 2026-03-18 (SCRUM‑163)
- *       - Integrated ECS SystemManager into GameControlLoop.
- *       - Added SystemOrder.h for centralized system ordering.
- *       - Registered AI, Physics, Animation, and Renderer systems.
- *       - Replaced direct update logic with ECS pipeline execution.
- *       - Updated documentation to reflect ECS integration.
- * */
+ * ============================================================================
+ * RUNTIME SYSTEM ARCHITECTURE — FUTURE EXPANSION MAP
+ * ============================================================================
+ *
+ * This section documents not only the systems that exist today, but also
+ * the systems that WILL exist as the engine evolves. This ensures that
+ * future contributors understand the intended architecture and avoid
+ * introducing drift or ad-hoc subsystems.
+ *
+ * ---------------------------------------------------------------------------
+ * 1. LIGHTING SYSTEM (FUTURE — RENDERING PHASE)
+ * ---------------------------------------------------------------------------
+ * Dynamic lighting belongs in the rendering pipeline. It will:
+ *   • Read LightComponent + TransformComponent
+ *   • Generate a lightmap (tile-based or pixel-based)
+ *   • Apply flicker, attenuation, occlusion
+ *   • Support torches, lava, fire, spells, emissive tiles
+ *   • Run AFTER animation, BEFORE final render composite
+ *
+ * SystemOrder::Lighting will be added between Animation and Renderer.
+ *
+ * ---------------------------------------------------------------------------
+ * 2. AUDIO SYSTEM (FUTURE — LOGIC PHASE)
+ * ---------------------------------------------------------------------------
+ * Audio is a runtime system that:
+ *   • Plays footsteps, ambient loops, UI sounds
+ *   • Supports positional audio (listener = camera)
+ *   • Reacts to ECS events (attacks, hits, pickups)
+ *
+ * AudioSystem will run in Update() before rendering.
+ *
+ * ---------------------------------------------------------------------------
+ * 3. UI SYSTEM (FUTURE — RENDERING PHASE)
+ * ---------------------------------------------------------------------------
+ * UI is a runtime overlay system:
+ *   • HUD (health, mana, stamina)
+ *   • Inventory UI
+ *   • Dialogue boxes
+ *   • Quest log
+ *
+ * Runs AFTER world rendering, BEFORE DebugOverlay.
+ *
+ * ---------------------------------------------------------------------------
+ * 4. MENU / GAME STATE SYSTEM (FUTURE — LOGIC + RENDER)
+ * ---------------------------------------------------------------------------
+ * Handles:
+ *   • Pause menu
+ *   • Settings menu
+ *   • Save/load screens
+ *   • Game state transitions (loading, paused, running)
+ *
+ * Integrates with input + rendering.
+ *
+ * ---------------------------------------------------------------------------
+ * 5. EVENT SYSTEM (FUTURE — LOGIC PHASE)
+ * ---------------------------------------------------------------------------
+ * Central dispatcher for:
+ *   • Room triggers
+ *   • Timers
+ *   • Scripted events
+ *   • Area entry/exit
+ *   • Quest triggers
+ *
+ * EventSystem will enqueue SpawnRequests into g_Spawner.
+ *
+ * ---------------------------------------------------------------------------
+ * 6. SCRIPTING SYSTEM (FUTURE — LOGIC PHASE)
+ * ---------------------------------------------------------------------------
+ * Provides high-level control:
+ *   • Lua/Python/custom DSL
+ *   • Cutscenes
+ *   • Quest logic
+ *   • AI behaviors
+ *
+ * Runs early in Update() to enqueue actions/spawns.
+ *
+ * ---------------------------------------------------------------------------
+ * 7. PARTICLE SYSTEM (FUTURE — RENDERING PHASE)
+ * ---------------------------------------------------------------------------
+ * Handles:
+ *   • Fire embers
+ *   • Smoke
+ *   • Sparks
+ *   • Magic effects
+ *   • Weather particles
+ *
+ * Runs AFTER lighting, BEFORE UI.
+ *
+ * ---------------------------------------------------------------------------
+ * 8. WEATHER SYSTEM (FUTURE — LOGIC + RENDER)
+ * ---------------------------------------------------------------------------
+ * Controls:
+ *   • Rain, snow, fog, wind
+ *   • Ambient light color shifts
+ *   • Weather-based particle emitters
+ *
+ * Logic updates in Update(), rendering in Render().
+ *
+ * ---------------------------------------------------------------------------
+ * 9. POST-PROCESSING SYSTEM (FUTURE — FINAL RENDER PASS)
+ * ---------------------------------------------------------------------------
+ * Applies screen-space effects:
+ *   • Bloom
+ *   • Vignette
+ *   • CRT filters
+ *   • Color grading
+ *
+ * Runs AFTER RendererSystem, BEFORE UI.
+ *
+ * ---------------------------------------------------------------------------
+ * 10. SAVE/LOAD SYSTEM (FUTURE — LOGIC PHASE)
+ * ---------------------------------------------------------------------------
+ * Serializes:
+ *   • ECS registry
+ *   • Components
+ *   • World state
+ *   • Player state
+ *
+ * Triggered by menu or script events.
+ *
+ * ---------------------------------------------------------------------------
+ * 11. SPAWN SYSTEM (CURRENT + FUTURE)
+ * ---------------------------------------------------------------------------
+ * SpawnConductor is called:
+ *   • In Init() for static spawns
+ *   • In Update() for dynamic spawns
+ *
+ * Future event systems will enqueue SpawnRequests into g_Spawner.
+ *
+ * ---------------------------------------------------------------------------
+ * SUMMARY
+ * ---------------------------------------------------------------------------
+ * GameControlLoop is the central conductor of the runtime engine.
+ * ALL runtime systems — logic, physics, rendering, audio, UI, events,
+ * scripting, particles, lighting, post-processing — belong here.
+ *
+ * This documentation ensures that future contributors understand not only
+ * the current architecture, but the intended long-term structure.
+ *
+ * ============================================================================
+ */
+
+#include "Engine/Core/GameControlLoop.h"
 
 #include "ECS/EntityRegistry.h"
 #include "ECS/SystemManager.h"
@@ -38,303 +173,216 @@
 
 #include "ECS/Systems/AISystem.h"
 #include "ECS/Systems/AnimationSystem.h"
-#include "ECS/Systems/PhysicsSystem.h"
 #include "ECS/Systems/RendererSystem.h"
+#include "ECS/Systems/InputSystem.h"
+#include "ECS/Systems/NetworkSystem.h"
+#include "ECS/Systems/CameraSystem.h"
+#include "ECS/Systems/CollisionSystem.h"
+#include "ECS/Systems/CombatSystem.h"
+#include "ECS/Systems/DamageSystem.h"
+#include "ECS/Systems/EntityStateSystem.h"
+#include "ECS/Systems/FacingSystem.h"
+#include "ECS/Systems/AnimationSelectionSystem.h"
+#include "ECS/Systems/MovementSystem.h"
+#include "ECS/Systems/PhysicsPostSystem.h"
+#include "ECS/Systems/PhysicsMovementSystem.h"
 
-#include "Engine/Core/GameControlLoop.h"
-#include "Engine/Resources/TilesetLoader.h"
-#include "Game/World/TilemapLoader.h"
+#include "Game/World/SpawnConductor.h"
+#include "Game/World/Spawner.h"
+#include "Game/System/SystemLoader/SystemLoader.h"
+#include "Game/World/EntityLoader.h"
+
 #include "Engine/Core/Logging/Log.h"
-#include "Engine/Physics/CollisionSystem.h"
-#include "Engine/DebugSystem/DebugOverlay.h"
-#include "Game/World/SpawnSafetySystem.h"
 #include "Engine/Rendering/TextureManager.h"
-#include <format>
+#include "Engine/DebugSystem/DebugOverlay.h"
 
 using namespace ECS;
 
-
-// ============================================================================
-// Global ECS registry
-// ----------------------------------------------------------------------------
-// Same pattern as Renderer, TextureManager, etc.
-// ============================================================================
-ECS::EntityRegistry g_EntityRegistry;
-ECS::ComponentManager g_ComponentManager;
-ECS::SystemManager systemManager;
-
-
-// ============================================================================
-// Constructor
-// ----------------------------------------------------------------------------
-// Initializes timing counters and creates the player.
-// ============================================================================
-GameControlLoop::GameControlLoop(Renderer* renderer)
-    : renderer(renderer), tilemap(0, 0, 0, 0) // init with placeholder values.
+namespace
 {
-    prevCounter = SDL_GetPerformanceCounter();
-    freq = static_cast<double>(SDL_GetPerformanceFrequency());
+    constexpr float PHYSICS_STEP = 1.0f / 60.0f;
 }
 
-// ============================================================================
-// Init
-// ----------------------------------------------------------------------------
-// Initializes engine subsystems, loads tileset, spawns entities, and registers
-// ECS systems into the SystemManager. SCRUM‑163 integrates the ECS execution
-// pipeline into the GameControlLoop, enabling modular system updates.
-// ============================================================================
-bool GameControlLoop::Init()
+namespace Game
 {
+    ECS::EntityRegistry   g_EntityRegistry;
+    ECS::ComponentManager g_ComponentManager;
+    ECS::SystemManager    systemManager;
+
+    static SystemLoader*  g_SystemLoader = nullptr;
+    static Spawner        g_Spawner;
+
+    GameControlLoop::GameControlLoop(Engine::Renderer* renderer)
+        : renderer(renderer)
+        , tilemap()
     {
-        // ECS registry is now available for systems and component storage
-
-        // InitRenderer();
-        // InitTextureManager();
-        // InitDebugOverlay();
-        // InitTilemapLoader();
-        // InitInput();
-
+        prevCounter = SDL_GetPerformanceCounter();
+        freq        = static_cast<double>(SDL_GetPerformanceFrequency());
     }
 
-    // SCRUM‑130: Validate tileset loading
+    bool GameControlLoop::Init(LoadedGame game,
+                               SystemLoader* systemLoader)
     {
-        TilesetLoader loader;
-        auto tileset = loader.Load("assets/Tiles/tileset_basic.json");
+        g_SystemLoader = systemLoader;
+        entityLoader = std::make_unique<Game::EntityLoader>(
+            g_EntityRegistry,
+            g_ComponentManager,
+            renderer->GetTextureManager()
+        );
 
-        if (!tileset)
+
+        Log::Info("GameLoop","[GameLoop] Entering game loop init...");
+        DebugOverlay::Get().ApplyConfig(DebugConfig::Get());
+
+        tilemap         = std::move(game.tilemap);
+        worldGrid       = std::move(game.worldGrid);
+        collisionOracle = std::move(game.collisionOracle);
+
+        int screenW = renderer->GetWindowWidth();
+        int screenH = renderer->GetWindowHeight();
+
+        systemManager.AddSystem<InputSystem>(SystemOrder::Input);
+        systemManager.AddSystem<NetworkSystem>(SystemOrder::Network);
+        systemManager.AddSystem<AISystem>(SystemOrder::AI);
+        systemManager.AddSystem<PhysicsMovementSystem>(SystemOrder::PhysicsMovement);
+
+        auto& collisionSystem =
+            systemManager.AddSystem<CollisionSystem>(SystemOrder::Collision);
+        collisionSystem.SetCollisionOracle(collisionOracle.get());
+
+        systemManager.AddSystem<PhysicsPostSystem>(SystemOrder::PhysicsPost);
+        systemManager.AddSystem<CombatSystem>(SystemOrder::Combat);
+        systemManager.AddSystem<DamageSystem>(SystemOrder::Damage);
+        systemManager.AddSystem<FacingSystem>(SystemOrder::Facing);
+        systemManager.AddSystem<MovementSystem>(SystemOrder::Movement);
+        systemManager.AddSystem<EntityStateSystem>(SystemOrder::EntityState);
+        systemManager.AddSystem<AnimationSelectionSystem>(SystemOrder::AnimationSelect);
+        systemManager.AddSystem<AnimationSystem>(SystemOrder::Animation);
+
+        auto& cameraSystem =
+            systemManager.AddSystem<CameraSystem>(
+                SystemOrder::Camera,
+                &tilemap,
+                static_cast<float>(screenW),
+                static_cast<float>(screenH));
+        cameraSystem.SetCamera(&camera);
+
+        auto& rendererSystem =
+            systemManager.AddSystem<RendererSystem>(SystemOrder::Renderer);
+        rendererSystem.SetCamera(&camera);
+        rendererSystem.SetRenderer(renderer);
+        rendererSystem.SetWorld(&worldGrid);
+        rendererSystem.SetTileRenderer(renderer->GetTileRenderer());
+
+        Log::Debug("GameControlLoop::Init - ECS systems registered with pre-loaded world");
+
+        // STATIC SPAWNS
+        Log::Info("GameLoop", "Processing static spawns from LoadedGame...");
+        for (const auto& req : game.pendingSpawns)
         {
-            Log::Error("GameControlLoop::Init - Failed to load default tileset");
-            return false;
+            SpawnConductor::Execute(req,
+                                    g_EntityRegistry,
+                                    g_ComponentManager,
+                                    *entityLoader,
+                                    *g_SystemLoader,
+                                    tilemap);
         }
 
-        Log::Debug("GameControlLoop::Init - Default tileset loaded successfully");
+        return true;
     }
 
-    // ------------------------------------------------------------------------
-    // TEMP: Create test tilemap (will be replaced by real map loading)
-    // ------------------------------------------------------------------------
+    void GameControlLoop::Run()
     {
-        //TilemapLoader mapLoader;
-        //tilemap = mapLoader.LoadTestMap();
-        tilemap = Tilemap(50, 40, 16, 16); // width, height, tile size
+        running     = true;
+        prevCounter = SDL_GetPerformanceCounter();
 
-        // Ensure everything starts non-solid
-        for (int y = 0; y < tilemap.GetHeight(); ++y)
+        while (running)
         {
-            for (int x = 0; x < tilemap.GetWidth(); ++x)
+            Uint64 current      = SDL_GetPerformanceCounter();
+            double deltaSeconds = (current - prevCounter) / freq;
+            prevCounter         = current;
+
+            float dt = static_cast<float>(deltaSeconds);
+            accumulator += dt;
+
+            ProcessInput();
+
+            while (accumulator >= PHYSICS_STEP)
             {
-                tilemap.GetTile(x, y).isSolid = false;
+                FixedUpdate(PHYSICS_STEP);
+                accumulator -= PHYSICS_STEP;
+            }
+
+            Update(dt);
+            Render();
+        }
+
+        Shutdown();
+    }
+
+    void GameControlLoop::Update(float dt)
+    {
+        // DYNAMIC SPAWNS
+        if (g_Spawner.HasPending())
+        {
+            auto pending = g_Spawner.Consume();
+            for (const auto& req : pending)
+            {
+                SpawnConductor::Execute(req,
+                                        g_EntityRegistry,
+                                        g_ComponentManager,
+                                        *entityLoader,
+                                        *g_SystemLoader,
+                                        tilemap);
             }
         }
 
-        // Make tileY = 35 the ground row 
-        int groundRow = 35;
+        // FUTURE: EventSystem, ScriptingSystem, AudioSystem, WeatherSystem, etc.
 
-        for (int x = 0; x < tilemap.GetWidth(); ++x)
-        {
-            tilemap.GetTile(x, groundRow).isSolid = true;
-        }
+        systemManager.UpdateLogicSystems(g_EntityRegistry, g_ComponentManager, dt);
     }
 
-    // ------------------------------------------------------------------------
-    // Spawn Player (with spawn safety net)
-    // ------------------------------------------------------------------------
+    void GameControlLoop::FixedUpdate(float fixedDt)
     {
-        float spawnX = 100.0f;
-        float spawnY = 100.0f;
-
-        // Query actual sprite size from TextureManager
-        int spriteW = 0;
-        int spriteH = 0;
-        auto& texMgr = renderer->GetTextureManager();
-        texMgr.QueryTextureSize("player", spriteW, spriteH);
-
-        constexpr float COLLISION_SCALE = 0.55f;
-        float collisionW = spriteW * COLLISION_SCALE;
-        float collisionH = spriteH * COLLISION_SCALE;
-
-        // Adjust spawnY to ensure the player doesn't spawn inside solid tiles
-        float safeY = SpawnSafetySystem::AdjustSpawnY(
-            spawnX,
-            spawnY,
-            tilemap
-        );
-
-        player = new Player(spawnX, spawnY, collisionW, collisionH);
-
-        if (!player)
-        {
-            Log::Error("GameControlLoop::Init - Failed to spawn player");
-            return false;
-        }
-
-        Log::Debug("GameControlLoop::Init - Player spawned at (" +
-                   std::to_string(spawnX) + ", " +
-                   std::to_string(safeY) + ")");
+        systemManager.UpdateAll(g_EntityRegistry, g_ComponentManager, fixedDt);
     }
 
-    // ------------------------------------------------------------------------
-    // TEMP: Spawn one enemy (with spawn safety net)
-    // ------------------------------------------------------------------------
+    void GameControlLoop::Render() const
     {
-        float spawnX = 300.0f;
-        float spawnY = 560.0f;
+        renderer->Clear();
+        systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
 
-        float safeY = SpawnSafetySystem::AdjustSpawnY(
-            spawnX,
-            spawnY,
-            tilemap
-        );
-
-        enemies.emplace_back(Enemy(spawnX, safeY));
-
-        Log::Debug("GameControlLoop::Init - Enemy spawned at (" +
-                   std::to_string(spawnX) + ", " +
-                   std::to_string(safeY) + ")");
+        DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
+        renderer->Present();
     }
 
-    // ------------------------------------------------------------------------
-    // SCRUM‑163: Register ECS systems
-    // ------------------------------------------------------------------------
-    systemManager.AddSystem<AISystem>(SystemOrder::systemOrder_AI);
-    systemManager.AddSystem<PhysicsSystem>(SystemOrder::systemOrder_Physics);
-    systemManager.AddSystem<AnimationSystem>(SystemOrder::systemOrder_Animation);
-    systemManager.AddSystem<RendererSystem>(SystemOrder::systemOrder_Renderer);
-
-    Log::Debug("GameControlLoop::Init - ECS systems registered");
-
-    return true;
-}
-
-// ============================================================================
-// Run
-// ----------------------------------------------------------------------------
-// Main game loop using accumulator-based fixed timestep. SCRUM‑163 integrates
-// ECS SystemManager execution into the loop, replacing ad-hoc update calls.
-// ============================================================================
-void GameControlLoop::Run()
-{
-    running = true;
-    prevCounter = SDL_GetPerformanceCounter();
-
-    while (running)
+    void GameControlLoop::ProcessInput()
     {
-        Uint64 current = SDL_GetPerformanceCounter();
-        double deltaSeconds = (current - prevCounter) / freq;
-        prevCounter = current;
-
-        float dt = static_cast<float>(deltaSeconds);
-        accumulator += dt;
-
-        ProcessInput();
-
-        // Fixed-step physics
-        while (accumulator >= PHYSICS_STEP)
+        SDL_Event e;
+        while (SDL_PollEvent(&e))
         {
-            FixedUpdate(PHYSICS_STEP);
-            accumulator -= PHYSICS_STEP;
+            if (e.type == SDL_QUIT)
+                running = false;
+
+            // Future: route input to UI/Menu systems
+            // Future: route input to scripting/event systems
         }
-
-        // Variable-step logic
-        Update(dt);
-
-        // Render
-        Render();
     }
 
-    Shutdown();
-}
-
-// ============================================================================
-// Shutdown
-// ----------------------------------------------------------------------------
-// Cleans up dynamically allocated resources.
-// ============================================================================
-void GameControlLoop::Shutdown()
-{
-    running = false;
-
-    delete player;
-    player = nullptr;
-}
-
-// ============================================================================
-// ProcessInput
-// ----------------------------------------------------------------------------
-// Handles SDL events (quit, debug logging).
-// ============================================================================
-void GameControlLoop::ProcessInput()
-{
-    SDL_Event e;
-    while (SDL_PollEvent(&e))
+    void GameControlLoop::DrawSpawnDebugOverlay(SDL_Renderer* /*sdlRenderer*/) const
     {
-        if (e.type == SDL_QUIT)
-            running = false;
-
-        if (e.type == SDL_KEYDOWN)
-        {
-            Log::Debug(
-                std::string("Input: Key pressed: ") +
-                SDL_GetKeyName(e.key.keysym.sym)
-            );
-        }
-
-        if (e.type == SDL_MOUSEBUTTONDOWN)
-        {
-            Log::Debug("Input: Mouse click");
-        }
+        // Intentionally left empty.
+        // This hook exists for future debugging overlays:
+        //   • Visualize spawn points
+        //   • Show biome spawn radii
+        //   • Show trigger volumes
+        //   • Show pending spawn queues
+        //
+        // The overlay will be drawn AFTER world rendering and BEFORE UI.
     }
-}
 
-// ============================================================================
-// Update (variable timestep)
-// ----------------------------------------------------------------------------
-// SCRUM‑163: Delegates variable-step logic to ECS systems via SystemManager.
-// ============================================================================
-void GameControlLoop::Update(float dt)
-{
-    systemManager.UpdateAll(g_EntityRegistry, g_ComponentManager, dt);
-
-}
-
-// ============================================================================
-// FixedUpdate (fixed timestep)
-// ----------------------------------------------------------------------------
-// SCRUM‑163: Delegates deterministic physics updates to ECS systems.
-// ============================================================================
-void GameControlLoop::FixedUpdate(float fixedDt)
-{
-    systemManager.UpdateAll(g_EntityRegistry, g_ComponentManager, fixedDt);
-
-}
-
-// ============================================================================
-// Render
-// ----------------------------------------------------------------------------
-// Draws world, player, enemies, items, and debug overlay. Rendering will be
-// migrated into RendererSystem in a future sprint (post SCRUM‑163).
-// ============================================================================
-void GameControlLoop::Render() const
-{
-    renderer->Clear();
-
-    // TEMPORARY GROUND (until tilemap rendering is complete)
-    SDL_Rect ground = {0, 560, 800, 40};
-    SDL_SetRenderDrawColor(renderer->GetSDLRenderer(), 0, 255, 0, 255);
-    SDL_RenderFillRect(renderer->GetSDLRenderer(), &ground);
-
-    // Player
-    if (player)
-        renderer->RenderPlayer(*player);
-
-    // Enemies
-    renderer->RenderEnemies(enemies);
-
-    // Items
-    renderer->RenderItems(dropSystem.GetItems());
-
-    // Debug overlay
-    DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
-
-    renderer->Present();
+    void GameControlLoop::Shutdown()
+    {
+        running = false;
+    }
 }

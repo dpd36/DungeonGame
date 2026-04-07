@@ -15,14 +15,16 @@
  *   - This will be fully implemented in a future SCRUM task:
  *       SCRUM-??? (SDL Initialization & Window Management)
  */
-
-class SDLWrapper
+namespace Engine
 {
-public:
-    SDLWrapper() = default;
-    ~SDLWrapper() = default;
+    class SDLWrapper
+    {
+    public:
+        SDLWrapper() = default;
+        ~SDLWrapper() = default;
 
-    // Placeholder API
-    bool Initialize();
-    void Shutdown();
-};
+        // Placeholder API
+        bool Initialize();
+        void Shutdown();
+    };
+} // namespace Engine

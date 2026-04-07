@@ -1,150 +1,213 @@
 #pragma once
 
-#include <vector>
-#include <SDL2/SDL.h>
+/**
+ * ============================================================================
+ * @file GameControlLoop.h
+ * @brief Pure runtime loop: ECS, physics, rendering, input.
+ *
+ * OVERVIEW
+ * --------
+ * GameControlLoop is the authoritative owner of ALL runtime systems.
+ * It does NOT load maps or perform file I/O. All world-loading is handled
+ * by GameLoader, which produces a fully constructed LoadedGame.
+ *
+ * GameControlLoop consumes that LoadedGame and becomes the central
+ * orchestrator of:
+ *
+ *   • ECS registry + component manager
+ *   • Fixed-step physics simulation
+ *   • Variable-step logic updates
+ *   • Rendering pipeline
+ *   • Runtime entity spawning (SpawnConductor)
+ *   • Input processing
+ *
+ * ============================================================================
+ * RUNTIME SYSTEM ARCHITECTURE — FUTURE EXPANSION MAP
+ * ============================================================================
+ *
+ * This header documents not only the systems that exist today, but also
+ * the systems that WILL exist as the engine evolves. This ensures that
+ * future contributors understand the intended architecture and avoid
+ * introducing drift or ad-hoc subsystems.
+ *
+ * ---------------------------------------------------------------------------
+ * 1. LIGHTING SYSTEM (FUTURE — RENDERING PHASE)
+ * ---------------------------------------------------------------------------
+ * Dynamic lighting will run after animation and before final rendering.
+ * Responsibilities:
+ *   • Torch lights, lava glow, fire, spell lights
+ *   • Lightmap generation
+ *   • Occlusion + attenuation
+ *   • Flicker/noise simulation
+ *
+ * ---------------------------------------------------------------------------
+ * 2. AUDIO SYSTEM (FUTURE — LOGIC PHASE)
+ * ---------------------------------------------------------------------------
+ * Runtime audio playback:
+ *   • Footsteps, combat sounds, ambient loops
+ *   • Positional audio (listener = camera)
+ *   • UI sound effects
+ *
+ * ---------------------------------------------------------------------------
+ * 3. UI SYSTEM (FUTURE — RENDERING PHASE)
+ * ---------------------------------------------------------------------------
+ * HUD + interface rendering:
+ *   • Health bars, mana, stamina
+ *   • Inventory UI
+ *   • Dialogue windows
+ *   • Quest log
+ *
+ * Renders AFTER world, BEFORE DebugOverlay.
+ *
+ * ---------------------------------------------------------------------------
+ * 4. MENU / GAME STATE SYSTEM (FUTURE — LOGIC + RENDER)
+ * ---------------------------------------------------------------------------
+ * Handles:
+ *   • Pause menu
+ *   • Settings menu
+ *   • Save/load screens
+ *   • Game state transitions
+ *
+ * ---------------------------------------------------------------------------
+ * 5. EVENT SYSTEM (FUTURE — LOGIC PHASE)
+ * ---------------------------------------------------------------------------
+ * Central dispatcher for:
+ *   • Room triggers
+ *   • Timers
+ *   • Scripted events
+ *   • Quest triggers
+ *
+ * Will enqueue SpawnRequests into the runtime Spawner.
+ *
+ * ---------------------------------------------------------------------------
+ * 6. SCRIPTING SYSTEM (FUTURE — LOGIC PHASE)
+ * ---------------------------------------------------------------------------
+ * High-level control layer:
+ *   • Lua/Python/custom DSL
+ *   • Cutscenes
+ *   • Quest logic
+ *   • AI behaviors
+ *
+ * Runs early in Update() to enqueue actions/spawns.
+ *
+ * ---------------------------------------------------------------------------
+ * 7. PARTICLE SYSTEM (FUTURE — RENDERING PHASE)
+ * ---------------------------------------------------------------------------
+ * Visual effects:
+ *   • Fire embers, smoke, sparks
+ *   • Magic particles
+ *   • Weather particles (rain, snow)
+ *
+ * Runs AFTER lighting, BEFORE UI.
+ *
+ * ---------------------------------------------------------------------------
+ * 8. WEATHER SYSTEM (FUTURE — LOGIC + RENDER)
+ * ---------------------------------------------------------------------------
+ * Controls:
+ *   • Fog, rain, snow, wind
+ *   • Ambient light shifts
+ *   • Weather-based particle emitters
+ *
+ * ---------------------------------------------------------------------------
+ * 9. POST-PROCESSING SYSTEM (FUTURE — FINAL RENDER PASS)
+ * ---------------------------------------------------------------------------
+ * Screen-space effects:
+ *   • Bloom
+ *   • Vignette
+ *   • CRT filters
+ *   • Color grading
+ *
+ * Runs AFTER RendererSystem, BEFORE UI.
+ *
+ * ---------------------------------------------------------------------------
+ * 10. SAVE/LOAD SYSTEM (FUTURE — LOGIC PHASE)
+ * ---------------------------------------------------------------------------
+ * Serializes:
+ *   • ECS registry
+ *   • Components
+ *   • Player + world state
+ *
+ * Triggered by menu or script events.
+ *
+ * ---------------------------------------------------------------------------
+ * 11. SPAWN SYSTEM (CURRENT + FUTURE)
+ * ---------------------------------------------------------------------------
+ * SpawnConductor is invoked:
+ *   • In Init() for static spawns
+ *   • In Update() for dynamic spawns
+ *
+ * Future event systems will enqueue SpawnRequests into the runtime Spawner.
+ *
+ * ---------------------------------------------------------------------------
+ * SUMMARY
+ * ---------------------------------------------------------------------------
+ * GameControlLoop is the runtime brain of the engine.
+ * ALL runtime systems — logic, physics, rendering, audio, UI, events,
+ * scripting, particles, lighting, post-processing — belong here.
+ *
+ * This documentation ensures that future contributors understand not only
+ * the current architecture, but the intended long-term structure.
+ *
+ * ============================================================================
+ */
+
+#include <memory>
+#include <SDL.h>
+
+#include "Game/World/Tilemap.h"
+#include "Game/World/WorldGrid.h"
+#include "Engine/Physics/TilemapCollision.h"
+#include "Game/World/GameLoader.h"
 
 #include "Engine/Rendering/Renderer.h"
-#include "Engine/DebugSystem/DebugOverlay.h"
-#include "Engine/Resources/DebugConfig.h"
-#include "Engine/Resources/DebugConfigLoader.h"
+#include "Engine/Rendering/Camera.h"
 
-// Game systems
-#include "Game/World/Tilemap.h"
+#include "Game/System/SystemLoader/SystemLoader.h"
+#include "Game/World/EntityLoader.h"
 
-// Player
-#include "Game/Player/Player.h"
-
-// Enemy system
-#include "Game/Systems/Enemy/Enemy.h"
-
-// Item drop system
-#include "Game/Systems/Item/ItemDropSystem.h"
-
-/**
- * @class GameControlLoop
- * @brief Central controller for the entire game loop.
- *
- * Responsibilities:
- *  - Initialize core systems and resources
- *  - Run the main loop (input → physics → update → render)
- *  - Maintain deterministic physics via fixed timestep
- *  - Manage player, enemies, and item systems
- *  - Delegate all rendering to Renderer
- *
- * Architectural Notes:
- *  - Physics uses float-based AABB (no SDL_Rect)
- *  - Rendering uses SDL_Rect (converted from AABB)
- *  - Player, Enemy, and Item are pure game-logic classes
- *  - Renderer owns all SDL resources
- */
-class GameControlLoop
+namespace ECS
 {
-public:
-    /**
-     * @brief Constructs the game loop controller.
-     *
-     * @param renderer Pointer to the Renderer responsible for all drawing.
-     */
-    GameControlLoop(Renderer* renderer);
+    class EntityRegistry;
+    class ComponentManager;
+    class SystemManager;
+}
 
-    /**
-     * @brief Performs one‑time initialization before the main loop starts.
-     *
-     * Loads tilesets, initializes gameplay systems, and spawns enemies.
-     *
-     * @return true if initialization succeeded, false otherwise.
-     */
-    bool Init();
+namespace Game
+{
+    class GameControlLoop
+    {
+    public:
+        explicit GameControlLoop(Engine::Renderer* renderer);
 
-    /**
-     * @brief Runs the main game loop until shutdown is requested.
-     *
-     * Loop:
-     *  - ProcessInput()
-     *  - FixedUpdate() (0..N times)
-     *  - Update()
-     *  - Render()
-     */
-    void Run();
+        // Init now receives a fully loaded world from GameLoader (by value for ownership transfer)
+        bool Init(Game::LoadedGame game,
+          SystemLoader* systemLoader);
 
-    /**
-     * @brief Performs cleanup after the main loop exits.
-     */
-    void Shutdown();
+        void Run();
+        void Shutdown();
 
-private:
-    // ---------------------------------------------------------------------
-    // Core Loop Stages
-    // ---------------------------------------------------------------------
+    private:
+        void ProcessInput();
+        void Update(float dt);
+        void FixedUpdate(float fixedDt);
+        void Render() const;
 
-    /**
-     * @brief Handles SDL events (quit, debug logging).
-     */
-    void ProcessInput();
+        // Currently a no-op; kept for future spawn debug overlays
+        void DrawSpawnDebugOverlay(SDL_Renderer* sdlRenderer) const;
 
-    /**
-     * @brief Variable‑step update for non‑physics systems.
-     *
-     * Handles:
-     *  - Player FSM + timers
-     *  - Enemy AI
-     *  - Item updates
-     *
-     * @param dt Delta time in seconds.
-     */
-    void Update(float dt);
+    private:
+        Engine::Renderer* renderer;
 
-    /**
-     * @brief Fixed‑step update for deterministic physics.
-     *
-     * Handles:
-     *  - Player physics (gravity, movement, tile collisions)
-     *  - Enemy physics (horizontal movement)
-     *
-     * @param fixedDt Fixed timestep in seconds.
-     */
-    void FixedUpdate(float fixedDt);
+        Game::Tilemap tilemap;
+        Game::WorldGrid worldGrid;
+        std::unique_ptr<Game::TilemapCollision> collisionOracle;
+        std::unique_ptr<Game::EntityLoader> entityLoader;
 
-    /**
-     * @brief Renders the entire frame.
-     *
-     * Draws:
-     *  - Tilemap (future)
-     *  - Player
-     *  - Enemies
-     *  - Items
-     *  - Debug overlay
-     */
-    void Render() const;
+        Engine::Camera camera;
 
-private:
-    // ---------------------------------------------------------------------
-    // Engine Systems
-    // ---------------------------------------------------------------------
-    SDL_Window* window = nullptr;   ///< SDL window (owned by Renderer)
-    Renderer* renderer = nullptr;   ///< Central rendering system
-
-    // ---------------------------------------------------------------------
-    // Game Entities
-    // ---------------------------------------------------------------------
-    Player* player = nullptr;               ///< Player (float-based physics)
-    std::vector<Enemy> enemies;             ///< Enemy list (pure logic)
-    ItemDropSystem dropSystem;              ///< Item spawning + management
-
-    // ---------------------------------------------------------------------
-    // Timing (fixed timestep)
-    // ---------------------------------------------------------------------
-    const float PHYSICS_STEP = 1.0f / 60.0f; ///< 60 Hz physics
-    float accumulator = 0.0f;                ///< Accumulates leftover dt
-    Uint64 prevCounter = 0;                  ///< Last frame timestamp
-    double freq = 0.0;                       ///< Performance counter frequency
-    
-    // ---------------------------------------------------------------------
-    // Tilemap
-    // ---------------------------------------------------------------------
-    Tilemap tilemap;
-
-    bool running = true;                     ///< Main loop flag
-};
-
-
+        bool   running      = false;
+        float  accumulator  = 0.0f;
+        Uint64 prevCounter  = 0;
+        double freq         = 0.0;
+    };
+} // namespace Game
