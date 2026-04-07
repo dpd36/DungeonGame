@@ -32,8 +32,8 @@ namespace ECS
     // Ground Friction (tile friction × phys.friction × phys.damping)
     // -------------------------------------------------------------------------
     void PhysicsPostSystem::ApplyFriction(EntityRegistry&,
-                                          ComponentManager& components,
-                                          float dt)
+                                        ComponentManager& components,
+                                        float dt)
     {
         components.ForEach<PhysicsComponent>(
             [&](Entity e, PhysicsComponent& phys)
@@ -46,24 +46,31 @@ namespace ECS
 
                 auto& transform = components.Get<TransformComponent>(e);
 
+                // Tile friction at the FEET
                 const float tileFriction =
-                    m_collision->GetFrictionAtWorld(0,
+                    m_collision->GetFrictionAtWorld(
+                        0,
                         static_cast<int>(transform.x),
-                        static_cast<int>(transform.y));
+                        static_cast<int>(transform.y)
+                    );
 
-                const float effective =
-                    phys.damping * phys.friction * tileFriction;
+                // Additive friction model
+                const float combined = tileFriction + phys.damping;
+
+                // Entity friction scales the combined friction
+                const float finalFriction = phys.friction * combined;
+
+                // Apply linear friction
+                phys.vx -= phys.vx * finalFriction * dt;
 
                 Game::DebugOverlay::Get().LogInfo(
                     "physics",
                     "[Friction] e=" + std::to_string(e.id) +
+                    " tile=" + std::to_string(tileFriction) +
                     " damping=" + std::to_string(phys.damping) +
-                    " phys.friction=" + std::to_string(phys.friction) +
-                    " tileFriction=" + std::to_string(tileFriction) +
-                    " effective=" + std::to_string(effective)
+                    " entity=" + std::to_string(phys.friction) +
+                    " final=" + std::to_string(finalFriction)
                 );
-
-                phys.vx *= (1.0f - effective);
             }
         );
     }

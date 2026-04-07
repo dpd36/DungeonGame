@@ -3,32 +3,37 @@
 /**
  * ============================================================================
  * @file MonsterFactory.h
- * @brief Creates monster entities from typed PMMMXX IDs using preloaded data.
+ * @brief Configures monster entities using preloaded metadata + JSON templates.
  *
- * OVERVIEW
- * --------
- * MonsterFactory is intentionally narrow in scope. It performs ZERO file I/O.
- * It receives all required data as const references from SystemLoader:
+ * ARCHITECTURAL ROLE
+ * ------------------
+ * MonsterFactory is a *data-driven configurator*. It does NOT create entity IDs.
+ * It does NOT perform any file I/O. It does NOT load textures or resolve paths.
  *
- *   • const EntityDataEntry&     (metadata: id, category, config paths)
- *   • const nlohmann::json&      (preloaded monster template JSON)
+ * SystemLoader is responsible for loading:
+ *   • EntityDataIndex.json (metadata)
+ *   • All monster JSON templates (parsed into memory)
  *
- * MonsterFactory performs:
- *   • Constructing the ECS entity via EntityLoader
- *   • Applying sprite overrides
+ * EntityLoader is responsible for:
+ *   • Populating an existing ECS entity from a JSON template
+ *
+ * MonsterFactory is responsible for:
+ *   • Applying sprite overrides (scale, pivot, feet offset)
  *   • Ensuring required AI components exist
- *   • Applying level‑based stat scaling
- *   • Applying optional random prefixes
+ *   • Ensuring a CollisionComponent exists
+ *   • Applying level-based stat scaling
+ *   • Applying optional random prefix modifiers
  *
- * NON‑RESPONSIBILITIES
- * ---------------------
- *   • File I/O (SystemLoader is the ONLY system that loads files)
- *   • Path resolution
- *   • Texture loading (SystemLoader + SpriteDataLoader)
- *   • Spawn positions
- *   • AI logic or combat behavior
- *   • Corpse spawning or loot drops
+ * MonsterFactory does NOT:
+ *   • Create entity IDs (SpawnConductor does that)
+ *   • Perform file I/O
+ *   • Load textures or animations
+ *   • Decide spawn positions
+ *   • Implement AI logic or combat behavior
+ *   • Handle loot, corpses, or world integration
  *
+ * SpawnConductor is the system that decides *when* monsters are created and
+ * *where* they are placed in the world.
  * ============================================================================
  */
 
@@ -42,28 +47,35 @@
 // Game World
 #include "Game/World/EntityLoader.h"
 
-// Forward declaration ONLY — MonsterFactory must NOT include SystemLoader headers
-
 namespace Game
 {
     struct EntityDataEntry;
+
     class MonsterFactory
     {
     public:
 
         /**
-         * @brief Creates a monster entity from a typed PMMMXX ID.
+         * @brief Configures an existing monster entity using preloaded data.
          *
-         * @param registry       Global ECS registry
-         * @param components     Global ECS component manager
-         * @param loader         EntityLoader that constructs ECS entities from JSON
-         * @param def            Entity metadata (id, category, config paths)
-         * @param templateJson   Preloaded monster JSON template
-         * @param level          Monster level (1–4 recommended)
+         * This function:
+         *   • Uses EntityLoader to populate the entity from JSON
+         *   • Applies sprite overrides (scale, pivot, feet offset)
+         *   • Ensures AI components exist
+         *   • Ensures a CollisionComponent exists
+         *   • Applies level-based stat scaling
+         *   • Applies optional random prefix modifiers
          *
-         * @return ECS::Entity representing the fully constructed monster
+         * @param e             The entity ID created by SpawnConductor
+         * @param registry      Global ECS registry (currently unused)
+         * @param components    Global ECS component manager
+         * @param loader        EntityLoader that populates ECS entities from JSON
+         * @param def           Entity metadata (id, category, config paths)
+         * @param templateJson  Preloaded monster JSON template
+         * @param level         Monster level (1–4 recommended)
          */
-        static ECS::Entity Create(
+        static void CreateInto(
+            ECS::Entity e,
             ECS::EntityRegistry& registry,
             ECS::ComponentManager& components,
             Game::EntityLoader& loader,

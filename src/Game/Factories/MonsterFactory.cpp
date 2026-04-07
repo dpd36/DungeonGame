@@ -1,37 +1,35 @@
 /**
  * ============================================================================
  * @file MonsterFactory.cpp
- * @brief Implementation of MonsterFactory using preloaded JSON templates.
+ * @brief Configures monster entities using preloaded JSON templates.
  *
- * OVERVIEW
- * --------
- * MonsterFactory is fully data‑driven and performs ZERO file I/O.
+ * ARCHITECTURAL ROLE
+ * ------------------
+ * MonsterFactory is a data-driven configurator for monster entities.
  *
- * SystemLoader is the ONLY subsystem permitted to load files. It preloads:
- *   • EntityDataIndex.json (project‑relative paths resolved to absolute)
- *   • All monster JSON templates (entityConfig)
+ * It does NOT:
+ *   • Create entity IDs
+ *   • Perform any file I/O
+ *   • Resolve paths
+ *   • Own or manage entity lifetimes
  *
- * MonsterFactory receives:
- *   • const EntityDataEntry&     (metadata with absolute paths already resolved)
- *   • const nlohmann::json&      (preloaded template JSON)
+ * It DOES:
+ *   • Use EntityLoader to populate an existing entity from JSON
+ *   • Apply sprite overrides (scale, pivot, feet offset)
+ *   • Ensure required AI components exist
+ *   • Ensure a CollisionComponent exists with sane defaults
+ *   • Apply level-based stat scaling
+ *   • Apply optional random prefix modifiers
  *
- * MonsterFactory NEVER:
- *   • Reads files
- *   • Writes files
- *   • Resolves paths
- *   • Calls GetProjectPath()
- *   • Performs any I/O
+ * SpawnConductor:
+ *   • Creates the entity ID
+ *   • Decides when/where monsters spawn
  *
- * It only:
- *   • Constructs ECS entities via EntityLoader
- *   • Applies sprite overrides
- *   • Ensures required AI components exist
- *   • Applies level‑based stat scaling
- *   • Applies optional random prefixes
+ * MonsterFactory:
+ *   • Configures the monster entity
  * ============================================================================
  */
 
-// Game System
 #include "Game/System/EntityDataEntry.h"
 #include "Game/Factories/MonsterFactory.h"
 
@@ -47,6 +45,7 @@
 #include "ECS/Components/CombatStatsComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
 #include "ECS/Components/EnemyTag.h"
+#include "ECS/Components/CollisionComponent.h"
 
 // Game World
 #include "Game/World/EntityLoader.h"
@@ -57,24 +56,12 @@
 
 #include <algorithm>
 #include <vector>
-#include <typeinfo>
-#include <iostream>
-
-struct _MF_DEBUG_PRINT {
-    _MF_DEBUG_PRINT() {
-        std::cout << "HEADER SIGNATURE:\n"
-                  << typeid(decltype(&Game::MonsterFactory::Create)).name()
-                  << "\n\nCPP SIGNATURE:\n"
-                  << typeid(&Game::MonsterFactory::Create).name()
-                  << std::endl;
-    }
-} _mf_debug_print;
 
 namespace Game
 {
-    // ============================================================================
+    // ========================================================================
     // INTERNAL HELPERS
-    // ============================================================================
+    // ========================================================================
 
     void MonsterFactory::ApplySpriteOverrides(
         ECS::ComponentManager& components,
@@ -103,11 +90,12 @@ namespace Game
             sprite.feetOffsetFromBottom = s["feetOffsetFromBottom"];
     }
 
-    // ============================================================================
-    // PUBLIC API — DATA‑DRIVEN ENTRY POINT
-    // ============================================================================
+    // ========================================================================
+    // PUBLIC API — CONFIGURE EXISTING ENTITY
+    // ========================================================================
 
-    ECS::Entity MonsterFactory::Create(
+    void MonsterFactory::CreateInto(
+        ECS::Entity e,
         ECS::EntityRegistry& registry,
         ECS::ComponentManager& components,
         Game::EntityLoader& loader,
@@ -115,53 +103,67 @@ namespace Game
         const nlohmann::json& templateJson,
         int level)
     {
-        // -------------------------------------------------------------------------
-        // REQUIRED: Set current entity definition so EntityLoader knows the ID
-        // -------------------------------------------------------------------------
+        using namespace ECS;
+        (void)registry; // reserved for future use
+
         loader.SetCurrentEntityDef(def);
 
-        // -------------------------------------------------------------------------
-        // 1. Validate category
-        // -------------------------------------------------------------------------
         if (def.category != "Monster")
         {
             Log::Error("MonsterFactory",
                        "Entity ID %d is not a Monster (category = %s)",
                        def.id, def.category.c_str());
-            return ECS::Entity(ECS::INVALID_ENTITY);
+            return;
         }
 
-        // -------------------------------------------------------------------------
-        // 2. Construct base entity (NO file I/O)
-        // -------------------------------------------------------------------------
-        ECS::Entity monster = loader.LoadFromJson(templateJson);
+        // ---------------------------------------------------------------------
+        // 1. Populate the entity with JSON-defined components
+        // ---------------------------------------------------------------------
+        loader.LoadInto(e, templateJson);
 
-        // -------------------------------------------------------------------------
-        // 3. Apply sprite overrides
-        // -------------------------------------------------------------------------
-        ApplySpriteOverrides(components, monster, loader.GetLastLoadedJSON());
+        // ---------------------------------------------------------------------
+        // 2. Apply sprite overrides
+        // ---------------------------------------------------------------------
+        ApplySpriteOverrides(components, e, loader.GetLastLoadedJSON());
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
+        // 3. Ensure CollisionComponent exists (Goblin fix)
+        // ---------------------------------------------------------------------
+        if (!components.Has<CollisionComponent>(e))
+        {
+            CollisionComponent col{};
+            col.width   = 36.0f;
+            col.height  = 52.0f;
+            col.offsetX = -18.0f;
+            col.offsetY = 1.0f;
+            col.isSolid = true;
+
+            components.Add<CollisionComponent>(e, col);
+        }
+
+        // ---------------------------------------------------------------------
         // 4. Ensure AI components
-        // -------------------------------------------------------------------------
-        EnsureAIComponents(components, monster);
+        // ---------------------------------------------------------------------
+        EnsureAIComponents(components, e);
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // 5. Apply level scaling
-        // -------------------------------------------------------------------------
-        ApplyLevelScaling(components, monster, level);
+        // ---------------------------------------------------------------------
+        ApplyLevelScaling(components, e, level);
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // 6. Apply random prefix modifiers
-        // -------------------------------------------------------------------------
-        ApplyRandomPrefix(components, monster);
+        // ---------------------------------------------------------------------
+        ApplyRandomPrefix(components, e);
 
-        return monster;
+        Log::Info("MonsterFactory",
+                  "Configured Monster entity %d (%s)",
+                  def.id, def.name.c_str());
     }
 
-    // ============================================================================
+    // ========================================================================
     // AI DEFAULTS
-    // ============================================================================
+    // ========================================================================
 
     void MonsterFactory::EnsureAIComponents(ECS::ComponentManager& c, ECS::Entity e)
     {
@@ -190,13 +192,11 @@ namespace Game
             tgt.target = INVALID_ENTITY;
             c.Add<AITargetComponent>(e, tgt);
         }
-
-        // AIPatrolComponent is optional
     }
 
-    // ============================================================================
+    // ========================================================================
     // LEVEL SCALING
-    // ============================================================================
+    // ========================================================================
 
     void MonsterFactory::ApplyLevelScaling(
         ECS::ComponentManager& components,
@@ -207,9 +207,9 @@ namespace Game
 
         const int idx = std::clamp(level - 1, 0, 3);
 
-        auto& health    = components.Get<HealthComponent>(e);
-        auto& combat    = components.Get<CombatStatsComponent>(e);
-        auto& move      = components.Get<MovementStatsComponent>(e);
+        auto& health = components.Get<HealthComponent>(e);
+        auto& combat = components.Get<CombatStatsComponent>(e);
+        auto& move   = components.Get<MovementStatsComponent>(e);
 
         SpriteComponent* spritePtr =
             components.Has<SpriteComponent>(e)
@@ -243,9 +243,9 @@ namespace Game
         move.runSpeed  *= SPEED_SCALE[idx] * randSpeed;
     }
 
-    // ============================================================================
+    // ========================================================================
     // RANDOM PREFIX MODIFIERS
-    // ============================================================================
+    // ========================================================================
 
     void MonsterFactory::ApplyRandomPrefix(
         ECS::ComponentManager& components,
@@ -260,11 +260,7 @@ namespace Game
             return;
 
         static const std::vector<std::string> PREFIXES = {
-            "Frenzied",
-            "Armored",
-            "Swift",
-            "Brutal",
-            "Vicious"
+            "Frenzied", "Armored", "Swift", "Brutal", "Vicious"
         };
 
         const int index = Random::Int(0, static_cast<int>(PREFIXES.size()) - 1);
@@ -277,26 +273,18 @@ namespace Game
         tag.displayName = prefix + " " + tag.baseType;
 
         if (prefix == "Frenzied")
-        {
             combat.attackDamage = static_cast<int>(combat.attackDamage * 1.25f);
-        }
         else if (prefix == "Armored")
-        {
             combat.attackDamage = static_cast<int>(combat.attackDamage * 0.90f);
-        }
         else if (prefix == "Swift")
         {
             move.runSpeed  *= 1.30f;
             move.walkSpeed *= 1.20f;
         }
         else if (prefix == "Brutal")
-        {
             combat.attackDamage = static_cast<int>(combat.attackDamage * 1.35f);
-        }
         else if (prefix == "Vicious")
-        {
             combat.attackDamage = static_cast<int>(combat.attackDamage * 1.15f);
-        }
     }
 
 } // namespace Game

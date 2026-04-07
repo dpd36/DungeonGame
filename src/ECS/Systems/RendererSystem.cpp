@@ -73,9 +73,9 @@ namespace Game
             }
         }
 
-        // ---------------------------------------------------------------------
+        // -----------------------------------------------------------------------------
         // 2. Render sprite entities (foreground)
-        // ---------------------------------------------------------------------
+        // -----------------------------------------------------------------------------
         components.ForEach<ECS::SpriteComponent>(
             [&](ECS::Entity e, ECS::SpriteComponent& sprite)
             {
@@ -92,56 +92,32 @@ namespace Game
                 auto& transform = components.Get<ECS::TransformComponent>(e);
 
                 const SpriteSheet* sheet = sprite.sheet;
-                if (!sheet)
+                if (!sheet || !sheet->texture || sheet->frames.empty())
                 {
-                    overlay.LogError(
-                        "renderer",
+                    overlay.LogError("renderer",
                         "Entity " + std::to_string(e.id) +
-                        " has NULL SpriteSheet pointer."
-                    );
-                    return;
-                }
-
-                if (!sheet->texture)
-                {
-                    overlay.LogError(
-                        "renderer",
-                        "Entity " + std::to_string(e.id) +
-                        " has NULL sprite.texture."
-                    );
-                    return;
-                }
-
-                if (sheet->frames.empty())
-                {
-                    overlay.LogError(
-                        "renderer",
-                        "Entity " + std::to_string(e.id) +
-                        " has empty frames[] in SpriteSheet."
-                    );
+                        " has invalid SpriteSheet.");
                     return;
                 }
 
                 if (sprite.currentFrame < 0 ||
                     sprite.currentFrame >= static_cast<int>(sheet->frames.size()))
                 {
-                    overlay.LogError(
-                        "renderer",
+                    overlay.LogError("renderer",
                         "Entity " + std::to_string(e.id) +
-                        " has invalid currentFrame index."
-                    );
+                        " has invalid currentFrame index.");
                     return;
                 }
 
-                // ------------------------------------------------------------
-                // World → screen
-                // ------------------------------------------------------------
-                const float screenX = transform.x - camX;
-                const float screenY = transform.y - camY;
+                // ---------------------------------------------------------------------
+                // WORLD → SCREEN (Transform.x/y are FEET in world space)
+                // ---------------------------------------------------------------------
+                const float screenFeetX = transform.x - camX;
+                const float screenFeetY = transform.y - camY;
 
-                // ------------------------------------------------------------
+                // ---------------------------------------------------------------------
                 // Source rect (frame slicing)
-                // ------------------------------------------------------------
+                // ---------------------------------------------------------------------
                 const int frameIndex = sheet->frames[sprite.currentFrame];
 
                 int texW = 0, texH = 0;
@@ -156,32 +132,48 @@ namespace Game
                     sheet->frameHeight
                 };
 
-                // ------------------------------------------------------------
+                // ---------------------------------------------------------------------
                 // Scaling
-                // ------------------------------------------------------------
+                // ---------------------------------------------------------------------
                 const float scaleX = sprite.scaleX;
                 const float scaleY = sprite.scaleY;
 
                 const int scaledW = static_cast<int>(sheet->frameWidth  * scaleX);
                 const int scaledH = static_cast<int>(sheet->frameHeight * scaleY);
 
-                // ------------------------------------------------------------
-                // Feet-based vertical correction
-                // ------------------------------------------------------------
+                // ---------------------------------------------------------------------
+                // FEET‑ANCHORED RENDERING (THE FIX)
+                //
+                // feetOffsetFromBottom = how many source pixels above the bottom
+                //                        the character's actual feet are drawn.
+                //
+                // Example:
+                //   frameH = 88
+                //   feetOffsetFromBottom = 18
+                //   → feetFromTop = 88 - 18 = 70
+                //
+                // After scaling:
+                //   feetFromTopWorld = 70 * scaleY
+                //
+                // The top of the sprite in screen space is:
+                //   drawTopY = screenFeetY - feetFromTopWorld
+                //
+                // This makes Transform.y EXACTLY the feet in both rendering and collision.
+                // ---------------------------------------------------------------------
                 const float frameH = static_cast<float>(sheet->frameHeight);
                 const float feetOffset = sprite.feetOffsetFromBottom;
-                const float feetFromTop = frameH - feetOffset;
-                const float deltaFeet = (scaleY - 1.0f) * feetFromTop;
 
-                // ------------------------------------------------------------
-                // Final draw position
-                // ------------------------------------------------------------
-                const int drawX = static_cast<int>(screenX - scaledW * sprite.pivotX);
-                const int drawY = static_cast<int>(screenY - deltaFeet);
+                const float feetFromTop = frameH - feetOffset;            // source pixels
+                const float feetFromTopWorld = feetFromTop * scaleY;      // world pixels
+
+                const float drawTopY = screenFeetY - feetFromTopWorld;
+
+                // Horizontal pivot still applies normally
+                const float drawLeftX = screenFeetX - scaledW * sprite.pivotX;
 
                 SDL_Rect dst{
-                    drawX,
-                    drawY,
+                    static_cast<int>(drawLeftX),
+                    static_cast<int>(drawTopY),
                     scaledW,
                     scaledH
                 };
@@ -201,10 +193,10 @@ namespace Game
                     overlay.LogInfo(
                         "renderer",
                         "Draw e=" + std::to_string(e.id) +
-                        " pos=(" + std::to_string(transform.x) + "," +
-                                   std::to_string(transform.y) + ")" +
-                        " screen=(" + std::to_string(drawX) + "," +
-                                      std::to_string(drawY) + ")" +
+                        " feet=(" + std::to_string(transform.x) + "," +
+                                    std::to_string(transform.y) + ")" +
+                        " top=(" + std::to_string(drawLeftX) + "," +
+                                    std::to_string(drawTopY) + ")" +
                         " frame=" + std::to_string(sprite.currentFrame)
                     );
                 }

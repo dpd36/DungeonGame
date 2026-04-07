@@ -29,7 +29,7 @@ namespace ECS
         // ---------------------------------------------------------------------
         float walkSpeed      = 160.0f;   ///< Low-speed movement (unused but kept for future)
         float runSpeed       = 350.0f;   ///< Target horizontal speed when holding input
-        float acceleration   = 1200.0f;  ///< How fast velocity approaches runSpeed
+        float acceleration   = 900.0f;  ///< How fast velocity approaches runSpeed
         float airControl     = 0.85f;    ///< Fraction of acceleration allowed while airborne
 
         // ---------------------------------------------------------------------

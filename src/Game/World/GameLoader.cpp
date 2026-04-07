@@ -86,6 +86,17 @@ LoadedGame GameLoader::BuildFromChunk(const ChunkTemplate& chunk)
     WorldGrid grid;
     grid.Initialize(1, 1, worldWidthPx, worldHeightPx);
 
+
+
+    // temp debug code
+    Log::Info("GameLoader",
+    "Tilemap size: %d x %d tiles (%d x %d px)",
+    map.GetWidth(), map.GetHeight(),
+    worldWidthPx, worldHeightPx);
+    
+    // end temp debug code
+
+
     {
         Tilemap copy = map;
         grid.SetChunk(0, 0, std::move(copy));
@@ -97,10 +108,10 @@ LoadedGame GameLoader::BuildFromChunk(const ChunkTemplate& chunk)
     LoadedGame result(std::move(map), std::move(grid));
 
     // ----------------------------------------------------------------------
-    // 5. Build TilemapCollision oracle
+    // 5. Build TilemapCollision oracle - moved to GameControlLoop::Init
     // ----------------------------------------------------------------------
-    result.collisionOracle =
-        std::make_unique<TilemapCollision>(&result.worldGrid);
+    //result.collisionOracle =
+    //    std::make_unique<TilemapCollision>(&result.worldGrid);
 
     // ----------------------------------------------------------------------
     // 6. Direct spawns (explicit PMMMXX)

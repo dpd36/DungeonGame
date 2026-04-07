@@ -1,4 +1,3 @@
-#include <iostream>
 #include "Engine/Physics/TilemapCollision.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 
@@ -17,6 +16,9 @@
  *   • lookup of TileMetadata via TilesetRegistry
  *   • safe, noexcept collision‑related queries
  *
+ * This subsystem performs **no physics**, **no rendering**, and **no mutation**.
+ * It is a read‑only oracle used by CollisionSystem and PhysicsPostSystem.
+ *
  * ============================================================================
  */
 
@@ -26,49 +28,21 @@ namespace Game
 // -----------------------------------------------------------------------------
 // FetchMetadata (internal helper)
 // -----------------------------------------------------------------------------
+// Performs the actual tile lookup. All public collision queries delegate here.
+// Returns an empty TileMetadata{} on any failure (invalid world, tile, or map).
+// -----------------------------------------------------------------------------
 TileMetadata TilemapCollision::FetchMetadata(std::size_t layerIndex,
                                              int worldX, int worldY) const noexcept
 {
-
-    std::cout << "TILEMAPCOLLISION, FetchMetadata: layer=" << layerIndex
-              << " world=(" << worldX << "," << worldY << ")"
-              << std::endl;
-
-
     if (!m_world)
         return TileMetadata{};
 
-    std::cout << "TILEMAPCOLLISION MARK!" << std::endl;
-
     // 1. Get tile ID from world grid
     const int tileID = m_world->GetTileIDAtWorld(layerIndex, worldX, worldY);
-
-
-    // temporary debug logging
-
-
-    Game::DebugOverlay::Get().LogInfo(
-        "collision",
-        "FetchMetadata: layer=" + std::to_string(layerIndex) +
-        " world=(" + std::to_string(worldX) + "," + std::to_string(worldY) + ")" +
-        " tileID=" + std::to_string(tileID)
-    );
-
-
-    Game::DebugOverlay::Get().LogInfo(
-        "collision",
-        "tileID=" + std::to_string(tileID)
-    );
-
-    // end temporary debug logging
-
-
-
-
     if (tileID < 0)
         return TileMetadata{};
 
-    // 2. Resolve tilesetId from the tilemap at this world coordinate
+    // 2. Resolve which tilemap this world coordinate belongs to
     const Tilemap* map = m_world->GetTilemapAtWorld(worldX, worldY);
     if (!map)
         return TileMetadata{};
@@ -83,6 +57,7 @@ TileMetadata TilemapCollision::FetchMetadata(std::size_t layerIndex,
     }
     catch (...)
     {
+        // Any failure returns a safe, empty metadata object
         return TileMetadata{};
     }
 }
@@ -99,18 +74,12 @@ TileMetadata TilemapCollision::GetMetadataAtWorld(std::size_t layerIndex,
 // -----------------------------------------------------------------------------
 // Collision Queries
 // -----------------------------------------------------------------------------
+// These are thin wrappers around FetchMetadata. They never throw and always
+// return a safe default value when metadata is missing.
+// -----------------------------------------------------------------------------
 bool TilemapCollision::IsSolidAtWorld(std::size_t layerIndex,
                                       int worldX, int worldY) const noexcept
 {
-
-    // temporary debug logging
-    std::cout << "IsSolidAtWorld CALLED: layer=" << layerIndex
-              << " world=(" << worldX << "," << worldY << ")\n";
-
-    // end temporary debug logging
-
-
-
     return FetchMetadata(layerIndex, worldX, worldY).solid;
 }
 

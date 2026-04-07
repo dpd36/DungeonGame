@@ -17,23 +17,22 @@
     "Sprite": {
       "scaleX": 1.0,
       "scaleY": 1.0,
-      "rotation": 0.0
+      "rotation": 0.0,
+      "pivotX": 0.5,
+      "pivotY": 1.00,
+      "feetOffsetFromBottom": 35.0
     },
 
     "Physics": {
       "vx": 0.0,
       "vy": 0.0,
       "speedBoost": 0.0,
-
       "ax": 0.0,
       "ay": 0.0,
-
       "gravityEnabled": true,
       "gravityScale": 20.0,
-
       "damping": 0.95,
       "isGrounded": false,
-
       "mass": 1.0,
       "friction": 0.98
     },
@@ -44,6 +43,14 @@
       "acceleration": 30.0,
       "deceleration": 20.0,
       "airControl": 0.5
+    },
+
+    "Collision": {
+      "width": 36.0,
+      "height": 52.0,
+      "offsetX": -18.0,
+      "offsetY": -4.0,
+      "isSolid": true
     },
 
     "CombatStats": {
@@ -79,11 +86,9 @@
       "width": 10,
       "height": 10,
       "damage": 4,
-
       "knockbackX": 1.0,
       "knockbackY": -0.3,
       "knockbackStrength": 120.0,
-
       "active": false,
       "team": 1,
       "lifetime": 0.0,

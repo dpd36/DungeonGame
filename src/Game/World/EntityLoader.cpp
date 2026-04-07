@@ -1,30 +1,31 @@
 /**
  * ============================================================================
  * @file EntityLoader.cpp
- * @brief Implementation of the data‑driven entity construction pipeline.
+ * @brief Pure data‑driven ECS entity constructor (NO world integration).
  *
- * OVERVIEW
- * --------
- * EntityLoader performs ZERO file I/O and ZERO path resolution.
+ * ARCHITECTURAL ROLE
+ * ------------------
+ * EntityLoader is responsible ONLY for:
+ *   • Creating a new ECS entity ID (registry.Create())
+ *   • Attaching components from preloaded JSON templates
+ *   • Binding animations using SpriteSheetCache
+ *   • Storing the last-loaded JSON for factory overrides
+ *   • Storing the current EntityDataEntry for animation auto-binding
  *
- * SystemLoader is the ONLY subsystem that:
- *   • Reads JSON files from disk
- *   • Resolves project-relative paths to absolute paths
- *   • Loads textures and sprite metadata
- *   • Populates SpriteSheetCache
+ * EntityLoader performs ZERO:
+ *   • File I/O
+ *   • Path resolution
+ *   • Texture loading
+ *   • World placement
+ *   • AI logic
+ *   • Collision logic
+ *   • Spawn logic
  *
- * EntityLoader:
- *   • Consumes already-parsed JSON templates
- *   • Constructs ECS entities
- *   • Attaches components
- *   • Resolves animations via SpriteSheetCache
+ * SystemLoader loads all JSON + sprite metadata.
+ * SpawnConductor decides when/where entities enter the world.
+ * MonsterFactory / PlayerFactory configure the entity after construction.
  *
- * EntityLoader must NEVER:
- *   • Read files
- *   • Write files
- *   • Resolve paths
- *   • Call GetProjectPath()
- *   • Perform any I/O
+ * EntityLoader simply constructs the entity.
  * ============================================================================
  */
 
@@ -33,7 +34,6 @@
 #include "Engine/Rendering/SpriteSheetCache.h"
 #include "Game/System/SystemLoader/LoadEntityDataIndex.h"
 #include "Game/System/SystemLoader/LoadSpriteData.h"
-
 
 // Core ECS Components
 #include "ECS/Components/TransformComponent.h"
@@ -64,7 +64,6 @@ namespace Game
     // ============================================================================
     // CONSTRUCTOR
     // ============================================================================
-
     EntityLoader::EntityLoader(ECS::EntityRegistry& registry,
                                ECS::ComponentManager& components,
                                TextureManager& textureManager)
@@ -78,17 +77,28 @@ namespace Game
     // ============================================================================
     // LOAD ENTITY FROM PARSED JSON
     // ============================================================================
-
-    ECS::Entity EntityLoader::LoadFromJson(const json& root)
+    /**
+     * @brief Construct a new ECS entity from a pre-parsed JSON template.
+     *
+     * This function:
+     *   • Creates a new ECS entity ID via registry.Create()
+     *   • Attaches all components defined in the JSON
+     *   • Auto-binds animations using SpriteSheetCache
+     *
+     * This function does NOT:
+     *   • Place the entity in the world
+     *   • Register the entity with systems
+     *   • Perform any file I/O
+     *   • Resolve paths
+     *
+     * SpawnConductor is responsible for world placement.
+     */
+    void EntityLoader::LoadInto(ECS::Entity e, const json& root)
     {
-        // Cache JSON for MonsterFactory overrides
         m_lastJSON = root;
-
-        ECS::Entity e = m_registry.Create();
 
         const json& comps = root["components"];
 
-        // Component Loads
         if (comps.contains("Transform"))      LoadTransform(e, comps["Transform"]);
         if (comps.contains("Physics"))        LoadPhysics(e, comps["Physics"]);
         if (comps.contains("Input"))          LoadInput(e, comps["Input"]);
@@ -102,27 +112,21 @@ namespace Game
         if (comps.contains("MovementStats"))  LoadMovementStats(e, comps["MovementStats"]);
         if (comps.contains("Corpse"))         LoadCorpseComponent(e, comps["Corpse"]);
 
-        // Sprite (metadata only; sheets already loaded by SystemLoader)
         if (comps.contains("Sprite"))
             LoadSprite(e, comps["Sprite"]);
 
-        // PlayerTag
         if (comps.contains("PlayerTag"))
             LoadPlayerTag(e, comps["PlayerTag"]);
 
-        // Optional AI components
         if (comps.contains("AIState"))   LoadAIState(e, comps["AIState"]);
         if (comps.contains("AIPatrol"))  LoadAIPatrol(e, comps["AIPatrol"]);
         if (comps.contains("AITarget"))  LoadAITarget(e, comps["AITarget"]);
         if (comps.contains("AIVision"))  LoadAIVision(e, comps["AIVision"]);
-
-        return e;
     }
 
     // ============================================================================
     // COMPONENT LOADERS
     // ============================================================================
-
     void EntityLoader::LoadPlayerTag(ECS::Entity e, const json& j)
     {
         ECS::PlayerTag c;
@@ -262,14 +266,11 @@ namespace Game
     // ============================================================================
     // SPRITE LOADER (NO PATHS, NO FILE I/O)
     // ============================================================================
-    void EntityLoader::LoadSprite(ECS::Entity e,
-                                const json& jSprite)
+    void EntityLoader::LoadSprite(ECS::Entity e, const json& jSprite)
     {
         ECS::SpriteComponent c;
 
-        // =========================================================================
-        // 1. EXPLICIT ANIMATIONS (if provided in entity JSON)
-        // =========================================================================
+        // 1. Explicit animations
         bool hasExplicitAnimations =
             jSprite.contains("animations") &&
             jSprite["animations"].is_object();
@@ -277,8 +278,8 @@ namespace Game
         if (hasExplicitAnimations)
         {
             for (auto it = jSprite["animations"].begin();
-                it != jSprite["animations"].end();
-                ++it)
+                 it != jSprite["animations"].end();
+                 ++it)
             {
                 const std::string animName  = it.key();
                 const std::string sheetName = it.value().get<std::string>();
@@ -289,8 +290,8 @@ namespace Game
                 if (!sheet)
                 {
                     Log::Error("EntityLoader",
-                            "SpriteSheet '%s' not found in cache for animation '%s'",
-                            sheetName.c_str(), animName.c_str());
+                               "SpriteSheet '%s' not found in cache for animation '%s'",
+                               sheetName.c_str(), animName.c_str());
                     continue;
                 }
 
@@ -298,20 +299,10 @@ namespace Game
             }
         }
 
-        // =========================================================================
-        // 2. AUTO-BIND ANIMATIONS (if entity JSON does NOT define them)
-        // =========================================================================
+        // 2. Auto-bind animations
         if (!hasExplicitAnimations)
         {
-            //
-            // EntityLoader ALWAYS knows which entity it is loading.
-            // m_currentEntityDef.id is set by the factory before calling LoadFromJson().
-            //
             const int entityID = m_currentEntityDef.id;
-
-            //
-            // Retrieve animationName → sheetName mapping from LoadSpriteData.cpp
-            //
             const auto& sheetMap = Game::GetSheetsForEntity(entityID);
 
             for (const auto& [animName, sheetName] : sheetMap)
@@ -322,13 +313,11 @@ namespace Game
             }
 
             Log::Info("EntityLoader",
-                    "Auto-bound %zu animations for entity %u",
-                    c.animations.size(), (unsigned)e.id);
+                      "Auto-bound %zu animations for entity %u",
+                      c.animations.size(), (unsigned)e.id);
         }
 
-        // =========================================================================
-        // 3. DEFAULT ANIMATION RESOLUTION
-        // =========================================================================
+        // 3. Default animation
         if (jSprite.contains("defaultAnimation") &&
             jSprite["defaultAnimation"].is_string())
         {
@@ -347,9 +336,7 @@ namespace Game
             c.currentAnimation = "";
         }
 
-        // =========================================================================
-        // 4. RESOLVE ACTIVE SHEET POINTER
-        // =========================================================================
+        // 4. Resolve active sheet pointer
         if (!c.currentAnimation.empty() &&
             c.animations.find(c.currentAnimation) != c.animations.end())
         {
@@ -364,9 +351,7 @@ namespace Game
         c.currentFrame  = 0;
         c.frameTimer    = 0.0f;
 
-        // =========================================================================
-        // 5. VISUAL TRANSFORMS
-        // =========================================================================
+        // 5. Visual transforms
         if (jSprite.contains("scaleX"))    c.scaleX = jSprite["scaleX"];
         if (jSprite.contains("scaleY"))    c.scaleY = jSprite["scaleY"];
         if (jSprite.contains("rotation"))  c.rotation = jSprite["rotation"];
@@ -397,7 +382,6 @@ namespace Game
     // ============================================================================
     // AI COMPONENT LOADERS
     // ============================================================================
-
     void EntityLoader::LoadAIState(ECS::Entity e, const json& j)
     {
         using namespace ECS;

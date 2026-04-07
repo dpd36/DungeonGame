@@ -2,10 +2,11 @@
 #include "ECS/Components/SpriteComponent.h"
 #include "Game/World/Tilemap.h"
 #include "Engine/Resources/TilesetRegistry.h"
+#include "Engine/DebugSystem/DebugOverlay.h"
+#include "Engine/Core/Logging/Log.h"
 
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 
 /**
  * ============================================================================
@@ -111,7 +112,7 @@ namespace ECS
     }
 
     // -------------------------------------------------------------------------
-    // TILE COLLISION (world-space sampling)
+    // TILE COLLISION (world-space sampling, pivot-at-feet model)
     // -------------------------------------------------------------------------
     void CollisionSystem::ResolveTileCollisions(Entity,
                                                 TransformComponent& transform,
@@ -119,22 +120,15 @@ namespace ECS
                                                 const CollisionComponent& col,
                                                 const SpriteComponent* sprite)
     {
+        // Build collider AABB in world space.
         float left, top, right, bottom;
         ComputeAABB(transform, col, sprite, left, top, right, bottom);
 
-        std::cout << "AABB: L=" << left
-          << " T=" << top
-          << " R=" << right
-          << " B=" << bottom
-          << "  Transform=(" << transform.x << "," << transform.y << ")"
-          << std::endl;
-    
-
-        // Determine which tilemap the entity is in (by world position).
-        const float feetX = 0.5f * (left + right);
-        const float feetY = bottom;
-
-        std::cout << "Feet sample: (" << feetX << "," << feetY << ")" << std::endl;
+        // In the current rendering model, Transform.x/y is the sprite pivot,
+        // and pivotY = 1.0 corresponds to the FEET. So we sample the tilemap
+        // at the pivot (feet), not at the AABB bottom.
+        const float feetX = transform.x;
+        const float feetY = transform.y;
 
         auto* world = m_collision->GetWorld();
         const Game::Tilemap* map = nullptr;
@@ -147,10 +141,15 @@ namespace ECS
             );
         }
 
+        // If the entity is not over any tilemap, skip tile collision.
         if (!map)
+        {
+            Log::Error("collision",
+                "NO TILEMAP at world pos (%.1f, %.1f)", feetX, feetY);
             return;
+        }
 
-        // Get tileset metadata from TilesetRegistry.
+        // Get tileset metadata from TilesetRegistry (for tile dimensions).
         const Game::Tileset& ts = Game::TilesetRegistry::GetMetadata(map->tilesetId);
 
         const int tileW = ts.tileWidth;
@@ -160,6 +159,10 @@ namespace ECS
         int maxTileX = static_cast<int>(std::floor(right  / tileW));
         int minTileY = static_cast<int>(std::floor(top    / tileH));
         int maxTileY = static_cast<int>(std::floor(bottom / tileH));
+
+        // Clamp vertical sampling to non-negative rows to avoid sampling
+        // outside the world in the negative Y direction.
+        minTileY = std::max(0, minTileY);
 
         bool groundedThisFrame = false;
 
@@ -232,6 +235,18 @@ namespace ECS
 
                 // Recompute AABB after adjustment so subsequent tiles use updated bounds.
                 ComputeAABB(transform, col, sprite, left, top, right, bottom);
+
+                // temp debug code
+                Game::DebugOverlay::Get().LogInfo(
+                    "ground",
+                    "AABB: left=" + std::to_string(left) +
+                    " top=" + std::to_string(top) +
+                    " right=" + std::to_string(right) +
+                    " bottom=" + std::to_string(bottom)
+                );
+
+                // end temp debug code
+
             }
         }
 
@@ -245,7 +260,17 @@ namespace ECS
                 const int worldX = tx * tileW;
                 const int worldY = ty * tileH;
 
-                if (!m_collision->IsSolidAtWorld(0, worldX, worldY))
+                // Check solidity across relevant layers (same as vertical pass).
+                bool solid = false;
+                for (std::size_t layer = 0; layer < 3; ++layer)
+                {
+                    if (m_collision->IsSolidAtWorld(layer, worldX, worldY))
+                    {
+                        solid = true;
+                        break;
+                    }
+                }
+                if (!solid)
                     continue;
 
                 float tileLeft   = static_cast<float>(worldX);
@@ -376,47 +401,51 @@ namespace ECS
                     if (physB) physB->vy = 0.0f;
                 }
 
+                // Recompute AABB for A after resolution; B will be recomputed
+                // on its own outer iteration if needed.
                 ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
             }
         }
     }
 
     // -------------------------------------------------------------------------
-    // AABB CONSTRUCTION
+    // AABB CONSTRUCTION (pivot-at-feet aware)
     // -------------------------------------------------------------------------
     void CollisionSystem::ComputeAABB(const TransformComponent& transform,
-                                      const CollisionComponent& col,
-                                      const SpriteComponent* sprite,
-                                      float& left, float& top,
-                                      float& right, float& bottom) const
-    {
-        // Default: treat Transform as the collider origin directly if no sprite.
-        float originX = transform.x;
-        float originY = transform.y;
+                                  const CollisionComponent& col,
+                                  const SpriteComponent* /*sprite*/,
+                                  float& left, float& top,
+                                  float& right, float& bottom) const
+{
+    //
+    // FEET‑ANCHORED COLLISION MODEL
+    //
+    // transform.x = world-space feet X
+    // transform.y = world-space feet Y
+    //
+    // CollisionComponent:
+    //   width, height  = collider size in pixels
+    //   offsetX, offsetY = offset from FEET (not sprite pivot)
+    //
+    // Final AABB:
+    //   left   = feetX + offsetX
+    //   right  = left + width
+    //   bottom = feetY + offsetY
+    //   top    = bottom - height
+    //
 
-        if (sprite && sprite->sheet)
-        {
-            // Visual frame size in source pixels.
-            const float frameW = static_cast<float>(sprite->sheet->frameWidth);
-            const float frameH = static_cast<float>(sprite->sheet->frameHeight);
+    const float feetX = transform.x;
+    const float feetY = transform.y;
 
-            const float scaledW = frameW * sprite->scaleX;
-            const float scaledH = frameH * sprite->scaleY;
+    // Bottom-left corner of the collider
+    const float boxLeft   = feetX + col.offsetX;
+    const float boxBottom = feetY + col.offsetY;
 
-            // Visual top-left of the sprite in world space, given pivot.
-            const float visualLeft = transform.x - scaledW * sprite->pivotX;
-            const float visualTop  = transform.y - scaledH * sprite->pivotY;
+    left   = boxLeft;
+    right  = boxLeft + col.width;
 
-            originX = visualLeft;
-            originY = visualTop;
-        }
-
-        const float boxX = originX + col.offsetX;
-        const float boxY = originY + col.offsetY;
-
-        left   = boxX;
-        top    = boxY;
-        right  = boxX + col.width;
-        bottom = boxY + col.height;
-    }
+    bottom = boxBottom;
+    top    = boxBottom - col.height;
 }
+
+} // namespace ECS

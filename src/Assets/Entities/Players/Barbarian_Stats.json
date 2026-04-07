@@ -21,7 +21,7 @@
       "rotation": 0.0,
 
       "pivotX": 0.5,
-      "pivotY": 1.0,
+      "pivotY": 1.00,
 
       "feetOffsetFromBottom": 18.0
     },
@@ -32,7 +32,7 @@
       "ax": 0.0,
       "ay": 0.0,
       "mass": 1.0,
-      "friction": 0.4,
+      "friction": 0.8,
       "gravityEnabled": true,
       "gravityScale": 100.0,
       "damping": 0.15
@@ -92,7 +92,7 @@
     "MovementStats": {
       "walkSpeed": 180.0,
       "runSpeed": 380.0,
-      "acceleration": 1000.0,
+      "acceleration": 600.0,
       "airControl": 0.65,
       "jumpImpulse": 400.0,
       "coyoteTime": 0.10,

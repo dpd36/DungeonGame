@@ -1,43 +1,76 @@
+/**
+ * ============================================================================
+ * @file PlayerFactory.cpp
+ * @brief Configures player entities using preloaded metadata + JSON templates.
+ *
+ * ARCHITECTURAL ROLE
+ * ------------------
+ * PlayerFactory is a *data-driven configurator* for player entities.
+ *
+ * It does NOT:
+ *   • Create entity IDs
+ *   • Perform file I/O
+ *   • Load textures or animations
+ *   • Decide spawn positions
+ *   • Implement gameplay logic (input, combat, inventory, etc.)
+ *
+ * It DOES:
+ *   • Use EntityLoader to populate an existing entity from JSON
+ *   • Ensure PlayerTag exists
+ *   • Provide a clean extension point for future player-specific components
+ *
+ * SpawnConductor is responsible for:
+ *   • Creating the entity ID
+ *   • Placing the player into world space
+ *   • Integrating the player into the active ECS world
+ *
+ * PlayerFactory focuses solely on configuring the player entity.
+ * ============================================================================
+ */
+
 #include "Game/Factories/PlayerFactory.h"
 #include "Game/World/EntityLoader.h"
 #include "Game/System/EntityDataEntry.h"
-#include "ECS/Components/PlayerTag.h"
 
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/PlayerTag.h"
+
 #include "Engine/Core/Logging/Log.h"
 
 namespace Game
 {
 
-ECS::Entity PlayerFactory::Create(ECS::EntityRegistry& registry,
-                                  ECS::ComponentManager& components,
-                                  Game::EntityLoader& loader,
-                                  const EntityDataEntry& def,
-                                  const nlohmann::json& json,
-                                  int level)
+void PlayerFactory::CreateInto(ECS::Entity e,
+                               ECS::EntityRegistry& registry,
+                               ECS::ComponentManager& components,
+                               Game::EntityLoader& loader,
+                               const EntityDataEntry& def,
+                               const nlohmann::json& json,
+                               int level)
 {
+    (void)registry; // reserved for future use
+    (void)level;    // player level scaling not implemented yet
+
     // -------------------------------------------------------------------------
     // REQUIRED: Set current entity definition so EntityLoader knows the ID
     // -------------------------------------------------------------------------
     loader.SetCurrentEntityDef(def);
 
     // -------------------------------------------------------------------------
-    // 1. Base construction from JSON
+    // 1. Populate the entity from JSON (NO file I/O here)
     // -------------------------------------------------------------------------
-    ECS::Entity e = loader.LoadFromJson(json);
-    if (!e.IsValid())
-    {
-        Log::Error("PlayerFactory", "Failed to construct player entity %d", def.id);
-        return ECS::Entity{}; // invalid
-    }
+    loader.LoadInto(e, json);
 
     // -------------------------------------------------------------------------
     // 2. Ensure PlayerTag exists (JSON may already include it)
     // -------------------------------------------------------------------------
     if (!components.Has<ECS::PlayerTag>(e))
     {
-        components.Add<ECS::PlayerTag>(e, ECS::PlayerTag{/*playerIndex=*/0, /*isLocal=*/true});
+        ECS::PlayerTag tag{};
+        tag.playerIndex = 0;
+        tag.isLocal = true;
+
+        components.Add<ECS::PlayerTag>(e, tag);
     }
 
     // -------------------------------------------------------------------------
@@ -47,10 +80,9 @@ ECS::Entity PlayerFactory::Create(ECS::EntityRegistry& registry,
     // components.Add<InventoryComponent>(e, ...);
     // components.Add<InputController>(e, ...);
 
-    Log::Info("PlayerFactory", "Constructed Player entity %d (%s)",
+    Log::Info("PlayerFactory",
+              "Configured Player entity %d (%s)",
               def.id, def.name.c_str());
-
-    return e;
 }
 
 } // namespace Game

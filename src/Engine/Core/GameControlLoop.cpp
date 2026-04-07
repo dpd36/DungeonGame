@@ -220,6 +220,9 @@ namespace Game
         freq        = static_cast<double>(SDL_GetPerformanceFrequency());
     }
 
+    // ============================================================================
+    // INITIALIZATION -  Game Control Loop 
+    // ============================================================================
     bool GameControlLoop::Init(LoadedGame game,
                                SystemLoader* systemLoader)
     {
@@ -236,7 +239,7 @@ namespace Game
 
         tilemap         = std::move(game.tilemap);
         worldGrid       = std::move(game.worldGrid);
-        collisionOracle = std::move(game.collisionOracle);
+        collisionOracle = std::make_unique<TilemapCollision>(&worldGrid);
 
         int screenW = renderer->GetWindowWidth();
         int screenH = renderer->GetWindowHeight();
