@@ -1,65 +1,138 @@
 #pragma once
-#include "Game/World/Tile.h"
-#include <vector>
 
 /**
- * Tilemap.h
- * ---------
- * Stores a 2D grid of Tile objects in a flat vector.
+ * ============================================================================
+ * @file Tilemap.h
+ * @brief Runtime multi‑layer tilemap storing tile IDs (flattened 1D arrays).
  *
- * Responsibilities:
- *   - Provide fast access to tile metadata (solid, hazard, etc.)
- *   - Serve as the authoritative world representation for collision,
- *     rendering, and procedural generation.
+ * OVERVIEW
+ * --------
+ * Tilemap is a pure runtime structure. It stores tile IDs in a multi‑layer
+ * grid, where each layer is flattened into a 1D array for cache‑friendly
+ * iteration and fast access.
  *
- * Notes:
- *   - Tiles are stored row‑major: index = y * width + x
- *   - Bounds checking is explicit (IsInBounds)
- *   - Tile size is constructor‑driven (no hard‑coded defaults)
+ * Tilemap performs:
+ *   • 2D → 1D flattening of ChunkTemplate layers
+ *   • Safe tile access (bounds‑checked)
+ *   • Storage of tile dimensions and world offset
+ *   • Storage of tilesetId (numeric reference assigned by ChunkTemplate)
+ *
+ * Tilemap does NOT:
+ *   • Load files (SystemLoader handles all file I/O)
+ *   • Parse JSON
+ *   • Perform spawning logic (GameLoader + SpawnConductor handle PMMMXX)
+ *   • Perform collision or rendering
+ *
+ * Tileset Lookup
+ * --------------
+ * Tilemap does NOT own or load tileset resources.
+ * Rendering and collision systems retrieve tileset texture + metadata via:
+ *
+ *   • TilesetRegistry::GetTexture(tilesetId)
+ *   • TilesetRegistry::GetMetadata(tilesetId)
+ *
+ * ============================================================================
  */
 
-class Tilemap {
-public:
+#include <vector>
+#include <string>
+#include <cstddef>
 
-    // -------------------------------------------------------------------------
-    // Constructors
-    // -------------------------------------------------------------------------
+#include "Game/World/ChunkTemplate.h"
+
+namespace Game
+{
+
+class Tilemap
+{
+public:
+    struct Layer
+    {
+        std::string name;
+        std::vector<int> tiles;   ///< 1D array: index = y * width + x
+    };
+
+public:
+    Tilemap()
+        : m_width(0)
+        , m_height(0)
+        , m_tileWidth(0)
+        , m_tileHeight(0)
+        , tilesetId(0)
+    {
+        // Just an empty, tilemap.
+    };
+
     Tilemap(int width, int height, int tileWidth, int tileHeight);
 
-    // -------------------------------------------------------------------------
-    // Dimensions (in tiles)
-    // -------------------------------------------------------------------------
-    int width;      // number of tiles horizontally
-    int height;     // number of tiles vertically
+    Tilemap(const Tilemap&) = default;
+
+    Tilemap& operator=(const Tilemap& other)
+    {
+        if (this == &other)
+            return *this;
+
+        m_width      = other.m_width;
+        m_height     = other.m_height;
+        m_tileWidth  = other.m_tileWidth;
+        m_tileHeight = other.m_tileHeight;
+
+        worldX = other.worldX;
+        worldY = other.worldY;
+
+        tilesetId = other.tilesetId;
+
+        m_layers = other.m_layers;
+
+        return *this;
+    }
 
     // -------------------------------------------------------------------------
-    // Tile size (in pixels)
+    // Dimensions
     // -------------------------------------------------------------------------
-    int tileWidth;      // width of a tile in pixels
-    int tileHeight;     // height of a tile in pixels
+    int GetWidth()      const noexcept { return m_width; }
+    int GetHeight()     const noexcept { return m_height; }
+    int GetTileWidth()  const noexcept { return m_tileWidth; }
+    int GetTileHeight() const noexcept { return m_tileHeight; }
 
     // -------------------------------------------------------------------------
-    // Tile Storage (full Tile objects)
+    // World offset (assigned by WorldGrid)
     // -------------------------------------------------------------------------
-    std::vector<Tile> tiles;
+    int worldX = 0;
+    int worldY = 0;
 
     // -------------------------------------------------------------------------
-    // Accessors
+    // Tileset reference (numeric ID assigned by ChunkTemplate)
     // -------------------------------------------------------------------------
-    int GetWidth()      const { return width; }
-    int GetHeight()     const { return height; }
-    int GetTileWidth()  const { return tileWidth; }
-    int GetTileHeight() const { return tileHeight; }
+    int tilesetId = 0;
 
     // -------------------------------------------------------------------------
-    // Tile Access
+    // Layer management
     // -------------------------------------------------------------------------
-    Tile&       GetTile(int x, int y);
-    const Tile& GetTile(int x, int y) const;
+    void AddLayer(const std::string& name);
+    void AddLayerFromTemplate(const ChunkTemplate::Layer& src);
+    void LoadLayersFromTemplate(const std::vector<ChunkTemplate::Layer>& layers);
+
+    std::size_t GetLayerCount() const noexcept { return m_layers.size(); }
+
+    const Layer& GetLayer(std::size_t index) const;
+    Layer&       GetLayer(std::size_t index);
 
     // -------------------------------------------------------------------------
-    // Bounds Check
+    // Tile access
     // -------------------------------------------------------------------------
-    bool IsInBounds(int x, int y) const;
+    bool IsInBounds(int x, int y) const noexcept;
+
+    int  GetTileID(std::size_t layerIndex, int x, int y) const noexcept;
+    void SetTileID(std::size_t layerIndex, int x, int y, int id) noexcept;
+
+private:
+    int m_width;
+    int m_height;
+    int m_tileWidth;
+    int m_tileHeight;
+
+    std::vector<Layer> m_layers;
 };
 
+} // namespace Game
