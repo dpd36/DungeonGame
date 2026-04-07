@@ -1,134 +1,160 @@
+#pragma once
+
 /**
- * ChunkTemplate.h
+ * ============================================================================
+ * @file ChunkTemplate.h
+ * @brief Data‑only description of a reusable chunk of world geometry.
+ *
+ * OVERVIEW
+ * --------
+ * ChunkTemplate represents a pre-authored piece of level geometry used by the
+ * procedural LevelGenerator and by static map loading. It contains:
+ *
+ *   • Tile layers (2D tile indices)
+ *   • Entrances (connectivity flags)
+ *   • Biome metadata
+ *   • Difficulty metadata
+ *   • Explicit entity spawn points (PMMMXX)
+ *   • Optional tags for advanced filtering
+ *   • A numeric tilesetId referencing a tileset loaded by TilesetRegistry
+ *
+ * ARCHITECTURAL INVARIANTS
+ * ------------------------
+ * • ChunkTemplate performs ZERO file I/O.
+ * • ChunkTemplate performs ZERO path resolution.
+ * • ChunkTemplate performs ZERO texture loading.
+ * • Loader modules (LoadChunkRegistry, LoadChunkTemplates) are the ONLY
+ *   subsystems that:
+ *      – Load chunk JSON files from disk
+ *      – Parse them into JSON objects
+ *      – Call ChunkTemplate::FromJson()
+ *
+ * RESPONSIBILITIES
  * ----------------
- * Defines the ChunkTemplate struct, which represents a reusable building block
- * for procedural dungeon generation. Each chunk template describes a small,
- * self‑contained room or corridor layout that the level generator can stitch
- * together to form a complete dungeon.
+ * • Parse a single chunk definition from JSON (FromJson)
+ * • Validate internal consistency (Validate)
+ *      – Valid ID
+ *      – Valid dimensions
+ *      – Valid tilesetId
+ *      – Non-empty biome
+ *      – Layer dimensions match width/height
+ *      – Direct spawns are in bounds
+ * • Provide debug introspection (ToDebugString)
+ * • Construct a Tilemap instance for runtime use (BuildTilemap)
  *
- * Context:
- * -----------------
- * Introduces a modular, chunk‑based generation pipeline and
- * focuses specifically on defining the *data format* for these chunks.
+ * NON‑RESPONSIBILITIES
+ * --------------------
+ * • Does NOT load textures
+ * • Does NOT perform rendering
+ * • Does NOT perform procedural generation
+ * • Does NOT interact with TextureManager
+ * • Does NOT store or resolve file paths
  *
- * A ChunkTemplate is a lightweight, data‑only structure that stores:
- *  - Tile layout (2D grid of tile IDs)
- *  - Entrance/exit connectivity
- *  - Difficulty metadata
- *  - Biome/theme information
+ * LIFETIME
+ * --------
+ * ChunkTemplate is a pure data container. All instances are owned by
+ * ChunkRegistry for the duration of the program.
  *
- * These templates are loaded from JSON files (see ChunkTemplateLoader) and
- * later consumed by the chunk registry and stitching system (SCRUM‑35, SCRUM‑30).
- *
- * Responsibilities of ChunkTemplate:
- * ----------------------------------
- * - Represent a single chunk of level geometry.
- * - Store tile IDs in a 2D grid (vector<vector<int>>).
- * - Indicate which edges of the chunk connect to other chunks.
- * - Provide metadata used by the generator (difficulty, biome).
- *
- * What ChunkTemplate is NOT responsible for:
- * ------------------------------------------
- * - Loading JSON files (handled by ChunkTemplateLoader).
- * - Rendering tiles (handled by Tilemap / rendering system).
- * - Collision logic (handled by Tile / Tilemap in SCRUM‑64).
- * - Procedural stitching (handled by SCRUM‑35).
- *
- * This struct is intentionally simple and acts as only a data container.
+ * ============================================================================
  */
 
-#pragma once
 #include <string>
 #include <vector>
+#include <optional>
+#include <random>
+#include <nlohmann/json.hpp>
 
-struct ChunkTemplate
+namespace Game
 {
-    /**
-     * Unique identifier for this chunk template.
-     * Example: "chunk_corridor_h", "chunk_boss_room"
-     *
-     * Used by:
-     *  - Debugging
-     *  - Registry indexing
-     *  - Editor preview panels
-     */
-    std::string id;
+    class Tilemap; // forward declaration
 
     /**
-     * Width and height of the chunk in tiles.
+     * @brief Explicit entity spawn point inside a chunk.
      *
-     * These must match the dimensions of the `tiles` 2D array.
-     * The loader validates this during SCRUM‑29.
+     * All IDs use the PMMMXX 6‑digit format and must correspond to entries
+     * in EntityDataIndex.
      */
-    int width = 0;
-    int height = 0;
+    struct DirectSpawn
+    {
+        int entityId = 0;   ///< PMMMXX (6 digits)
+        int x        = 0;   ///< Tile coordinate
+        int y        = 0;   ///< Tile coordinate
+    };
 
     /**
-     * 2D grid of tile IDs.
-     *
-     * tiles[y][x] gives the tile ID at position (x, y).
-     * Tile IDs correspond to entries in the TileSet (SCRUM‑39).
-     *
-     * Common IDs:
-     *  - 0 = empty / floor
-     *  - 1 = wall
-     *  - 2 = treasure placeholder
-     *  - 3 = hazard placeholder
-     *
-     * The generator does not interpret tile IDs directly — it simply passes
-     * them to the Tilemap system, which handles collision and rendering.
+     * @brief Data‑only template describing a reusable chunk of world geometry.
      */
-    std::vector<std::vector<int>> tiles;
+    struct ChunkTemplate
+    {
+        // -------------------------------------------------------------------------
+        // Identification (PBBDDD numeric ID)
+        // -------------------------------------------------------------------------
+        int id = 0;          ///< Numeric chunk ID (PBBDDD)
+        std::string biome;   ///< Biome name (must be non-empty)
+        int difficulty = 1;  ///< Difficulty rating
 
-    /**
-     * Entrance flags indicating which edges of the chunk connect to other chunks.
-     *
-     * Example:
-     *  entranceLeft = true  → generator may attach another chunk on the left.
-     *
-     * These flags are essential for:
-     *  - Path continuity
-     *  - Preventing dead‑ends (unless desired)
-     *  - Ensuring valid dungeon topology
-     */
-    bool entranceLeft   = false;
-    bool entranceRight  = false;
-    bool entranceTop    = false;
-    bool entranceBottom = false;
+        // Optional tags (e.g., "treasure", "boss", "connector")
+        std::vector<std::string> tags;
 
-    /**
-     * Difficulty rating for this chunk.
-     *
-     * Used by the generator to scale challenge as the player progresses.
-     * Example:
-     *  - 1 = trivial
-     *  - 2 = easy
-     *  - 3 = moderate
-     *  - 4 = hard
-     *  - 5 = boss arena
-     */
-    int difficulty = 1;
+        // -------------------------------------------------------------------------
+        // Dimensions (in tiles)
+        // -------------------------------------------------------------------------
+        int width  = 0;
+        int height = 0;
 
-    /**
-     * Biome or theme identifier.
-     *
-     * Examples:
-     *  - "default"
-     *  - "lava"
-     *  - "crypt"
-     *  - "forest"
-     *
-     * Allows the generator to filter chunks by biome when constructing themed
-     * regions of the dungeon.
-     */
-    std::string biome;
+        // -------------------------------------------------------------------------
+        // Tileset reference (numeric ID loaded by TilesetRegistry)
+        // -------------------------------------------------------------------------
+        int tilesetId = 0;   ///< Must be > 0 and correspond to a loaded tileset
 
-    /**
-     * PrintDebug()
-     * ------------
-     * Outputs a human-readable representation of the chunk template.
-     * Useful during SCRUM‑29 testing to verify JSON loading correctness.
-     */
-    void PrintDebug() const;
+        // -------------------------------------------------------------------------
+        // Multi‑layer tile data
+        // -------------------------------------------------------------------------
+        struct Layer
+        {
+            std::string name;
+            std::vector<std::vector<int>> tiles; ///< 2D tile indices
+        };
+        std::vector<Layer> layers; ///< layers[0] is the primary tile layer
 
-};
+        // -------------------------------------------------------------------------
+        // Entrances (for connectivity)
+        // -------------------------------------------------------------------------
+        bool entranceLeft   = false;
+        bool entranceRight  = false;
+        bool entranceTop    = false;
+        bool entranceBottom = false;
+
+        // -------------------------------------------------------------------------
+        // Explicit PMMMXX spawns
+        // -------------------------------------------------------------------------
+        std::vector<DirectSpawn> directSpawns;
+
+        // -------------------------------------------------------------------------
+        // Tile Access
+        // -------------------------------------------------------------------------
+        int GetTileId(int x, int y) const;
+        int GetVariantTileId(int x, int y, std::mt19937& rng) const;
+
+        // -------------------------------------------------------------------------
+        // Validation
+        // -------------------------------------------------------------------------
+        std::string Validate() const;
+
+        // -------------------------------------------------------------------------
+        // Debug dump
+        // -------------------------------------------------------------------------
+        std::string ToDebugString() const;
+
+        // -------------------------------------------------------------------------
+        // Build runtime Tilemap
+        // -------------------------------------------------------------------------
+        Tilemap BuildTilemap(int tileWidth, int tileHeight) const;
+
+        // -------------------------------------------------------------------------
+        // Construct from JSON (called by loader modules)
+        // -------------------------------------------------------------------------
+        static ChunkTemplate FromJson(const nlohmann::json& j);
+    };
+
+} // namespace Game
