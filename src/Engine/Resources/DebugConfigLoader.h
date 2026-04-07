@@ -1,41 +1,54 @@
-
-
-/*Class responsiblities :
-
--Reading Config/DebugConfig.json
-
--Parsing JSON into a DebugConfig struct
-
--Validating fields
-
--Providing getters for the rest of the engine
-*/
-
 #pragma once
-#include <string>
 
+#include <nlohmann/json.hpp>
 #include "Engine/Resources/DebugConfig.h"
 
+/**
+ * @class DebugConfigLoader
+ * @brief Parses DebugConfig from an already-loaded JSON object.
+ *
+ * This loader performs NO file I/O. SystemLoader is responsible for reading
+ * DebugConfig.json from disk and passing the parsed JSON into LoadFromJson().
+ *
+ * Responsibilities:
+ *   - Validate JSON structure
+ *   - Extract DebugConfig fields safely
+ *   - Apply defaults when fields are missing
+ *   - Report errors through DebugOverlay (channel-based logging)
+ *
+ * Non-responsibilities:
+ *   - File I/O
+ *   - Rendering
+ *   - Hotkey handling
+ *   - Runtime debug state
+ */
 
-// Forward declaration of DebugConfig so we don't over-include
-struct DebugConfig;
-
-class DebugConfigLoader
+namespace Game
 {
-public:
-    DebugConfigLoader();
+    class DebugConfigLoader
+    {
+    public:
+        DebugConfigLoader();
 
-    // Loads and validates the JSON file.
-    // Returns true if successfully parsed and validated.
-    bool LoadFromFile(const std::string& path);
+        /**
+         * @brief Load DebugConfig from a parsed JSON object.
+         * @param j Parsed JSON root.
+         * @return true if parsing succeeded, false otherwise.
+         */
+        bool LoadFromJson(const nlohmann::json& j);
 
-    // Returns the parsed config (or defaults if invalid).
-    DebugConfig GetConfig() const;
+        /**
+         * @brief Retrieve the parsed configuration.
+         */
+        DebugConfig GetConfig() const;
 
-    // Whether the last load was valid.
-    bool IsValid() const;
+        /**
+         * @brief Whether the last LoadFromJson() call succeeded.
+         */
+        bool IsValid() const;
 
-private:
-    DebugConfig config{};
-    bool valid = false;
-};
+    private:
+        DebugConfig config{};
+        bool valid = false;
+    };
+} // namespace Game

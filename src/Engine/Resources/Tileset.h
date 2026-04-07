@@ -1,51 +1,63 @@
 #pragma once
 
-#include <string>
+#include <vector>
+#include <cstddef>
+#include "Engine/Resources/TileMetadata.h"
 
 /**
- * @brief Describes how to interpret a tileset texture (PNG) as a grid of tiles.
+ * ============================================================================
+ * @file Tileset.h
+ * @brief Metadata describing how to interpret a tileset PNG as a grid of tiles.
  *
- * A Tileset defines the slicing rules for a tile sheet image. It contains only
- * metadata and file paths — no SDL types, no rendering logic, and no texture
- * ownership. Rendering systems (TileRenderer, TextureManager) consume this data
- * but do not modify it.
+ * OVERVIEW
+ * --------
+ * Tileset is a pure metadata container. It defines how a PNG tilesheet is
+ * sliced into individual tiles and provides per‑tile TileMetadata.
  *
- * Responsibilities:
- *  - Store tile dimensions (width/height in pixels)
- *  - Store grid layout (columns/rows)
- *  - Store the path to the PNG texture
+ * Tileset does NOT:
+ *   • Load PNG files (TextureManager handles that)
+ *   • Load JSON (SystemLoader handles that)
+ *   • Perform rendering or collision
  *
- * Non‑Responsibilities:
- *  - Loading textures (handled by TextureManager)
- *  - Rendering tiles (handled by TileRenderer)
- *  - Loading tilemaps (handled by TilemapLoader)
+ * NEW ARCHITECTURE
+ * ----------------
+ * - Tileset JSON contains ONLY layout (tileWidth, tileHeight, columns, rows).
+ * - Per‑tile metadata is resolved from TileMetadataRegistry.
+ * - Tileset no longer stores texturePath.
+ *
+ * ============================================================================
  */
-struct Tileset
+
+namespace Game
 {
-    /** Path to the PNG file containing the tile sheet. */
-    std::string texturePath;
+    struct Tileset
+    {
+        int tileWidth  = 0;   ///< Width of a single tile in pixels
+        int tileHeight = 0;   ///< Height of a single tile in pixels
 
-    /** Width of a single tile in pixels. */
-    int tileWidth = 0;
+        int columns = 0;      ///< Number of tile columns in the PNG
+        int rows    = 0;      ///< Number of tile rows in the PNG
 
-    /** Height of a single tile in pixels. */
-    int tileHeight = 0;
+        /**
+         * @brief Per‑tile metadata array.
+         * Size MUST be columns * rows after loading.
+         */
+        std::vector<TileMetadata> tiles;
 
-    /** Number of tile columns in the PNG. */
-    int columns = 0;
+        // ---------------------------------------------------------------------
+        // Validation + metadata access
+        // ---------------------------------------------------------------------
+        bool IsValid() const noexcept;
 
-    /** Number of tile rows in the PNG. */
-    int rows = 0;
+        std::size_t GetTileCount() const noexcept;
 
-    /**
-     * @brief Returns true if the tileset contains valid slicing metadata.
-     *
-     * A tileset is considered valid if:
-     *  - tileWidth  > 0
-     *  - tileHeight > 0
-     *  - columns    > 0
-     *  - rows       > 0
-     *  - texturePath is not empty
-     */
-    bool IsValid() const noexcept;
-};
+        /**
+         * @brief Returns metadata for a given tile ID.
+         *        If out of range, returns a default TileMetadata{}.
+         */
+        const TileMetadata& GetMetadata(std::size_t id) const noexcept;
+
+        int GetTileWidth()  const noexcept { return tileWidth; }
+        int GetTileHeight() const noexcept { return tileHeight; }
+    };
+} // namespace Game

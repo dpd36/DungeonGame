@@ -1,114 +1,136 @@
 #pragma once
+
 #include <string>
 
 /**
- * DebugConfig
- * -----------
- * Hierarchical configuration structure for the engine's debug system.
+ * @struct DebugConfig
+ * @brief Centralized configuration for all debug systems.
  *
- * This mirrors the structure of DebugConfig.json and is populated by
- * DebugConfigLoader / DebugConfig::LoadConfig().
+ * This struct contains ONLY data.
+ * It performs NO file I/O and NO JSON parsing.
  *
- * SCRUM‑106 originally introduced the nested structure. We preserve it here.
+ * SystemLoader reads DebugConfig.json from disk.
+ * DebugConfigLoader parses the JSON into a DebugConfig instance.
+ * DebugOverlay applies the configuration globally.
  */
-struct DebugConfig
+
+namespace Game
 {
-    // ---------------------------------------------------------
-    // Logging
-    // ---------------------------------------------------------
-    struct Logging
+    struct DebugConfig
     {
-        bool enabled = true;          // Master logging toggle
-        std::string level = "info";   // "info", "debug", etc.
-        bool fsm = true;              // FSM logging toggle
-    } logging;
-
-    // ---------------------------------------------------------
-    // Overlay (DebugOverlay)
-    // ---------------------------------------------------------
-    struct Overlay
-    {
-        bool enabled = true;          // Master overlay toggle
-
-        float opacity = 1.0f; // Overall transparency of the overlay (0.0 = invisible, 1.0 = fully opaque)
-        float scale   = 1.0f; // Scale factor for the overlay (1.0 = normal size, 2.0 = double size, etc.)
-
-        struct Player
+        // ---------------------------------------------------------
+        // Logging
+        // ---------------------------------------------------------
+        struct Logging
         {
-            bool position = true;
-            bool velocity = true;
-            bool facing = true;
-            bool jumpBuffer = true;
-            bool coyoteTimer = true;
-        } player;
+            bool enabled       = true;
+            std::string level  = "info";
 
-        struct FSMPanel
+            bool fsm        = false;
+            bool input      = false;
+            bool physics    = false;
+            bool animation  = false;
+            bool collision  = false;
+
+            int targetEntity = 1;
+        } logging;
+
+        // ---------------------------------------------------------
+        // Overlay Panels
+        // ---------------------------------------------------------
+        struct Overlay
         {
-            bool currentState = true;
-            bool lastTransition = true;
-            bool timeInState = true;
-        } fsmPanel;
+            bool enabled = true;
+            float opacity = 1.0f;
+            float scale   = 1.0f;
 
-        struct Physics
+            struct EntityPanel
+            {
+                bool enabled  = true;
+                bool entityId = true;
+                bool position = true;
+                bool velocity = true;
+                bool facing   = true;
+            } entityPanel;
+
+            struct FSMPanel
+            {
+                bool enabled        = true;
+                bool currentState   = true;
+                bool previousState  = true;
+                bool timeInState    = true;
+                bool attackCooldown = true;
+                bool dashCooldown   = true;
+            } fsmPanel;
+
+            struct InputPanel
+            {
+                bool enabled       = true;
+                bool moveX         = true;
+                bool jumpHeld      = true;
+                bool jumpPressed   = true;
+                bool attack        = true;
+                bool attackPressed = true;
+                bool dashPressed   = true;
+            } inputPanel;
+
+            struct AnimationPanel
+            {
+                bool enabled          = true;
+                bool currentAnimation = true;
+                bool frame            = true;
+                bool frameTimer       = true;
+                bool targetEntity     = true;
+            } animationPanel;
+
+            struct PhysicsPanel
+            {
+                bool enabled  = true;
+                bool grounded = true;
+                bool vx       = true;
+                bool vy       = true;
+            } physicsPanel;
+
+            struct Performance
+            {
+                bool fps       = true;
+                bool frameTime = true;
+                bool drawCalls = true;
+            } performance;
+
+        } overlay;
+
+        // ---------------------------------------------------------
+        // Rendering
+        // ---------------------------------------------------------
+        struct Rendering
         {
-            bool collisions = true;
-            bool grounded = true;
-            bool raycasts = true;
-        } physics;
+            bool showGrid        = false;
+            bool showChunkBounds = false;
+            bool showTileIDs     = false;
+        } rendering;
 
-        struct Chunks
+        // ---------------------------------------------------------
+        // Editor
+        // ---------------------------------------------------------
+        struct Editor
         {
-            bool loadedChunks = true;
-            bool activeChunk = true;
-            bool generationTime = true;
-        } chunks;
+            bool showDebugOverlay = true;
+            bool snapToGrid       = true;
+        } editor;
 
-        struct Performance
+        // ---------------------------------------------------------
+        // Paths
+        // ---------------------------------------------------------
+        struct Paths
         {
-            bool fps = true;
-            bool frameTime = true;
-            bool drawCalls = true;
-        } performance;
+            std::string assetRoot       = "Assets/";
+            std::string editorLayoutDir = "Config/Editor_layouts/";
+        } paths;
 
-    } overlay;
-
-    // ---------------------------------------------------------
-    // Rendering
-    // ---------------------------------------------------------
-    struct Rendering
-    {
-        bool showGrid = false;
-        bool showChunkBounds = false;
-        bool showTileIDs = false;
-    } rendering;
-
-    // ---------------------------------------------------------
-    // Editor
-    // ---------------------------------------------------------
-    struct Editor
-    {
-        bool showDebugOverlay = true;
-        bool snapToGrid = true;
-    } editor;
-
-    // ---------------------------------------------------------
-    // Paths
-    // ---------------------------------------------------------
-    struct Paths
-    {
-        std::string assetRoot = "Assets/";
-        std::string editorLayoutDir = "Config/Editor_layouts/";
-    } paths;
-
-    // ---------------------------------------------------------
-    // Singleton Access
-    // ---------------------------------------------------------
-    static DebugConfig& Get();
-
-    /**
-     * LoadConfig(path)
-     * Loads JSON config from disk and applies values to nested structures.
-     * Missing or malformed fields fall back to defaults.
-     */
-    bool LoadConfig(const std::string& path);
-};
+        // ---------------------------------------------------------
+        // API
+        // ---------------------------------------------------------
+        static DebugConfig& Get();
+    };
+} // namespace Game
