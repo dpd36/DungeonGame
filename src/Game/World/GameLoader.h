@@ -1,0 +1,95 @@
+#pragma once
+
+/**
+ * ============================================================================
+ * @file GameLoader.h
+ * @brief Runtime constructor for static maps and chunk‑based worlds.
+ *
+ * OVERVIEW
+ * --------
+ * GameLoader builds a fully initialized game world from data that has already
+ * been loaded by SystemLoader. It performs:
+ *
+ *   • Tilemap construction
+ *   • WorldGrid initialization
+ *   • Collision oracle creation
+ *   • Direct PMMMXX spawn requests
+ *   • Biome pool PMMMXX spawn requests
+ *
+ * GameLoader performs **no file I/O**. SystemLoader is the ONLY system allowed
+ * to read JSON files.
+ *
+ * SPAWN SYSTEM (PMMMXX — Unified ID Format)
+ * -----------------------------------------
+ * GameLoader produces SpawnRequest entries using the unified 6‑digit ID format:
+ *
+ *      P  MMM  XX
+ *      |  |    |
+ *      |  |    └── Level (00–99)
+ *      |  └────── Monster/Item family (000–999)
+ *      └───────── Category (1 = monster, 2 = item, etc.)
+ *
+ * Two spawn mechanisms exist:
+ *
+ *   1. Direct Spawns (explicit PMMMXX from ChunkTemplate)
+ *   2. Biome Pool Spawns (PMMMXX chosen from BiomeSpawnRules)
+ *
+ * Both produce identical SpawnRequest structures.
+ *
+ * ============================================================================
+ */
+
+#include <string>
+#include <vector>
+#include <memory>
+
+#include "Game/World/Tilemap.h"
+#include "Game/World/WorldGrid.h"
+#include "Engine/Physics/TilemapCollision.h"
+#include "Game/World/SpawnRequest.h"
+
+namespace Game
+{
+
+class ChunkTemplate;
+
+/**
+ * @brief Aggregated result of building a static game world.
+ */
+struct LoadedGame
+{
+    Tilemap tilemap;
+    WorldGrid worldGrid;
+    std::unique_ptr<TilemapCollision> collisionOracle;
+
+    // Typed spawn requests (PMMMXX)
+    std::vector<SpawnRequest> pendingSpawns;
+
+    LoadedGame(Tilemap&& map, WorldGrid&& grid)
+        : tilemap(std::move(map)),
+          worldGrid(std::move(grid)) {}
+};
+
+class GameLoader
+{
+public:
+    /**
+     * ----------------------------------------------------------------------
+     * @brief Build a fully initialized static map from a ChunkTemplate.
+     *
+     * SystemLoader loads the JSON and constructs the ChunkTemplate.
+     * GameLoader consumes that data and builds:
+     *
+     *   • Tilemap
+     *   • WorldGrid
+     *   • Collision oracle
+     *   • Direct PMMMXX spawn requests
+     *   • Biome pool PMMMXX spawn requests
+     *
+     * No file I/O occurs here.
+     * ----------------------------------------------------------------------
+     */
+    LoadedGame BuildFromChunk(const ChunkTemplate& chunk);
+};
+
+} // namespace Game

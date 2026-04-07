@@ -116,4 +116,40 @@ namespace Random
     {
         std::shuffle(container.begin(), container.end(), rng);
     }
-}
+
+        /**
+     * Range(float min, float max)
+     * ---------------------------
+     * Convenience alias for Float(min, max).
+     *
+     * Purpose:
+     *  - Improves readability when used for stat scaling
+     *    (e.g., Random::Range(0.9f, 1.1f))
+     *  - Matches common terminology in procedural generation
+     *
+     * @param min Lower bound (inclusive)
+     * @param max Upper bound (inclusive)
+     * @return Random float in [min, max]
+     */
+    inline float Range(float min, float max)
+    {
+        return Float(min, max);
+    }
+
+    /**
+     * Chance(probability)
+     * -------------------
+     * Semantic alias for Bool(probability).
+     *
+     * Improves readability when used for procedural generation:
+     *   if (Random::Chance(0.25f)) { ... }
+     *
+     * @param probability Value in [0,1]
+     * @return true with probability p
+     */
+    inline bool Chance(float probability)
+    {
+        return Bool(probability);
+    }
+
+} // namespace Random

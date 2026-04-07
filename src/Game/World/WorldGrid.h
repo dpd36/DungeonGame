@@ -1,0 +1,96 @@
+#pragma once
+
+/**
+ * ============================================================================
+ * @file WorldGrid.h
+ * @brief Chunk‑based world storage for Tilemaps.
+ *
+ * OVERVIEW
+ * --------
+ * WorldGrid stores Tilemap chunks arranged in a fixed grid. It provides:
+ *   • safe chunk lookup
+ *   • world‑space → chunk → tile coordinate conversion
+ *   • strict alignment enforcement
+ *
+ * WorldGrid does NOT:
+ *   • load files
+ *   • perform rendering
+ *   • perform collision logic
+ *
+ * TilemapCollision uses WorldGrid to:
+ *   • find the Tilemap at a world coordinate
+ *   • retrieve tile IDs for metadata lookup via TilesetRegistry
+ *
+ * ============================================================================
+ */
+
+#include <vector>
+#include <cstddef>
+#include "Game/World/Tilemap.h"
+
+namespace Game
+{
+
+class WorldGrid
+{
+public:
+    void Initialize(int chunksX, int chunksY,
+                    int chunkWidthPx, int chunkHeightPx);
+
+    // Chunk access
+    void      SetChunk(int chunkX, int chunkY, Tilemap&& map);
+    Tilemap*       GetChunk(int chunkX, int chunkY) noexcept;
+    const Tilemap* GetChunk(int chunkX, int chunkY) const noexcept;
+
+    // World‑space chunk lookup
+    Tilemap*       GetChunkAtWorld(int worldX, int worldY) noexcept;
+    const Tilemap* GetChunkAtWorld(int worldX, int worldY) const noexcept;
+
+    int GetChunkCountX() const noexcept { return m_chunksX; }
+    int GetChunkCountY() const noexcept { return m_chunksY; }
+
+
+    /**
+     * @brief Retrieve the Tilemap at a world coordinate.
+     *
+     * This is used by TilemapCollision to determine which tilesetId applies
+     * to a given world‑space pixel coordinate.
+     */
+    const Tilemap* GetTilemapAtWorld(int worldX, int worldY) const noexcept;
+
+    // Tile lookup
+    int GetTileIDAtWorld(std::size_t layerIndex,
+                         int worldX, int worldY) const noexcept;
+
+    // Bulk load (strict alignment)
+    void LoadFromTilemaps(const std::vector<Tilemap>& maps);
+
+    // Dimensions
+    int GetWorldWidthPx()  const noexcept { return m_worldWidthPx; }
+    int GetWorldHeightPx() const noexcept { return m_worldHeightPx; }
+
+private:
+    bool IsChunkInBounds(int cx, int cy) const noexcept;
+
+private:
+    struct ChunkSlot
+    {
+        bool occupied = false;
+        std::optional<Tilemap> map;  // MUST be optional
+
+        ChunkSlot() = default;
+        ChunkSlot(Tilemap&& m) : occupied(true), map(std::move(m)) {}
+    };
+
+    int m_chunksX       = 0;
+    int m_chunksY       = 0;
+    int m_chunkWidthPx  = 0;
+    int m_chunkHeightPx = 0;
+
+    int m_worldWidthPx  = 0;
+    int m_worldHeightPx = 0;
+
+    std::vector<ChunkSlot> m_chunks;
+};
+
+} // namespace Game

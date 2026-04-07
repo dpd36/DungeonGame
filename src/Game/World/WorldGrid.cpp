@@ -1,0 +1,248 @@
+#include "Game/World/WorldGrid.h"
+#include "Engine/DebugSystem/DebugOverlay.h"
+#include "Game/World/Tilemap.h"
+
+#include <iostream>
+#include <stdexcept>
+
+/**
+ * ============================================================================
+ * @file WorldGrid.cpp
+ * @brief Implementation of chunk‑based world storage.
+ *
+ * OVERVIEW
+ * --------
+ * WorldGrid stores Tilemap chunks arranged in a fixed 2D grid. It provides:
+ *   • Safe chunk access (by chunk coords or world‑space pixel coords)
+ *   • Safe tile ID sampling
+ *   • Strict chunk alignment enforcement
+ *
+ * WorldGrid performs NO file I/O and contains NO spawn logic.
+ *
+ * Chunks are stored in ChunkSlot objects, each containing:
+ *   • std::optional<Tilemap> map  (empty = no chunk)
+ *
+ * This ensures:
+ *   • Default‑constructible ChunkSlot
+ *   • Deterministic behavior
+ *   • No heap allocations or raw pointers
+ * ============================================================================
+ */
+
+namespace Game
+{
+    // -----------------------------------------------------------------------------
+    // Initialize
+    // -----------------------------------------------------------------------------
+    void WorldGrid::Initialize(int chunksX, int chunksY,
+                               int chunkWidthPx, int chunkHeightPx)
+    {
+        if (chunksX <= 0 || chunksY <= 0)
+        {
+            DebugOverlay::Get().LogError(
+                "world",
+                "WorldGrid::Initialize - Invalid chunk grid: " +
+                std::to_string(chunksX) + "x" + std::to_string(chunksY)
+            );
+            throw std::runtime_error("WorldGrid: Invalid chunk grid dimensions.");
+        }
+
+        if (chunkWidthPx <= 0 || chunkHeightPx <= 0)
+        {
+            DebugOverlay::Get().LogError(
+                "world",
+                "WorldGrid::Initialize - Invalid chunk pixel size: " +
+                std::to_string(chunkWidthPx) + "x" + std::to_string(chunkHeightPx)
+            );
+            throw std::runtime_error("WorldGrid: Invalid chunk pixel size.");
+        }
+
+        m_chunksX       = chunksX;
+        m_chunksY       = chunksY;
+        m_chunkWidthPx  = chunkWidthPx;
+        m_chunkHeightPx = chunkHeightPx;
+
+        m_worldWidthPx  = m_chunksX * m_chunkWidthPx;
+        m_worldHeightPx = m_chunksY * m_chunkHeightPx;
+
+        // ChunkSlot is default‑constructible because it uses std::optional<Tilemap>
+        m_chunks.clear();
+        m_chunks.resize(static_cast<std::size_t>(m_chunksX * m_chunksY));
+    }
+
+    // -----------------------------------------------------------------------------
+    // IsChunkInBounds
+    // -----------------------------------------------------------------------------
+    bool WorldGrid::IsChunkInBounds(int cx, int cy) const noexcept
+    {
+        return cx >= 0 && cx < m_chunksX &&
+               cy >= 0 && cy < m_chunksY;
+    }
+
+    // -----------------------------------------------------------------------------
+    // SetChunk
+    // -----------------------------------------------------------------------------
+    void WorldGrid::SetChunk(int chunkX, int chunkY, Tilemap&& map)
+    {
+        if (!IsChunkInBounds(chunkX, chunkY))
+        {
+            DebugOverlay::Get().LogError(
+                "world",
+                "WorldGrid::SetChunk - Chunk coordinates out of range: (" +
+                std::to_string(chunkX) + ", " + std::to_string(chunkY) + ")"
+            );
+            throw std::out_of_range("WorldGrid::SetChunk - chunk coordinates out of range.");
+        }
+
+        // Compute world‑space origin for this chunk
+        const int worldX = chunkX * m_chunkWidthPx;
+        const int worldY = chunkY * m_chunkHeightPx;
+
+        map.worldX = worldX;
+        map.worldY = worldY;
+
+        const std::size_t index =
+            static_cast<std::size_t>(chunkY) * m_chunksX + chunkX;
+
+        // Store chunk into optional
+        m_chunks[index].map = std::move(map);
+    }
+
+    // -----------------------------------------------------------------------------
+    // GetChunk (mutable)
+    // -----------------------------------------------------------------------------
+    Tilemap* WorldGrid::GetChunk(int chunkX, int chunkY) noexcept
+    {
+        if (!IsChunkInBounds(chunkX, chunkY))
+            return nullptr;
+
+        const std::size_t index =
+            static_cast<std::size_t>(chunkY) * m_chunksX + chunkX;
+
+        ChunkSlot& slot = m_chunks[index];
+        return slot.map ? &(*slot.map) : nullptr;
+    }
+
+    // -----------------------------------------------------------------------------
+    // GetChunk (const)
+    // -----------------------------------------------------------------------------
+    const Tilemap* WorldGrid::GetChunk(int chunkX, int chunkY) const noexcept
+    {
+        if (!IsChunkInBounds(chunkX, chunkY))
+            return nullptr;
+
+        const std::size_t index =
+            static_cast<std::size_t>(chunkY) * m_chunksX + chunkX;
+
+        const ChunkSlot& slot = m_chunks[index];
+        return slot.map ? &(*slot.map) : nullptr;
+    }
+
+    // -----------------------------------------------------------------------------
+    // GetChunkAtWorld
+    // -----------------------------------------------------------------------------
+    Tilemap* WorldGrid::GetChunkAtWorld(int worldX, int worldY) noexcept
+    {
+        if (worldX < 0 || worldY < 0 ||
+            worldX >= m_worldWidthPx || worldY >= m_worldHeightPx)
+        {
+            return nullptr;
+        }
+
+        const int cx = worldX / m_chunkWidthPx;
+        const int cy = worldY / m_chunkHeightPx;
+
+        return GetChunk(cx, cy);
+    }
+
+    const Tilemap* WorldGrid::GetChunkAtWorld(int worldX, int worldY) const noexcept
+    {
+        if (worldX < 0 || worldY < 0 ||
+            worldX >= m_worldWidthPx || worldY >= m_worldHeightPx)
+        {
+            return nullptr;
+        }
+
+        const int cx = worldX / m_chunkWidthPx;
+        const int cy = worldY / m_chunkHeightPx;
+
+        return GetChunk(cx, cy);
+    }
+
+    // -----------------------------------------------------------------------------
+    // GetTileIDAtWorld
+    // -----------------------------------------------------------------------------
+    int WorldGrid::GetTileIDAtWorld(std::size_t layerIndex,
+                                    int worldX, int worldY) const noexcept
+    {
+        if (worldX < 0 || worldY < 0 ||
+            worldX >= m_worldWidthPx || worldY >= m_worldHeightPx)
+        {
+            return -1;
+        }
+
+        const int cx = worldX / m_chunkWidthPx;
+        const int cy = worldY / m_chunkHeightPx;
+
+        const Tilemap* chunk = GetChunk(cx, cy);
+        if (!chunk)
+            return -1;
+
+        const int localX = (worldX - chunk->worldX) / chunk->GetTileWidth();
+        const int localY = (worldY - chunk->worldY) / chunk->GetTileHeight();
+
+        if (!chunk->IsInBounds(localX, localY))
+            return -1;
+
+        return chunk->GetTileID(layerIndex, localX, localY);
+    }
+
+    // -----------------------------------------------------------------------------
+    // LoadFromTilemaps (STRICT ALIGNMENT)
+    // -----------------------------------------------------------------------------
+    void WorldGrid::LoadFromTilemaps(const std::vector<Tilemap>& maps)
+    {
+        for (const Tilemap& map : maps)
+        {
+            // Strict alignment check
+            if (map.worldX % m_chunkWidthPx != 0 ||
+                map.worldY % m_chunkHeightPx != 0)
+            {
+                DebugOverlay::Get().LogError(
+                    "world",
+                    "WorldGrid::LoadFromTilemaps - Misaligned Tilemap at (" +
+                    std::to_string(map.worldX) + ", " +
+                    std::to_string(map.worldY) + "). Expected multiples of (" +
+                    std::to_string(m_chunkWidthPx) + ", " +
+                    std::to_string(m_chunkHeightPx) + ")"
+                );
+                throw std::runtime_error("WorldGrid: Misaligned Tilemap.");
+            }
+
+            const int cx = map.worldX / m_chunkWidthPx;
+            const int cy = map.worldY / m_chunkHeightPx;
+
+            if (!IsChunkInBounds(cx, cy))
+            {
+                DebugOverlay::Get().LogError(
+                    "world",
+                    "WorldGrid::LoadFromTilemaps - Tilemap out of grid bounds at chunk (" +
+                    std::to_string(cx) + ", " + std::to_string(cy) + ")"
+                );
+                throw std::runtime_error("WorldGrid: Tilemap out of bounds.");
+            }
+
+            // Insert chunk
+            SetChunk(cx, cy, Tilemap(map));
+        }
+    }
+
+    // -----------------------------------------------------------------------------
+    // GetTilemapAtWorld
+    // -----------------------------------------------------------------------------
+    const Tilemap* WorldGrid::GetTilemapAtWorld(int worldX, int worldY) const noexcept
+    {
+        return GetChunkAtWorld(worldX, worldY);
+    }
+
+} // namespace Game
