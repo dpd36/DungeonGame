@@ -1,0 +1,20 @@
+{
+  "texture": "src/Assets/Sprites/item_health_potion_small.png",
+
+  "spriteWidth": 16,
+  "spriteHeight": 24,
+
+  "offsetX": 0,
+  "offsetY": -8,
+
+  "animations": {
+    "idle": {
+      "frames": [0],
+      "speed": 0.0
+    },
+    "glow": {
+      "frames": [0, 1, 2, 3],
+      "speed": 0.12
+    }
+  }
+}

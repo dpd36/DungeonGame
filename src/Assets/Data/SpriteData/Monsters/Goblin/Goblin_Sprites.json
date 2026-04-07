@@ -1,0 +1,221 @@
+{
+  "animations": {
+    "attack_east_01": {
+      "texture": "attack_east_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5,6,7],
+      "speed": 0.08,
+      "loop": false
+    },
+    "attack_west_01": {
+      "texture": "attack_west_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5,6,7],
+      "speed": 0.08,
+      "loop": false
+    },
+
+    "dead_east": {
+      "texture": "dead_east.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+    "dead_west": {
+      "texture": "dead_west.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+
+    "death_east": {
+      "texture": "death_east_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5,6,7,8,9,10,11,12],
+      "speed": 0.10,
+      "loop": false
+    },
+    "death_west": {
+      "texture": "death_west_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5,6,7,8,9,10,11,12],
+      "speed": 0.10,
+      "loop": false
+    },
+
+    "fall_east": {
+      "texture": "fall_east_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5,6,7,8,9,10],
+      "speed": 0.10,
+      "loop": true
+    },
+    "fall_west": {
+      "texture": "fall_west_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5,6,7,8,9,10],
+      "speed": 0.10,
+      "loop": true
+    },
+
+    "idle_east": {
+      "texture": "idle_east.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+    "idle_north_east": {
+      "texture": "idle_north_east.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+    "idle_north_west": {
+      "texture": "idle_north_west.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+    "idle_north": {
+      "texture": "idle_north.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+    "idle_south_east": {
+      "texture": "idle_south_east.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+    "idle_south_west": {
+      "texture": "idle_south_west.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+    "idle_south": {
+      "texture": "idle_south.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+    "idle_west": {
+      "texture": "idle_west.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+
+    "jump_up_east": {
+      "texture": "jump_up_east_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5,6,7,8],
+      "speed": 0.10,
+      "loop": false
+    },
+    "jump_up_west": {
+      "texture": "jump_up_west_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5,6,7,8],
+      "speed": 0.10,
+      "loop": false
+    },
+
+    "run_east": {
+      "texture": "run_east_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5],
+      "speed": 0.08,
+      "loop": true
+    },
+    "run_west": {
+      "texture": "run_west_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5],
+      "speed": 0.08,
+      "loop": true
+    },
+
+    "running_jump_east": {
+      "texture": "running_jump_east_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5,6,7],
+      "speed": 0.10,
+      "loop": false
+    },
+    "running_jump_west": {
+      "texture": "running_jump_west_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5,6,7],
+      "speed": 0.10,
+      "loop": false
+    },
+
+    "turn_east_to_west_01": {
+      "texture": "turn_east_to_west_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4],
+      "speed": 0.05,
+      "loop": false
+    },
+    "turn_west_to_east_01": {
+      "texture": "turn_west_to_east_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4],
+      "speed": 0.05,
+      "loop": false
+    },
+
+    "walk_east": {
+      "texture": "walk_east_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5],
+      "speed": 0.10,
+      "loop": true
+    },
+    "walk_west": {
+      "texture": "walk_west_01_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0,1,2,3,4,5],
+      "speed": 0.10,
+      "loop": true
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "animations": {
+    "idle": {
+      "texture": "gold_01.png",
+      "spriteWidth": 32,
+      "spriteHeight": 32,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    }
+  }
+}
