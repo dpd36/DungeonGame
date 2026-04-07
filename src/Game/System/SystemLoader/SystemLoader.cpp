@@ -1,0 +1,182 @@
+/**
+ * ============================================================================
+ * @file SystemLoader.cpp
+ * @brief Centralized orchestrator for all engine/game data loading.
+ *
+ * OVERVIEW
+ * --------
+ * SystemLoader initializes all engine data systems in deterministic order.
+ *
+ * ARCHITECTURAL INVARIANTS
+ * ------------------------
+ * - SystemLoader orchestrates loading but does NOT parse subsystem JSON.
+ * - Loader modules perform all file I/O and JSON parsing.
+ * - SystemLoader resolves ONLY root directories to absolute paths.
+ * - Loader modules receive absolute paths only.
+ * - No gameplay subsystem performs file I/O.
+ *
+ * ============================================================================
+ */
+
+#include "Game/System/SystemLoader/SystemLoader.h"
+
+// Loader modules
+#include "Game/System/SystemLoader/LoadTileMetadata.h"
+#include "Game/System/SystemLoader/LoadBiomeSpawnRules.h"
+#include "Game/System/SystemLoader/LoadChunkRegistry.h"
+#include "Game/System/SystemLoader/LoadSpriteData.h"        // <-- updated header
+#include "Game/System/SystemLoader/LoadDebugConfig.h"
+#include "Game/System/SystemLoader/LoadEntityDataIndex.h"
+#include "Game/System/SystemLoader/LoadEntityTemplates.h"
+
+#include "Engine/Rendering/TextureManager.h"
+#include "Engine/Core/Logging/Log.h"
+#include "Engine/Paths.h"
+
+#include <filesystem>
+
+using json = nlohmann::json;
+
+namespace Game
+{
+    SystemLoader::SystemLoader(Game::TextureManager& textureManager)
+        : textureManager(textureManager)
+    {
+    }
+
+    const json* SystemLoader::GetEntityTemplate(int id) const
+    {
+        auto it = entityTemplates.find(id);
+        if (it == entityTemplates.end())
+            return nullptr;
+        return &it->second;
+    }
+
+    bool SystemLoader::Initialize(const std::string& metadataFileRoot)
+    {
+        Log::Info("SystemLoader", "Initializing asset systems…");
+
+        //
+        // Resolve all root directories to absolute paths.
+        //
+        metadataRoot = GetProjectPath(metadataFileRoot);
+        dataRoot     = JoinPath(metadataRoot, "Data");
+        debugRoot    = JoinPath(metadataRoot, "Debug");
+        registryRoot = JoinPath(metadataRoot, "Data/Registries");
+
+        // -------------------------------------------------------------------------
+        // 1. Tile metadata
+        // -------------------------------------------------------------------------
+        if (!LoadTileMetadata(dataRoot))
+        {
+            Log::Error("SystemLoader",
+                       "Failed to load tile metadata from '%s'",
+                       dataRoot.c_str());
+            return false;
+        }
+
+        // -------------------------------------------------------------------------
+        // 2. Biome spawn rules
+        // -------------------------------------------------------------------------
+        if (!LoadBiomeSpawnRules(dataRoot))
+        {
+            Log::Error("SystemLoader",
+                       "Failed to load biome spawn rules from '%s'",
+                       dataRoot.c_str());
+            return false;
+        }
+
+        // -------------------------------------------------------------------------
+        // 3. Chunk system (registry + templates)
+        // -------------------------------------------------------------------------
+        if (!LoadChunkRegistry(registryRoot, textureManager))
+        {
+            Log::Error("SystemLoader",
+                       "Failed to load chunk system");
+            return false;
+        }
+
+        // -------------------------------------------------------------------------
+        // 4. Load unified EntityDataIndex.json
+        // -------------------------------------------------------------------------
+        const std::string entityIndexPath = JoinPath(dataRoot, "EntityDataIndex.json");
+
+        std::cout << "SystemLoader: Attempting to load EntityDataIndex.json from ABSOLUTE path: "
+                  << entityIndexPath << "\n";
+
+        if (!entityIndex.Load(entityIndexPath))
+        {
+            Log::Error("SystemLoader",
+                       "Failed to load EntityDataIndex.json from '%s'",
+                       entityIndexPath.c_str());
+            return false;
+        }
+
+        // Debug print
+        std::cout << "SystemLoader: entityIndex after Load() = "
+                  << entityIndex.GetAll().size() << "\n";
+
+        for (auto& [id, entry] : entityIndex.GetAll())
+        {
+            std::cout << "  ID: " << id << "  name: " << entry.name << "\n";
+        }
+
+        // Resolve all entity paths to absolute
+        for (auto& [id, entry] :
+            const_cast<std::unordered_map<int, EntityDataEntry>&>(entityIndex.GetAll()))
+        {
+            entry.entityConfig   = GetProjectPath(entry.entityConfig);
+            entry.spriteMetadata = GetProjectPath(entry.spriteMetadata);
+            entry.textureRoot    = GetProjectPath(entry.textureRoot);
+        }
+
+        // -------------------------------------------------------------------------
+        // 5. Load entityConfig JSON templates
+        // -------------------------------------------------------------------------
+        if (!LoadEntityTemplates(entityIndex, entityTemplates))
+        {
+            Log::Error("SystemLoader",
+                       "Failed to load entity templates from EntityDataIndex.json");
+            return false;
+        }
+
+        // -------------------------------------------------------------------------
+        // 6. Load sprite metadata + textures
+        // -------------------------------------------------------------------------
+        for (auto& [id, entry] : entityIndex.GetAll())
+        {
+            if (!std::filesystem::exists(entry.spriteMetadata))
+            {
+                Log::Error("SystemLoader",
+                           "Sprite metadata file does not exist for entity ID %d: %s",
+                           id, entry.spriteMetadata.c_str());
+                return false;
+            }
+
+            if (!LoadSpriteData(id,entry.textureRoot,
+                                entry.spriteMetadata,
+                                textureManager))
+            {
+                Log::Error("SystemLoader",
+                           "Failed loading sprite data for entity ID %d",
+                           id);
+                return false;
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // 7. Debug configuration
+        // -------------------------------------------------------------------------
+        if (!LoadDebugConfig(debugRoot))
+        {
+            Log::Error("SystemLoader",
+                       "Failed to load debug configuration from '%s'",
+                       debugRoot.c_str());
+            return false;
+        }
+
+        Log::Info("SystemLoader", "All systems loaded successfully.");
+        return true;
+    }
+
+} // namespace Game
