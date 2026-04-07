@@ -1,0 +1,17 @@
+{
+  "spawnRules": {
+    "enemy": {
+      "defaultPool": "common",
+      "eliteChance": 0.10,
+      "elitePool": "elite"
+    },
+
+    "treasure": {
+      "defaultPool": "treasure"
+    },
+
+    "boss": {
+      "defaultPool": "boss"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "factories": {
+    "monster": {
+      "factory": "MonsterFactory",
+      "registry": "src/Assets/Data/MonsterRegistry.json"
+    },
+    "treasure": {
+      "factory": "TreasureFactory",
+      "registry": "src/Assets/Data/TreasureRegistry.json"
+    },
+    "player": {
+      "factory": "PlayerFactory",
+      "registry": "src/Assets/Data/PlayerRegistry.json"
+    }
+  }
+}

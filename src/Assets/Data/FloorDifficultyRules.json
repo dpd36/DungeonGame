@@ -1,0 +1,32 @@
+{
+  "floors": [
+    {
+      "minFloor": 1,
+      "maxFloor": 5,
+      "enemyTier": 1,
+      "spawnMultiplier": 1.0,
+      "eliteChanceMultiplier": 1.0
+    },
+    {
+      "minFloor": 6,
+      "maxFloor": 10,
+      "enemyTier": 2,
+      "spawnMultiplier": 1.25,
+      "eliteChanceMultiplier": 1.2
+    },
+    {
+      "minFloor": 11,
+      "maxFloor": 15,
+      "enemyTier": 3,
+      "spawnMultiplier": 1.5,
+      "eliteChanceMultiplier": 1.5
+    },
+    {
+      "minFloor": 16,
+      "maxFloor": 20,
+      "enemyTier": 4,
+      "spawnMultiplier": 1.75,
+      "eliteChanceMultiplier": 2.0
+    }
+  ]
+}

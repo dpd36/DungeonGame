@@ -1,0 +1,56 @@
+{
+  "game": {
+    "version": "1.0.0",
+
+    "world": {
+      "startingFloor": 1,
+      "maxFloor": 15,
+      "seed": null
+    },
+
+    "player": {
+      "config": "src/Assets/Data/PlayerConfig.json"
+    },
+
+    "physics": {
+      "config": "src/Assets/Data/PhysicsConfig.json"
+    },
+
+    "difficulty": {
+      "mode": "normal",
+      "modes": {
+        "easy": {
+          "damageTakenMultiplier": 0.75,
+          "enemySpawnMultiplier": 0.8
+        },
+        "normal": {
+          "damageTakenMultiplier": 1.0,
+          "enemySpawnMultiplier": 1.0
+        },
+        "hard": {
+          "damageTakenMultiplier": 1.25,
+          "enemySpawnMultiplier": 1.2
+        }
+      }
+    },
+
+    "audio": {
+      "masterVolume": 1.0,
+      "musicVolume": 0.8,
+      "sfxVolume": 1.0,
+      "mute": false
+    },
+
+    "ui": {
+      "showDamageNumbers": true,
+      "showHealthBars": true,
+      "showMinimap": true
+    },
+
+    "save": {
+      "enabled": true,
+      "slot": "save1",
+      "autosave": true
+    }
+  }
+}

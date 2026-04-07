@@ -1,0 +1,66 @@
+{
+  "floors": {
+    "1": { "biome": "biome.dungeon" },
+    "2": { "biome": "biome.dungeon" },
+    "3": { "biome": "biome.dungeon" },
+    "4": { "biome": "biome.dungeon" },
+    "5": { "biome": "biome.dungeon" },
+
+    "6": { "biome": "biome.crypt" },
+    "7": { "biome": "biome.crypt" },
+    "8": { "biome": "biome.crypt" },
+    "9": { "biome": "biome.crypt" },
+    "10": { "biome": "biome.crypt" },
+
+    "11": { "biome": "biome.sewer" },
+    "12": { "biome": "biome.sewer" },
+    "13": { "biome": "biome.sewer" },
+    "14": { "biome": "biome.sewer" },
+    "15": { "biome": "biome.sewer" }
+  },
+
+  "chunkPools": {
+    "rooms": {
+      "room_generic": 10,
+      "room_treasure": 3,
+      "room_elite": 2,
+      "room_library": 2,
+      "room_armory": 2,
+      "room_boss": 1,
+      "room_miniboss": 1,
+      "room_challenge": 1
+    },
+
+    "corridors": {
+      "corridor_x": 10,
+      "corridor_y": 10,
+      "corridor_xy": 6,
+      "corridor_turn_leftup": 4,
+      "corridor_turn_rightup": 4,
+      "rope_up": 3
+    },
+
+    "special": {
+      "room_boss": 1,
+      "room_miniboss": 2,
+      "room_challenge": 3
+    }
+  },
+
+  "generation": {
+    "maxChunks": 40,
+    "minChunks": 25,
+    "maxTreasureRooms": 3,
+    "maxEliteRooms": 2,
+    "maxSpecialRooms": 2,
+    "branchingChance": 0.25,
+    "deadEndChance": 0.15,
+    "loopChance": 0.05
+  },
+
+  "stitching": {
+    "allowVertical": true,
+    "allowHorizontal": true,
+    "requireEntranceExitAlignment": true
+  }
+}

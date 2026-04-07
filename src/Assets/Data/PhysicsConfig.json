@@ -1,0 +1,39 @@
+{
+  "physics": {
+    "gravity": 38.0,
+    "fallGravity": 48.0,
+    "maxFallSpeed": 22.0,
+
+    "friction": {
+      "default": 1.0,
+      "ice": 0.1,
+      "mud": 2.0
+    },
+
+    "slopes": {
+      "enabled": true,
+      "maxAngleDegrees": 45,
+      "slopeBoost": 1.0,
+      "slopeFrictionMultiplier": 1.0
+    },
+
+    "ladders": {
+      "climbSpeed": 4.0,
+      "snapRange": 6.0
+    },
+
+    "ropes": {
+      "climbSpeed": 3.5,
+      "swingEnabled": false
+    },
+
+    "hazards": {
+      "damageTickRate": 0.25
+    },
+
+    "collision": {
+      "skinWidth": 0.02,
+      "maxIterations": 6
+    }
+  }
+}

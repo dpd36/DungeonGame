@@ -1,0 +1,147 @@
+{
+  "biomes": {
+    "Dungeon": {
+      "id": "biome.dungeon",
+      "displayName": "Dungeon",
+      "tileset": "src/Assets/Tilesets/Dungeon.png",
+
+      "chunkPools": {
+        "rooms": [
+          "room_generic",
+          "room_treasure",
+          "room_elite",
+          "room_library",
+          "room_armory"
+        ],
+        "corridors": [
+          "corridor_x",
+          "corridor_y",
+          "corridor_xy"
+        ],
+        "special": [
+          "room_boss",
+          "room_miniboss",
+          "room_challenge"
+        ]
+      },
+
+      "spawnPools": {
+        "basic_enemy": {
+          "003": 6,
+          "005": 4
+        },
+        "elite_enemy": {
+          "005": 1
+        },
+        "treasure_common": {
+          "001": 8,
+          "003": 2
+        },
+        "treasure_rare": {
+          "003": 1
+        }
+      },
+
+      "difficulty": {
+        "minFloor": 1,
+        "maxFloor": 5,
+        "enemyTier": 1,
+        "spawnMultiplier": 1.0
+      }
+    },
+
+    "Crypt": {
+      "id": "biome.crypt",
+      "displayName": "Crypt",
+      "tileset": "src/Assets/Tilesets/Crypt.png",
+
+      "chunkPools": {
+        "rooms": [
+          "room_generic",
+          "room_elite",
+          "room_library"
+        ],
+        "corridors": [
+          "corridor_x",
+          "corridor_turn_leftup",
+          "corridor_turn_rightup"
+        ],
+        "special": [
+          "room_miniboss",
+          "room_challenge"
+        ]
+      },
+
+      "spawnPools": {
+        "basic_enemy": {
+          "005": 7,
+          "003": 3
+        },
+        "elite_enemy": {
+          "005": 2
+        },
+        "treasure_common": {
+          "001": 6,
+          "003": 4
+        },
+        "treasure_rare": {
+          "003": 2
+        }
+      },
+
+      "difficulty": {
+        "minFloor": 6,
+        "maxFloor": 10,
+        "enemyTier": 2,
+        "spawnMultiplier": 1.25
+      }
+    },
+
+    "Sewer": {
+      "id": "biome.sewer",
+      "displayName": "Sewer",
+      "tileset": "src/Assets/Tilesets/Sewer.png",
+
+      "chunkPools": {
+        "rooms": [
+          "room_generic",
+          "room_trap",
+          "room_puzzle"
+        ],
+        "corridors": [
+          "corridor_y",
+          "corridor_xy",
+          "rope_up"
+        ],
+        "special": [
+          "room_challenge",
+          "room_elite"
+        ]
+      },
+
+      "spawnPools": {
+        "basic_enemy": {
+          "003": 5,
+          "005": 5
+        },
+        "elite_enemy": {
+          "005": 3
+        },
+        "treasure_common": {
+          "001": 5,
+          "003": 5
+        },
+        "treasure_rare": {
+          "003": 3
+        }
+      },
+
+      "difficulty": {
+        "minFloor": 11,
+        "maxFloor": 15,
+        "enemyTier": 3,
+        "spawnMultiplier": 1.5
+      }
+    }
+  }
+}

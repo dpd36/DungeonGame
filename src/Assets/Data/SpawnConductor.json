@@ -1,0 +1,17 @@
+{
+  "spawnConductor": {
+    "monster": {
+      "basic_enemy": ["003", "005"],
+      "elite_enemy": ["005"]
+    },
+
+    "treasure": {
+      "treasure_common": ["001", "003"],
+      "treasure_rare": ["003"]
+    },
+
+    "player": {
+      "default": ["player"]
+    }
+  }
+}

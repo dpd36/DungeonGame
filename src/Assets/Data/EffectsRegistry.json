@@ -1,0 +1,75 @@
+{
+  "effects": {
+    "hit_spark": {
+      "sprite": "Effects/HitSpark",
+      "frames": [0, 1, 2, 3],
+      "frameTime": 0.05,
+      "loop": false,
+      "audio": "hit_enemy"
+    },
+
+    "player_hit": {
+      "sprite": "Effects/PlayerHit",
+      "frames": [0, 1, 2],
+      "frameTime": 0.06,
+      "loop": false,
+      "audio": "hit_player"
+    },
+
+    "enemy_death": {
+      "sprite": "Effects/EnemyDeath",
+      "frames": [0, 1, 2, 3, 4],
+      "frameTime": 0.07,
+      "loop": false,
+      "audio": "enemy_death"
+    },
+
+    "breakable_shatter": {
+      "sprite": "Effects/Shatter",
+      "frames": [0, 1, 2, 3],
+      "frameTime": 0.06,
+      "loop": false,
+      "audio": "breakable_shatter"
+    },
+
+    "treasure_pickup": {
+      "sprite": "Effects/TreasurePickup",
+      "frames": [0, 1, 2],
+      "frameTime": 0.08,
+      "loop": false,
+      "audio": "treasure_pickup"
+    },
+
+    "potion_drink": {
+      "sprite": "Effects/PotionDrink",
+      "frames": [0, 1, 2],
+      "frameTime": 0.08,
+      "loop": false,
+      "audio": "potion_drink"
+    },
+
+    "hazard_spikes": {
+      "sprite": "Effects/Spikes",
+      "frames": [0, 1, 2],
+      "frameTime": 0.06,
+      "loop": false,
+      "audio": "hazard_spikes"
+    },
+
+    "door_open": {
+      "sprite": "Effects/DoorOpen",
+      "frames": [0, 1, 2, 3],
+      "frameTime": 0.07,
+      "loop": false,
+      "audio": "door_open"
+    },
+
+    "switch_activate": {
+      "sprite": "Effects/SwitchActivate",
+      "frames": [0, 1, 2],
+      "frameTime": 0.06,
+      "loop": false,
+      "audio": "switch_activate"
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "animations": {
+    "player": {
+      "idle": {
+        "sprite": "Player/Player",
+        "frames": [0, 1, 2, 3],
+        "frameTime": 0.12,
+        "loop": true
+      },
+      "run": {
+        "sprite": "Player/Player",
+        "frames": [4, 5, 6, 7, 8, 9],
+        "frameTime": 0.08,
+        "loop": true
+      },
+      "jump": {
+        "sprite": "Player/Player",
+        "frames": [10],
+        "frameTime": 0.1,
+        "loop": false
+      },
+      "fall": {
+        "sprite": "Player/Player",
+        "frames": [11],
+        "frameTime": 0.1,
+        "loop": false
+      },
+      "attack": {
+        "sprite": "Player/Player",
+        "frames": [12, 13, 14],
+        "frameTime": 0.07,
+        "loop": false
+      },
+      "hurt": {
+        "sprite": "Player/Player",
+        "frames": [15],
+        "frameTime": 0.1,
+        "loop": false
+      },
+      "death": {
+        "sprite": "Player/Player",
+        "frames": [16, 17, 18, 19],
+        "frameTime": 0.12,
+        "loop": false
+      }
+    },
+
+    "monster_003": {
+      "idle": {
+        "sprite": "Monsters/Goblin",
+        "frames": [0, 1, 2, 3],
+        "frameTime": 0.14,
+        "loop": true
+      },
+      "walk": {
+        "sprite": "Monsters/Goblin",
+        "frames": [4, 5, 6, 7],
+        "frameTime": 0.1,
+        "loop": true
+      },
+      "attack": {
+        "sprite": "Monsters/Goblin",
+        "frames": [8, 9, 10],
+        "frameTime": 0.09,
+        "loop": false
+      },
+      "death": {
+        "sprite": "Monsters/Goblin",
+        "frames": [11, 12, 13],
+        "frameTime": 0.12,
+        "loop": false
+      }
+    },
+
+    "monster_005": {
+      "idle": {
+        "sprite": "Monsters/Skeleton",
+        "frames": [0, 1, 2, 3],
+        "frameTime": 0.16,
+        "loop": true
+      },
+      "walk": {
+        "sprite": "Monsters/Skeleton",
+        "frames": [4, 5, 6, 7],
+        "frameTime": 0.11,
+        "loop": true
+      },
+      "attack": {
+        "sprite": "Monsters/Skeleton",
+        "frames": [8, 9, 10],
+        "frameTime": 0.1,
+        "loop": false
+      },
+      "death": {
+        "sprite": "Monsters/Skeleton",
+        "frames": [11, 12, 13, 14],
+        "frameTime": 0.13,
+        "loop": false
+      }
+    },
+
+    "treasure_001": {
+      "idle": {
+        "sprite": "Items/Gold",
+        "frames": [0, 1, 2, 3],
+        "frameTime": 0.15,
+        "loop": true
+      }
+    },
+
+    "treasure_003": {
+      "idle": {
+        "sprite": "Items/Potion1",
+        "frames": [0, 1, 2, 3],
+        "frameTime": 0.15,
+        "loop": true
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "1001000": {
+    "name": "Barbarian",
+    "category": "Player",
+    "entityConfig": "src/Assets/Entities/Players/Barbarian_Stats.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/Players/Barbarian_Sprites.json",
+    "textureRoot": "src/Assets/Sprites/Players/Barbarian/"
+  },
+
+  "1030000": {
+    "name": "Goblin",
+    "category": "Monster",
+    "entityConfig": "src/Assets/Entities/Monsters/Goblin_Stats.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/Monsters/Goblin/Goblin_Sprites.json",
+    "textureRoot": "src/Assets/Sprites/Monsters/Goblin/"
+  },
+
+  "2010000": {
+    "name": "Gold",
+    "category": "Item",
+    "entityConfig": "src/Assets/Entities/Items/GoldCoinsPile.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/InventoryItems/GoldCoinsPile_Sprite.json",
+    "textureRoot": "src/Assets/Sprites/InventoryItems/"
+  },
+
+  "2010001": {
+    "name": "PotionSmall",
+    "category": "Item",
+    "entityConfig": "src/Assets/Entities/Items/Potion1.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/InventoryItems/Potion1_Sprite.json",
+    "textureRoot": "src/Assets/Sprites/InventoryItems/"
+  }
+}

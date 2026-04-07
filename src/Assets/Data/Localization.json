@@ -1,0 +1,42 @@
+{
+  "localization": {
+    "language": "en",
+
+    "ui": {
+      "health": "Health",
+      "inventory": "Inventory",
+      "pause": "Pause",
+      "resume": "Resume",
+      "settings": "Settings",
+      "quit": "Quit",
+      "audio": "Audio",
+      "video": "Video",
+      "controls": "Controls"
+    },
+
+    "biomes": {
+      "biome.dungeon": "Dungeon",
+      "biome.crypt": "Crypt",
+      "biome.sewer": "Sewer"
+    },
+
+    "monsters": {
+      "003": "Goblin",
+      "005": "Skeleton"
+    },
+
+    "treasure": {
+      "001": "Gold",
+      "003": "Potion"
+    },
+
+    "messages": {
+      "door_locked": "The door is locked.",
+      "need_key": "You need a key.",
+      "picked_up": "Picked up:",
+      "inventory_full": "Inventory is full.",
+      "player_dead": "You have fallen.",
+      "level_complete": "Floor cleared!"
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "ui": {
+    "hud": {
+      "healthBar": {
+        "enabled": true,
+        "position": { "x": 20, "y": 20 },
+        "width": 160,
+        "height": 20,
+        "color": "#FF3B30",
+        "backgroundColor": "#000000"
+      },
+
+      "staminaBar": {
+        "enabled": false,
+        "position": { "x": 20, "y": 50 },
+        "width": 160,
+        "height": 16,
+        "color": "#34C759",
+        "backgroundColor": "#000000"
+      },
+
+      "inventory": {
+        "enabled": true,
+        "slotSize": 32,
+        "slotSpacing": 4,
+        "position": { "x": 20, "y": 400 }
+      },
+
+      "minimap": {
+        "enabled": true,
+        "position": { "x": 900, "y": 20 },
+        "width": 180,
+        "height": 180,
+        "borderColor": "#FFFFFF"
+      }
+    },
+
+    "damageNumbers": {
+      "enabled": true,
+      "font": "Fonts/Default",
+      "color": "#FFFFFF",
+      "critColor": "#FFD700",
+      "lifetime": 0.6,
+      "riseSpeed": 24.0
+    },
+
+    "fonts": {
+      "default": "Assets/Fonts/Default.ttf",
+      "title": "Assets/Fonts/Title.ttf"
+    },
+
+    "menus": {
+      "pauseMenu": {
+        "backgroundColor": "#000000AA",
+        "options": [
+          "resume",
+          "settings",
+          "quit"
+        ]
+      },
+
+      "settingsMenu": {
+        "sections": [
+          "audio",
+          "video",
+          "controls"
+        ]
+      }
+    }
+  }
+}

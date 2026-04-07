@@ -1,0 +1,29 @@
+{
+  "controls": {
+    "keyboard": {
+      "moveLeft": "A",
+      "moveRight": "D",
+      "jump": "Space",
+      "attack": "J",
+      "interact": "E",
+      "inventory": "I",
+      "pause": "Escape"
+    },
+
+    "controller": {
+      "moveHorizontal": "LeftStickX",
+      "jump": "A",
+      "attack": "X",
+      "interact": "Y",
+      "inventory": "Select",
+      "pause": "Start"
+    },
+
+    "input": {
+      "deadzone": 0.2,
+      "repeatDelay": 0.25,
+      "repeatRate": 0.08,
+      "bufferTime": 0.12
+    }
+  }
+}
