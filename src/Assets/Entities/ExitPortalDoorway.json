@@ -1,0 +1,27 @@
+{
+  "name": "ExitPortalDoorway",
+
+  "components": {
+    "TransformComponent": {
+      "x": 0,
+      "y": 0
+    },
+
+    "SpriteComponent": {
+      "sprite": "stone_doorway",
+      "currentAnimation": "idle",
+      "pivotX": 0.5,
+      "pivotY": 1.0,
+      "scale": 1.0
+    },
+
+    "TriggerComponent": {
+      "type": "exit",
+      "radius": 8
+    },
+
+    "ExitComponent": {
+      "nextFloor": "next_floor"
+    }
+  }
+}

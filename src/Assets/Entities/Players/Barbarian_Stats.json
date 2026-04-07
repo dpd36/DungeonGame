@@ -1,0 +1,109 @@
+{
+  "name": "Barbarian",
+
+  "spriteData": "src/Assets/Data/SpriteData/Players/Barbarian_Sprites.json",
+
+  "components": {
+
+    "Corpse": {
+      "spriteData": "src/Assets/Data/SpriteData/Players/Barbarian_Sprites.json",
+      "animation": "death"
+    },
+
+    "Transform": {
+      "x": 100.0,
+      "y": 400.0
+    },
+
+    "Sprite": {
+      "scaleX": 1.5,
+      "scaleY": 1.5,
+      "rotation": 0.0,
+
+      "pivotX": 0.5,
+      "pivotY": 1.0,
+
+      "feetOffsetFromBottom": 18.0
+    },
+
+    "Physics": {
+      "vx": 0.0,
+      "vy": 0.0,
+      "ax": 0.0,
+      "ay": 0.0,
+      "mass": 1.0,
+      "friction": 0.4,
+      "gravityEnabled": true,
+      "gravityScale": 100.0,
+      "damping": 0.15
+    },
+
+    "Input": {},
+
+    "PlayerState": {
+      "state": "Idle"
+    },
+
+    "Facing": {
+      "dir": "South"
+    },
+
+    "Collision": {
+      "width": 40.0,
+      "height": 80.0,
+      "isSolid": true,
+      "offsetY": -8.0
+    },
+
+    "Hurtbox": {
+      "width": 40.0,
+      "height": 80.0,
+      "offsetX": 0.0,
+      "offsetY": -8.0,
+      "active": true,
+      "team": 0,
+      "damageMultiplier": 1.0,
+      "staggerResistance": 0.0
+    },
+
+    "Hitbox": {
+      "width": 50.0,
+      "height": 40.0,
+      "offsetX": 20.0,
+      "offsetY": -40.0,
+      "active": false,
+      "team": 0,
+      "knockbackX": 1.0,
+      "knockbackY": 0.0,
+      "knockbackStrength": 250.0,
+      "hitCooldown": 0.0,
+      "singleHit": true
+    },
+
+    "Health": {
+      "current": 100,
+      "maxHP": 100
+    },
+
+    "CombatStats": {
+      "attackDamage": 10
+    },
+
+    "MovementStats": {
+      "walkSpeed": 180.0,
+      "runSpeed": 380.0,
+      "acceleration": 1000.0,
+      "airControl": 0.65,
+      "jumpImpulse": 400.0,
+      "coyoteTime": 0.10,
+      "jumpBufferTime": 0.20,
+      "dashSpeed": 600.0,
+      "dashDuration": 0.3
+    },
+
+    "PlayerTag": {
+      "playerIndex": 0,
+      "isLocal": true
+    }
+  }
+}

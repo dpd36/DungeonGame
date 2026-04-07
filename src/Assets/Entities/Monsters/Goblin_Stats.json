@@ -1,0 +1,132 @@
+{
+  "name": "Goblin",
+  "spriteData": "src/Assets/Data/SpriteData/Monsters/Goblin/Goblin_Sprites.json",
+
+  "components": {
+
+    "Corpse": {
+      "spriteData": "src/Assets/Data/SpriteData/Monsters/Goblin/Goblin_Sprites.json",
+      "animation": "death"
+    },
+
+    "Transform": {
+      "x": 0,
+      "y": 0
+    },
+
+    "Sprite": {
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "rotation": 0.0
+    },
+
+    "Physics": {
+      "vx": 0.0,
+      "vy": 0.0,
+      "speedBoost": 0.0,
+
+      "ax": 0.0,
+      "ay": 0.0,
+
+      "gravityEnabled": true,
+      "gravityScale": 20.0,
+
+      "damping": 0.95,
+      "isGrounded": false,
+
+      "mass": 1.0,
+      "friction": 0.98
+    },
+
+    "MovementStats": {
+      "walkSpeed": 1.2,
+      "runSpeed": 2.0,
+      "acceleration": 30.0,
+      "deceleration": 20.0,
+      "airControl": 0.5
+    },
+
+    "CombatStats": {
+      "maxHealth": 20,
+      "health": 20,
+      "attackDamage": 4,
+      "attackCooldown": 0.8,
+      "attackTimer": 0.0,
+      "invincibilityTimer": 0.0,
+      "hurtCooldown": 0.0
+    },
+
+    "Health": {
+      "maxHP": 20,
+      "current": 20
+    },
+
+    "Hurtbox": {
+      "offsetX": -6,
+      "offsetY": -14,
+      "width": 12,
+      "height": 16,
+      "active": true,
+      "team": 1,
+      "disableTimer": 0.0,
+      "damageMultiplier": 1.0,
+      "staggerResistance": 0.0
+    },
+
+    "Hitbox": {
+      "offsetX": 8,
+      "offsetY": -10,
+      "width": 10,
+      "height": 10,
+      "damage": 4,
+
+      "knockbackX": 1.0,
+      "knockbackY": -0.3,
+      "knockbackStrength": 120.0,
+
+      "active": false,
+      "team": 1,
+      "lifetime": 0.0,
+      "singleHit": true,
+      "hitCooldown": 0.15
+    },
+
+    "Facing": {
+      "dir": "East",
+      "previousDir": "East",
+      "justChangedDirection": false,
+      "turnTimer": 0.0
+    },
+
+    "EnemyTag": {
+      "baseType": "Goblin",
+      "displayName": "Goblin"
+    },
+
+    "AIState": {
+      "state": "Idle",
+      "stateTimer": 0.0
+    },
+
+    "AIVision": {
+      "radius": 200.0,
+      "loseSightTime": 1.0,
+      "loseSightTimer": 0.0
+    },
+
+    "AITarget": {
+      "target": 0
+    },
+
+    "AIPatrol": {
+      "waypoints": [
+        [0, 0],
+        [40, 0],
+        [40, -20],
+        [0, -20]
+      ],
+      "current": 0,
+      "waitTimer": 0.0
+    }
+  }
+}
