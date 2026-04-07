@@ -1,1 +1,289 @@
+/**
+ * @file AISystem.cpp
+ * @brief Implementation of entity‑driven AI behavior (Idle, Patrol, Chase, Attack, Flee).
+ */
+
 #include "ECS/Systems/AISystem.h"
+
+#include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/PhysicsComponent.h"
+#include "ECS/Components/FacingComponent.h"
+#include "ECS/Components/PlayerTag.h"
+
+#include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/AIVisionComponent.h"
+#include "ECS/Components/AIPatrolComponent.h"
+#include "ECS/Components/AITargetComponent.h"
+#include "ECS/Components/CombatStatsComponent.h"
+#include "ECS/Components/HitboxComponent.h"
+
+#include "Engine/Rendering/Direction.h"
+
+#include <cmath>
+
+namespace ECS
+{
+    // ------------------------------------------------------------
+    // Helper: Normalize vector (dx, dy)
+    // ------------------------------------------------------------
+    static inline void Normalize(float& dx, float& dy)
+    {
+        float len = std::sqrt(dx * dx + dy * dy);
+        if (len > 0.0001f)
+        {
+            dx /= len;
+            dy /= len;
+        }
+        else
+        {
+            dx = 0.0f;
+            dy = 0.0f;
+        }
+    }
+
+    void AISystem::Update(EntityRegistry& registry,
+                          ComponentManager& components,
+                          float dt)
+    {
+        using namespace ECS;
+
+        // ------------------------------------------------------------
+        // Locate the player (assumes one player entity)
+        // ------------------------------------------------------------
+        ECS::Entity player{ ECS::INVALID_ENTITY };
+
+        components.ForEach<PlayerTag>(
+            [&](ECS::Entity e, PlayerTag&)
+            {
+                player = e;   // e is already an Entity, not an ID
+            }
+        );
+
+        // If no player found, abort AI update
+        if (player.id == ECS::INVALID_ENTITY)
+            return;
+
+        // Safe: player is a valid Entity
+        auto& playerTr = components.Get<TransformComponent>(player);
+
+
+        // ------------------------------------------------------------
+        // Process all AI entities
+        // ------------------------------------------------------------
+        components.ForEach<AIStateComponent>(
+            [&](Entity e, AIStateComponent& ai)
+            {
+                // Required components
+                if (!components.Has<TransformComponent>(e) ||
+                    !components.Has<PhysicsComponent>(e) ||
+                    !components.Has<FacingComponent>(e))
+                {
+                    return;
+                }
+
+                auto& tr   = components.Get<TransformComponent>(e);
+                auto& phys = components.Get<PhysicsComponent>(e);
+                auto& face = components.Get<FacingComponent>(e);
+
+                ai.stateTimer += dt;
+
+                // Optional components
+                AIVisionComponent* vision = components.Has<AIVisionComponent>(e)
+                                            ? &components.Get<AIVisionComponent>(e)
+                                            : nullptr;
+
+                AIPatrolComponent* patrol = components.Has<AIPatrolComponent>(e)
+                                            ? &components.Get<AIPatrolComponent>(e)
+                                            : nullptr;
+
+                AITargetComponent* target = components.Has<AITargetComponent>(e)
+                                            ? &components.Get<AITargetComponent>(e)
+                                            : nullptr;
+
+                CombatStatsComponent* combat = components.Has<CombatStatsComponent>(e)
+                                               ? &components.Get<CombatStatsComponent>(e)
+                                               : nullptr;
+
+                HitboxComponent* hitbox = components.Has<HitboxComponent>(e)
+                                          ? &components.Get<HitboxComponent>(e)
+                                          : nullptr;
+
+                // ------------------------------------------------------------
+                // PLAYER DETECTION
+                // ------------------------------------------------------------
+                bool seesPlayer = false;
+
+                if (vision)
+                {
+                    float dx = playerTr.x - tr.x;
+                    float dy = playerTr.y - tr.y;
+                    float dist2 = dx * dx + dy * dy;
+
+                    if (dist2 <= vision->radius * vision->radius)
+                    {
+                        seesPlayer = true;
+                        vision->loseSightTimer = 0.0f;
+
+                        if (target)
+                            target->target = player.id;
+                    }
+                    else
+                    {
+                        vision->loseSightTimer += dt;
+                        if (vision->loseSightTimer > vision->loseSightTime)
+                            seesPlayer = false;
+                    }
+                }
+
+                // ------------------------------------------------------------
+                // STATE MACHINE
+                // ------------------------------------------------------------
+                switch (ai.state)
+                {
+                    // --------------------------------------------------------
+                    // IDLE
+                    // --------------------------------------------------------
+                    case AIState::Idle:
+                    {
+                        if (seesPlayer)
+                        {
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
+                        }
+                        else if (patrol && !patrol->waypoints.empty())
+                        {
+                            ai.state = AIState::Patrol;
+                            ai.stateTimer = 0.0f;
+                        }
+                        break;
+                    }
+
+                    // --------------------------------------------------------
+                    // PATROL
+                    // --------------------------------------------------------
+                    case AIState::Patrol:
+                    {
+                        if (seesPlayer)
+                        {
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
+                            break;
+                        }
+
+                        if (patrol && !patrol->waypoints.empty())
+                        {
+                            auto [tx, ty] = patrol->waypoints[patrol->current];
+
+                            float dx = tx - tr.x;
+                            float dy = ty - tr.y;
+                            Normalize(dx, dy);
+
+                            phys.ax += dx * 60.0f;
+                            phys.ay += dy * 60.0f;
+
+                            face.dir = Game::Direction::FromVector(dx, dy);
+
+                            // Arrived at waypoint?
+                            float dist = std::hypot(tx - tr.x, ty - tr.y);
+                            if (dist < 4.0f)
+                            {
+                                patrol->waitTimer += dt;
+                                if (patrol->waitTimer > 1.0f)
+                                {
+                                    patrol->current = (patrol->current + 1) % patrol->waypoints.size();
+                                    patrol->waitTimer = 0.0f;
+                                }
+                            }
+                        }
+                        break;
+                    }
+
+                    // --------------------------------------------------------
+                    // CHASE
+                    // --------------------------------------------------------
+                    case AIState::Chase:
+                    {
+                        float dx = playerTr.x - tr.x;
+                        float dy = playerTr.y - tr.y;
+                        float dist = std::hypot(dx, dy);
+
+                        Normalize(dx, dy);
+
+                        phys.ax += dx * 90.0f;
+                        phys.ay += dy * 90.0f;
+
+                        face.dir = Game::Direction::FromVector(dx, dy);
+
+                        if (dist < 40.0f)
+                        {
+                            ai.state = AIState::Attack;
+                            ai.stateTimer = 0.0f;
+                        }
+
+                        if (!seesPlayer)
+                        {
+                            ai.state = AIState::Idle;
+                            ai.stateTimer = 0.0f;
+                        }
+
+                        break;
+                    }
+
+                    // --------------------------------------------------------
+                    // ATTACK
+                    // --------------------------------------------------------
+                    case AIState::Attack:
+                    {
+                        // Drive attack timing + hitbox activation
+                        if (combat)
+                        {
+                            if (combat->attackTimer <= 0.0f)
+                            {
+                                if (hitbox)
+                                    hitbox->active = true; // CombatSystem will consume this
+
+                                combat->attackTimer = combat->attackCooldown;
+                            }
+
+                            combat->attackTimer -= dt;
+                            if (combat->attackTimer < 0.0f)
+                                combat->attackTimer = 0.0f;
+                        }
+
+                        // Simple attack window → back to chase
+                        if (ai.stateTimer > 0.5f)
+                        {
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
+                        }
+                        break;
+                    }
+
+                    // --------------------------------------------------------
+                    // FLEE
+                    // --------------------------------------------------------
+                    case AIState::Flee:
+                    {
+                        float dx = tr.x - playerTr.x;
+                        float dy = tr.y - playerTr.y;
+                        Normalize(dx, dy);
+
+                        phys.ax += dx * 120.0f;
+                        phys.ay += dy * 120.0f;
+
+                        face.dir = Game::Direction::FromVector(dx, dy);
+
+                        float dist = std::hypot(playerTr.x - tr.x, playerTr.y - tr.y);
+                        if (dist > 200.0f)
+                        {
+                            ai.state = AIState::Idle;
+                            ai.stateTimer = 0.0f;
+                        }
+
+                        break;
+                    }
+                }
+            }
+        );
+    }
+}

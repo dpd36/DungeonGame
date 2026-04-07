@@ -1,0 +1,76 @@
+#pragma once
+
+#include "ECS/System.h"
+#include "ECS/Entity.h"
+#include "ECS/EntityRegistry.h"
+#include "ECS/ComponentManager.h"
+
+#include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/PlayerTag.h"
+#include "Game/World/Tilemap.h"
+#include "Engine/Rendering/Renderer.h"
+
+class Camera;
+
+/**
+ * @file CameraSystem.h
+ * @brief Positions the camera based on the *local* player's Transform.
+ *
+ * Behavior:
+ *   - Finds the entity with PlayerTag.isLocal == true.
+ *   - Reads its TransformComponent.x/y.
+ *   - Centers the Camera on that world position.
+ *
+ * Multiplayer:
+ *   - Only the local player's Transform controls the camera.
+ *
+ * Single-player:
+ *   - The single player entity has isLocal = true, so behavior is identical.
+ *
+ * This system does NOT:
+ *   - Move entities
+ *   - Handle zoom, shake, smoothing, or interpolation
+ *   - Modify any components
+ *
+ * Execution order:
+ *   - Should run AFTER movement/physics systems (so camera follows updated positions)
+ *   - Should run BEFORE RenderSystem (so renderer uses correct camera transform)
+ */
+
+namespace Engine { class Camera; } 
+
+namespace Game
+{
+    class CameraSystem : public ECS::System
+    {
+    public:
+            CameraSystem(Game::Tilemap* tilemap, float screenWidth, float screenHeight)
+            : ECS::System(ECS::SystemPhase::Logic)
+            , m_tilemap(tilemap)
+            , m_screenWidth(screenWidth)
+            , m_screenHeight(screenHeight) {}
+
+        /**
+         * @brief Assigns the camera instance this system will control.
+         */
+        void SetCamera(Engine::Camera* camera) { m_camera = camera; }
+
+        /**
+         * @brief Called once per frame by the GameControlLoop.
+         *
+         * @param registry   Entity registry for active entity queries.
+         * @param components Component storage for accessing PlayerTag + Transform.
+         * @param deltaTime  Unused (camera is instantaneous).
+         */
+        void Update(ECS::EntityRegistry& registry,
+                    ECS::ComponentManager& components,
+                    float deltaTime) override;
+
+    private:
+        Engine::Camera* m_camera = nullptr; ///< Camera to be positioned each frame.
+        Game::Tilemap* m_tilemap;
+        float    m_screenWidth;
+        float    m_screenHeight;
+
+    };
+} // namespace Game

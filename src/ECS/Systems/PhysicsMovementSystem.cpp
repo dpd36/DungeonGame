@@ -1,0 +1,142 @@
+#include "ECS/Systems/PhysicsMovementSystem.h"
+#include "ECS/Components/PhysicsComponent.h"
+#include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/InputComponent.h"
+#include "ECS/Components/MovementStatsComponent.h"
+#include "Engine/DebugSystem/DebugOverlay.h"
+
+#include <cmath>
+#include <algorithm>
+
+/**
+ * ============================================================================
+ * @file PhysicsMovementSystem.cpp
+ * @brief Implementation of fixed‑step physics movement.
+ *
+ * PhysicsMovementSystem applies acceleration, gravity, and velocity integration.
+ * It does NOT resolve collisions or apply friction — those are handled by
+ * CollisionSystem and PhysicsPostSystem respectively.
+ *
+ * ============================================================================
+ */
+
+namespace ECS
+{
+    void PhysicsMovementSystem::Update(EntityRegistry& registry,
+                                       ComponentManager& components,
+                                       float dt)
+    {
+        ApplyHorizontalMovement(registry, components, dt);
+        ApplyGravity(registry, components, dt);
+        IntegrateVelocity(registry, components, dt);
+        ApplyMovement(registry, components, dt);
+    }
+
+    // -------------------------------------------------------------------------
+    // Horizontal Acceleration
+    // -------------------------------------------------------------------------
+    void PhysicsMovementSystem::ApplyHorizontalMovement(EntityRegistry&,
+                                                        ComponentManager& components,
+                                                        float dt)
+    {
+        components.ForEach<PhysicsComponent>(
+            [&](Entity e, PhysicsComponent& phys)
+            {
+                if (!components.Has<InputComponent>(e) ||
+                    !components.Has<MovementStatsComponent>(e))
+                    return;
+
+                auto& input = components.Get<InputComponent>(e);
+                auto& move  = components.Get<MovementStatsComponent>(e);
+
+                float inputDir = 0.0f;
+                if (input.moveX > 0)      inputDir = 1.0f;
+                else if (input.moveX < 0) inputDir = -1.0f;
+
+                if (inputDir == 0.0f)
+                    return;
+
+                const float targetVx = inputDir * move.runSpeed;
+
+                float accel = phys.isGrounded
+                            ? move.acceleration
+                            : move.acceleration * move.airControl;
+
+                const float maxStep = accel * dt;
+                const float dv      = targetVx - phys.vx;
+
+                phys.vx += std::clamp(dv, -maxStep, maxStep);
+
+                float maxControlledSpeed = move.runSpeed + phys.speedBoost;
+
+                phys.vx = std::clamp(phys.vx,
+                                     -maxControlledSpeed,
+                                      maxControlledSpeed);
+
+                Game::DebugOverlay::Get().LogInfo(
+                    "physics",
+                    "[Movement] e=" + std::to_string(e.id) +
+                    " vx=" + std::to_string(phys.vx) +
+                    " target=" + std::to_string(targetVx) +
+                    " accel=" + std::to_string(accel) +
+                    " grounded=" + std::to_string(phys.isGrounded) +
+                    " input=" + std::to_string(inputDir)
+                );
+            }
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // Gravity
+    // -------------------------------------------------------------------------
+    void PhysicsMovementSystem::ApplyGravity(EntityRegistry&,
+                                             ComponentManager& components,
+                                             float dt)
+    {
+        components.ForEach<PhysicsComponent>(
+            [&](Entity, PhysicsComponent& phys)
+            {
+                if (!phys.gravityEnabled)
+                    return;
+
+                constexpr float BASE_GRAVITY = 9.81f;
+                phys.vy += BASE_GRAVITY * phys.gravityScale * dt;
+
+                const float maxFall = 800.0f;
+                if (phys.vy > maxFall)
+                    phys.vy = maxFall;
+            }
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // Velocity Integration (reserved for future forces)
+    // -------------------------------------------------------------------------
+    void PhysicsMovementSystem::IntegrateVelocity(EntityRegistry&,
+                                                  ComponentManager&,
+                                                  float /*dt*/)
+    {
+        // Future: drag, knockback decay, wind, water resistance, etc.
+    }
+
+    // -------------------------------------------------------------------------
+    // Apply Velocity to Transform
+    // -------------------------------------------------------------------------
+    void PhysicsMovementSystem::ApplyMovement(EntityRegistry&,
+                                              ComponentManager& components,
+                                              float dt)
+    {
+        components.ForEach<PhysicsComponent>(
+            [&](Entity e, PhysicsComponent& phys)
+            {
+                if (!components.Has<TransformComponent>(e))
+                    return;
+
+                auto& transform = components.Get<TransformComponent>(e);
+
+                transform.x += phys.vx * dt;
+                transform.y += phys.vy * dt;
+            }
+        );
+    }
+}
