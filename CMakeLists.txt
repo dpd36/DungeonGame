@@ -10,22 +10,24 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # ------------------------------------------------------------
 set(GAME_SOURCES
     # Entry point
-    ${PROJECT_SOURCE_DIR}/src/Main.cpp
+    ${PROJECT_SOURCE_DIR}/src/main.cpp
+
+    # Engine
+    ${PROJECT_SOURCE_DIR}/src/Engine/Paths.cpp
 
     # Engine/Core
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/SDLWrapper.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/Time.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/FileSystem.cpp
 
     # Engine/DebugSystem
     ${PROJECT_SOURCE_DIR}/src/Engine/DebugSystem/DebugOverlay.cpp
 
     # Engine/Input
     ${PROJECT_SOURCE_DIR}/src/Engine/Input/InputHandler.cpp
-    ${PROJECT_SOURCE_DIR}/src/Engine/Input/InputSystem.cpp
 
     # Engine/Physics
-    ${PROJECT_SOURCE_DIR}/src/Engine/Physics/CollisionSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Physics/TilemapCollision.cpp
 
     # Engine/Rendering
@@ -33,49 +35,44 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Renderer.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TextureManager.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TileRenderer.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/SpriteSheet.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/SpriteSheetCache.cpp
 
     # Engine/Resources
-    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/AssetLoader.cpp
-    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/ChunkTemplateLoader.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/SpriteDataLoader.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/DebugConfig.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/DebugConfigLoader.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/Tileset.cpp
-    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/TilesetLoader.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/TilesetRegistry.cpp
 
-    # ECS
+    # ECS Core
     ${PROJECT_SOURCE_DIR}/src/ECS/EntityRegistry.cpp
+
+    # ------------------------------------------------------------
+    # ECS Systems (FULL LIST — matches your filesystem)
+    # ------------------------------------------------------------
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AISystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AnimationSelectionSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AnimationSystem.cpp
-    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CameraSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CollisionSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CombatSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/DamageSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/EntityStateSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/DashInputSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/FacingSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/InputSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/MovementSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/NetworkSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsMovementSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsPostSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/RendererSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CorpseSystem.cpp
+    
 
-
-    # Game/Player
-    ${PROJECT_SOURCE_DIR}/src/Game/Player/Player.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Player/AttackHitbox/AttackHitbox.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Player/CombatComponent/CombatComponent.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Player/JumpController/JumpController.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerFSM.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerAttackingState.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerDashingState.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerFallingState.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerGroundedState.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Player/PlayerFSM/PlayerJumpingState.cpp
-
-    # Game/Systems/Enemy
-    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Enemy/Enemy.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Enemy/EnemyHealth.cpp
-
-    # Game/Systems/Item
-    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Item/HealthPotion.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Item/Item.cpp
-    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Item/ItemDropSystem.cpp
-
-    # Game/Systems/Level
-    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Level/LevelSystem.cpp
-
-    # Game/Systems/Loot
-    ${PROJECT_SOURCE_DIR}/src/Game/Systems/Loot/LootTable.cpp
+    # Game/Factories
+    ${PROJECT_SOURCE_DIR}/src/Game/Factories/MonsterFactory.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Factories/PlayerFactory.cpp
 
     # Game/World
     ${PROJECT_SOURCE_DIR}/src/Game/World/Chunk.cpp
@@ -85,16 +82,37 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapLoader.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/SpawnSafetySystem.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/Random.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/Spawner.cpp 
+    ${PROJECT_SOURCE_DIR}/src/Game/World/EntityLoader.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/EntityClassification.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/FloorDifficultyRules.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/BiomeSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/GameLoader.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/SpawnConductor.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/WorldGrid.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapRegistry.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/TileMetadataRegistry.cpp
+
+    # Game/System
+    ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
+
+    # Game/System/SystemLoader
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadBiomeSpawnRules.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadChunkRegistry.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadTileset.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadTileMetadata.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadEntityDataIndex.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadEntityTemplates.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadChunkTemplates.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadDebugConfig.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoaderHelpers.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSpriteData.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/SystemLoader.cpp
 
     # Game/World/Generation
-    ${PROJECT_SOURCE_DIR}/src/Game/World/Generation/Levelgenerator.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/Generation/LevelGenerator.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/Generation/MultiLayerBFSValidator.cpp
 
-    # Tests
-    ${PROJECT_SOURCE_DIR}/src/Tests/TestChunkLoading.cpp
-    ${PROJECT_SOURCE_DIR}/src/Tests/tests.cpp
-
-    # Config
-    ${PROJECT_SOURCE_DIR}/Config/RendererConfigLoader.cpp
 )
 
 # ------------------------------------------------------------
@@ -110,11 +128,12 @@ endif()
 # Include directories
 # ------------------------------------------------------------
 target_include_directories(dungeon_game PRIVATE
-    ${CMAKE_SOURCE_DIR}/Config
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/src/Engine
     ${PROJECT_SOURCE_DIR}/src/Game
+    ${PROJECT_SOURCE_DIR}/src/ECS
     ${PROJECT_SOURCE_DIR}/src/Tests
+    ${PROJECT_SOURCE_DIR}/Config
     ${PROJECT_SOURCE_DIR}/Thirdparty/Include
 )
 
@@ -143,6 +162,10 @@ add_custom_command(TARGET dungeon_game POST_BUILD
         $<TARGET_FILE_DIR:dungeon_game>/assets
 )
 
+#------------------------------------------------------------
+# Define PROJECT_ROOT for use in code (e.g., for loading config files)
+#------------------------------------------------------------
+add_definitions(-DPROJECT_ROOT="${CMAKE_SOURCE_DIR}")
 
 
 # ------------------------------------------------------------
