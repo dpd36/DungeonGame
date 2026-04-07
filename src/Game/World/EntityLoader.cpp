@@ -1,0 +1,481 @@
+/**
+ * ============================================================================
+ * @file EntityLoader.cpp
+ * @brief Implementation of the data‑driven entity construction pipeline.
+ *
+ * OVERVIEW
+ * --------
+ * EntityLoader performs ZERO file I/O and ZERO path resolution.
+ *
+ * SystemLoader is the ONLY subsystem that:
+ *   • Reads JSON files from disk
+ *   • Resolves project-relative paths to absolute paths
+ *   • Loads textures and sprite metadata
+ *   • Populates SpriteSheetCache
+ *
+ * EntityLoader:
+ *   • Consumes already-parsed JSON templates
+ *   • Constructs ECS entities
+ *   • Attaches components
+ *   • Resolves animations via SpriteSheetCache
+ *
+ * EntityLoader must NEVER:
+ *   • Read files
+ *   • Write files
+ *   • Resolve paths
+ *   • Call GetProjectPath()
+ *   • Perform any I/O
+ * ============================================================================
+ */
+
+#include "Game/World/EntityLoader.h"
+#include "Engine/Core/Logging/Log.h"
+#include "Engine/Rendering/SpriteSheetCache.h"
+#include "Game/System/SystemLoader/LoadEntityDataIndex.h"
+#include "Game/System/SystemLoader/LoadSpriteData.h"
+
+
+// Core ECS Components
+#include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/PhysicsComponent.h"
+#include "ECS/Components/InputComponent.h"
+#include "ECS/Components/CollisionComponent.h"
+#include "ECS/Components/CombatStatsComponent.h"
+#include "ECS/Components/HealthComponent.h"
+#include "ECS/Components/HitboxComponent.h"
+#include "ECS/Components/HurtboxComponent.h"
+#include "ECS/Components/SpriteComponent.h"
+#include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/FacingComponent.h"
+#include "ECS/Components/PlayerStateComponent.h"
+#include "ECS/Components/MovementStatsComponent.h"
+#include "ECS/Components/CorpseComponent.h"
+
+// AI Components
+#include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/AIPatrolComponent.h"
+#include "ECS/Components/AITargetComponent.h"
+#include "ECS/Components/AIVisionComponent.h"
+
+namespace Game
+{
+    using json = nlohmann::json;
+
+    // ============================================================================
+    // CONSTRUCTOR
+    // ============================================================================
+
+    EntityLoader::EntityLoader(ECS::EntityRegistry& registry,
+                               ECS::ComponentManager& components,
+                               TextureManager& textureManager)
+        : m_registry(registry)
+        , m_components(components)
+        , m_textureManager(textureManager)
+        , m_currentEntityDef()
+    {
+    }
+
+    // ============================================================================
+    // LOAD ENTITY FROM PARSED JSON
+    // ============================================================================
+
+    ECS::Entity EntityLoader::LoadFromJson(const json& root)
+    {
+        // Cache JSON for MonsterFactory overrides
+        m_lastJSON = root;
+
+        ECS::Entity e = m_registry.Create();
+
+        const json& comps = root["components"];
+
+        // Component Loads
+        if (comps.contains("Transform"))      LoadTransform(e, comps["Transform"]);
+        if (comps.contains("Physics"))        LoadPhysics(e, comps["Physics"]);
+        if (comps.contains("Input"))          LoadInput(e, comps["Input"]);
+        if (comps.contains("PlayerState"))    LoadPlayerState(e, comps["PlayerState"]);
+        if (comps.contains("Facing"))         LoadFacing(e, comps["Facing"]);
+        if (comps.contains("Collision"))      LoadCollision(e, comps["Collision"]);
+        if (comps.contains("Hurtbox"))        LoadHurtbox(e, comps["Hurtbox"]);
+        if (comps.contains("Hitbox"))         LoadHitbox(e, comps["Hitbox"]);
+        if (comps.contains("Health"))         LoadHealth(e, comps["Health"]);
+        if (comps.contains("CombatStats"))    LoadCombatStats(e, comps["CombatStats"]);
+        if (comps.contains("MovementStats"))  LoadMovementStats(e, comps["MovementStats"]);
+        if (comps.contains("Corpse"))         LoadCorpseComponent(e, comps["Corpse"]);
+
+        // Sprite (metadata only; sheets already loaded by SystemLoader)
+        if (comps.contains("Sprite"))
+            LoadSprite(e, comps["Sprite"]);
+
+        // PlayerTag
+        if (comps.contains("PlayerTag"))
+            LoadPlayerTag(e, comps["PlayerTag"]);
+
+        // Optional AI components
+        if (comps.contains("AIState"))   LoadAIState(e, comps["AIState"]);
+        if (comps.contains("AIPatrol"))  LoadAIPatrol(e, comps["AIPatrol"]);
+        if (comps.contains("AITarget"))  LoadAITarget(e, comps["AITarget"]);
+        if (comps.contains("AIVision"))  LoadAIVision(e, comps["AIVision"]);
+
+        return e;
+    }
+
+    // ============================================================================
+    // COMPONENT LOADERS
+    // ============================================================================
+
+    void EntityLoader::LoadPlayerTag(ECS::Entity e, const json& j)
+    {
+        ECS::PlayerTag c;
+        c.playerIndex = j.value("playerIndex", 0);
+        c.isLocal     = j.value("isLocal", true);
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadTransform(ECS::Entity e, const json& j)
+    {
+        ECS::TransformComponent c;
+        c.x = j.value("x", 0.0f);
+        c.y = j.value("y", 0.0f);
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadPhysics(ECS::Entity e, const json& j)
+    {
+        ECS::PhysicsComponent c;
+        c.vx             = j.value("vx", 0.0f);
+        c.vy             = j.value("vy", 0.0f);
+        c.ax             = j.value("ax", 0.0f);
+        c.ay             = j.value("ay", 0.0f);
+        c.mass           = j.value("mass", 1.0f);
+        c.friction       = j.value("friction", 0.4f);
+        c.gravityEnabled = j.value("gravityEnabled", true);
+        c.gravityScale   = j.value("gravityScale", 100.0f);
+        c.damping        = j.value("damping", 0.15f);
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadInput(ECS::Entity e, const json&)
+    {
+        ECS::InputComponent c;
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadPlayerState(ECS::Entity e, const json&)
+    {
+        ECS::PlayerStateComponent c;
+        c.state           = ECS::PlayerState::Idle;
+        c.previousState   = ECS::PlayerState::Idle;
+        c.stateTimer      = 0.0f;
+        c.coyoteTimer     = 0.0f;
+        c.jumpBufferTimer = 0.0f;
+        c.dashCooldown    = 0.0f;
+        c.attackCooldown  = 0.0f;
+        c.invulnTimer     = 0.0f;
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadFacing(ECS::Entity e, const json&)
+    {
+        ECS::FacingComponent c;
+        c.dir                  = Direction::South;
+        c.previousDir          = Direction::South;
+        c.justChangedDirection = false;
+        c.turnTimer            = 0.0f;
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadCollision(ECS::Entity e, const json& j)
+    {
+        ECS::CollisionComponent c;
+        c.width   = j.value("width", 40.0f);
+        c.height  = j.value("height", 80.0f);
+        c.isSolid = j.value("isSolid", true);
+        c.offsetY = j.value("offsetY", -8.0f);
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadHurtbox(ECS::Entity e, const json& j)
+    {
+        ECS::HurtboxComponent c;
+        c.width             = j.value("width", 40.0f);
+        c.height            = j.value("height", 80.0f);
+        c.offsetX           = j.value("offsetX", 0.0f);
+        c.offsetY           = j.value("offsetY", -8.0f);
+        c.active            = j.value("active", true);
+        c.team              = j.value("team", 0);
+        c.disableTimer      = 0.0f;
+        c.damageMultiplier  = j.value("damageMultiplier", 1.0f);
+        c.staggerResistance = j.value("staggerResistance", 0.0f);
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadHitbox(ECS::Entity e, const json& j)
+    {
+        ECS::HitboxComponent c;
+        c.width             = j.value("width", 50.0f);
+        c.height            = j.value("height", 40.0f);
+        c.offsetX           = j.value("offsetX", 20.0f);
+        c.offsetY           = j.value("offsetY", -40.0f);
+        c.active            = j.value("active", false);
+        c.team              = j.value("team", 0);
+        c.knockbackX        = j.value("knockbackX", 1.0f);
+        c.knockbackY        = j.value("knockbackY", 0.0f);
+        c.knockbackStrength = j.value("knockbackStrength", 250.0f);
+        c.hitCooldown       = j.value("hitCooldown", 0.0f);
+        c.singleHit         = j.value("singleHit", true);
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadHealth(ECS::Entity e, const json& j)
+    {
+        ECS::HealthComponent c;
+        c.current = j.value("current", 100);
+        c.maxHP   = j.value("maxHP", 100);
+        c.alive   = true;
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadCombatStats(ECS::Entity e, const json& j)
+    {
+        ECS::CombatStatsComponent c;
+        c.attackDamage       = j.value("attackDamage", 10);
+        c.invincibilityTimer = 0.0f;
+        c.hurtCooldown       = 0.0f;
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadMovementStats(ECS::Entity e, const json& j)
+    {
+        ECS::MovementStatsComponent c;
+        c.walkSpeed      = j.value("walkSpeed", 180.0f);
+        c.runSpeed       = j.value("runSpeed", 380.0f);
+        c.acceleration   = j.value("acceleration", 1000.0f);
+        c.airControl     = j.value("airControl", 0.65f);
+        c.jumpImpulse    = j.value("jumpImpulse", 400.0f);
+        c.coyoteTime     = j.value("coyoteTime", 0.10f);
+        c.jumpBufferTime = j.value("jumpBufferTime", 0.20f);
+        c.dashSpeed      = j.value("dashSpeed", 600.0f);
+        c.dashDuration   = j.value("dashDuration", 0.3f);
+        m_components.Add(e, c);
+    }
+
+    // ============================================================================
+    // SPRITE LOADER (NO PATHS, NO FILE I/O)
+    // ============================================================================
+    void EntityLoader::LoadSprite(ECS::Entity e,
+                                const json& jSprite)
+    {
+        ECS::SpriteComponent c;
+
+        // =========================================================================
+        // 1. EXPLICIT ANIMATIONS (if provided in entity JSON)
+        // =========================================================================
+        bool hasExplicitAnimations =
+            jSprite.contains("animations") &&
+            jSprite["animations"].is_object();
+
+        if (hasExplicitAnimations)
+        {
+            for (auto it = jSprite["animations"].begin();
+                it != jSprite["animations"].end();
+                ++it)
+            {
+                const std::string animName  = it.key();
+                const std::string sheetName = it.value().get<std::string>();
+
+                const Game::SpriteSheet* sheet =
+                    Game::SpriteSheetCache::Get(sheetName);
+
+                if (!sheet)
+                {
+                    Log::Error("EntityLoader",
+                            "SpriteSheet '%s' not found in cache for animation '%s'",
+                            sheetName.c_str(), animName.c_str());
+                    continue;
+                }
+
+                c.animations[animName] = *sheet;
+            }
+        }
+
+        // =========================================================================
+        // 2. AUTO-BIND ANIMATIONS (if entity JSON does NOT define them)
+        // =========================================================================
+        if (!hasExplicitAnimations)
+        {
+            //
+            // EntityLoader ALWAYS knows which entity it is loading.
+            // m_currentEntityDef.id is set by the factory before calling LoadFromJson().
+            //
+            const int entityID = m_currentEntityDef.id;
+
+            //
+            // Retrieve animationName → sheetName mapping from LoadSpriteData.cpp
+            //
+            const auto& sheetMap = Game::GetSheetsForEntity(entityID);
+
+            for (const auto& [animName, sheetName] : sheetMap)
+            {
+                const SpriteSheet* sheet = SpriteSheetCache::Get(sheetName);
+                if (sheet)
+                    c.animations[animName] = *sheet;
+            }
+
+            Log::Info("EntityLoader",
+                    "Auto-bound %zu animations for entity %u",
+                    c.animations.size(), (unsigned)e.id);
+        }
+
+        // =========================================================================
+        // 3. DEFAULT ANIMATION RESOLUTION
+        // =========================================================================
+        if (jSprite.contains("defaultAnimation") &&
+            jSprite["defaultAnimation"].is_string())
+        {
+            c.currentAnimation = jSprite["defaultAnimation"].get<std::string>();
+        }
+        else if (c.animations.find("idle_south") != c.animations.end())
+        {
+            c.currentAnimation = "idle_south";
+        }
+        else if (!c.animations.empty())
+        {
+            c.currentAnimation = c.animations.begin()->first;
+        }
+        else
+        {
+            c.currentAnimation = "";
+        }
+
+        // =========================================================================
+        // 4. RESOLVE ACTIVE SHEET POINTER
+        // =========================================================================
+        if (!c.currentAnimation.empty() &&
+            c.animations.find(c.currentAnimation) != c.animations.end())
+        {
+            c.sheet = &c.animations[c.currentAnimation];
+        }
+        else
+        {
+            c.sheet = nullptr;
+        }
+
+        c.lastAnimation = "";
+        c.currentFrame  = 0;
+        c.frameTimer    = 0.0f;
+
+        // =========================================================================
+        // 5. VISUAL TRANSFORMS
+        // =========================================================================
+        if (jSprite.contains("scaleX"))    c.scaleX = jSprite["scaleX"];
+        if (jSprite.contains("scaleY"))    c.scaleY = jSprite["scaleY"];
+        if (jSprite.contains("rotation"))  c.rotation = jSprite["rotation"];
+
+        if (jSprite.contains("pivotX"))    c.pivotX = jSprite["pivotX"];
+        if (jSprite.contains("pivotY"))    c.pivotY = jSprite["pivotY"];
+
+        if (jSprite.contains("pivot") && jSprite["pivot"].is_object())
+        {
+            const auto& jp = jSprite["pivot"];
+            c.pivotX = jp.value("x", c.pivotX);
+            c.pivotY = jp.value("y", c.pivotY);
+        }
+
+        if (jSprite.contains("feetOffsetFromBottom"))
+            c.feetOffsetFromBottom = jSprite["feetOffsetFromBottom"];
+
+        if (jSprite.contains("feet") && jSprite["feet"].is_object())
+        {
+            const auto& jf = jSprite["feet"];
+            c.feetOffsetFromBottom =
+                jf.value("offsetFromBottom", c.feetOffsetFromBottom);
+        }
+
+        m_components.Add(e, c);
+    }
+
+    // ============================================================================
+    // AI COMPONENT LOADERS
+    // ============================================================================
+
+    void EntityLoader::LoadAIState(ECS::Entity e, const json& j)
+    {
+        using namespace ECS;
+
+        AIStateComponent comp{};
+
+        if (j.contains("state") && j["state"].is_string())
+        {
+            const std::string s = j["state"];
+            if      (s == "Idle")   comp.state = AIState::Idle;
+            else if (s == "Patrol") comp.state = AIState::Patrol;
+            else if (s == "Chase")  comp.state = AIState::Chase;
+            else if (s == "Attack") comp.state = AIState::Attack;
+            else if (s == "Flee")   comp.state = AIState::Flee;
+        }
+
+        comp.stateTimer = j.value("stateTimer", 0.0f);
+
+        m_components.Add<AIStateComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadAIPatrol(ECS::Entity e, const json& j)
+    {
+        using namespace ECS;
+
+        AIPatrolComponent comp{};
+
+        if (j.contains("waypoints") && j["waypoints"].is_array())
+        {
+            for (const auto& wp : j["waypoints"])
+            {
+                if (wp.is_array() && wp.size() == 2)
+                {
+                    comp.waypoints.emplace_back(
+                        wp[0].get<float>(),
+                        wp[1].get<float>()
+                    );
+                }
+            }
+        }
+
+        comp.current   = j.value("current", 0);
+        comp.waitTimer = j.value("waitTimer", 0.0f);
+
+        m_components.Add<AIPatrolComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadAITarget(ECS::Entity e, const json& j)
+    {
+        using namespace ECS;
+
+        AITargetComponent comp{};
+        if (j.contains("target"))
+            comp.target = static_cast<Entity::ID>(j["target"].get<int>());
+
+        m_components.Add<AITargetComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadAIVision(ECS::Entity e, const json& j)
+    {
+        using namespace ECS;
+
+        AIVisionComponent comp{};
+        comp.radius         = j.value("radius", 200.0f);
+        comp.loseSightTime  = j.value("loseSightTime", 1.0f);
+        comp.loseSightTimer = j.value("loseSightTimer", 0.0f);
+
+        m_components.Add<AIVisionComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadCorpseComponent(ECS::Entity e, const json& j)
+    {
+        using namespace ECS;
+
+        CorpseComponent comp{};
+        comp.spriteData = j.value("spriteData", "");
+        comp.animation  = j.value("animation", "");
+        m_components.Add<CorpseComponent>(e, comp);
+    }
+
+} // namespace Game
