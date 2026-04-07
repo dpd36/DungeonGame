@@ -1,43 +1,86 @@
 #pragma once
 
-#include <SDL.h>
 #include <string>
-
+#include <SDL2/SDL.h>
 #include "Engine/Resources/DebugConfig.h"
 
-
-class DebugOverlay
+/**
+ * ============================================================================
+ * @file DebugOverlay.h
+ * @brief Centralized debug overlay + logging system.
+ *
+ * OVERVIEW
+ * --------
+ * DebugOverlay provides:
+ *   • Toggleable debug panels (FSM, Input, Animation, Physics, Entity Info)
+ *   • Channel‑based logging (info, warning, error)
+ *   • Hotkey handling (Ctrl + F1..F8)
+ *   • Runtime application of DebugConfig.json settings
+ *
+ * Rendering is currently terminal‑only. Future versions will support
+ * on‑screen text rendering via SDL_ttf or bitmap fonts.
+ *
+ * NON‑RESPONSIBILITIES
+ * ---------------------
+ * • Gameplay logic
+ * • Rendering sprites or tiles
+ * • Physics or ECS updates
+ *
+ * ============================================================================
+ */
+namespace Game
 {
-public:
-    static DebugOverlay& Get();
+    class DebugOverlay
+    {
+    public:
+        // -------------------------------------------------------------------------
+        // Singleton Access
+        // -------------------------------------------------------------------------
+        static DebugOverlay& Get();
 
-    // Update the FSM state name displayed in the overlay
-    void SetCurrentStateName(const std::string& name);
+        // -------------------------------------------------------------------------
+        // Configuration
+        // -------------------------------------------------------------------------
+        void ApplyConfig(const DebugConfig& cfg);
 
-    // SCRUM-106: Inject the fully loaded nested DebugConfig
-    void ApplyConfig(const DebugConfig& cfg);
+        // -------------------------------------------------------------------------
+        // Hotkey Handling (Ctrl + F1..F8)
+        // -------------------------------------------------------------------------
+        void HandleToggleKey(int key, bool ctrlHeld);
 
-    // Draws the overlay based on nested config flags
-    void Draw(SDL_Renderer* renderer);
+        // -------------------------------------------------------------------------
+        // Overlay Rendering (placeholder)
+        // -------------------------------------------------------------------------
+        void Draw(SDL_Renderer* renderer);
 
-    void HandleToggleKey(int key, bool ctrlHeld);
+        // -------------------------------------------------------------------------
+        // Animation Panel State
+        // -------------------------------------------------------------------------
+        void SetCurrentStateName(const std::string& name);
+        void SetAnimationFrame(int frame)        { currentFrame = frame; }
+        void SetAnimationFrameTimer(float timer) { currentFrameTimer = timer; }
 
-    // Logging API
-    void LogInfo(const std::string& msg);
-    void LogWarning(const std::string& msg);
-    void LogError(const std::string& msg);
+        // -------------------------------------------------------------------------
+        // Logging API (channel‑based)
+        // -------------------------------------------------------------------------
+        void LogInfo(const std::string& channel, const std::string& msg);
+        void LogWarning(const std::string& channel, const std::string& msg);
+        void LogError(const std::string& channel, const std::string& msg);
 
-    // Accessor for the current config (use for conditional rendering)
-    const DebugConfig& GetConfig() const { return config; }
+        // -------------------------------------------------------------------------
+        // Configuration Access
+        // -------------------------------------------------------------------------
+        const DebugConfig& GetConfig() const { return config; }
 
 
-private:
-    DebugOverlay() = default;
+    private:
+        DebugOverlay() = default;
 
-    // Current FSM state name
-    std::string currentStateName = "Unknown";
+        DebugConfig config;
 
-    // Full nested configuration tree
-    DebugConfig config{};
-};
-
+        // Animation panel state
+        std::string currentStateName = "";
+        int         currentFrame     = 0;
+        float       currentFrameTimer = 0.0f;
+    };
+} // namespace Game
