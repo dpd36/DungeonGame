@@ -48,6 +48,7 @@ namespace ECS
 
         // Returns the internal list of components for iteration.
         const std::vector<T>& GetDense() const { return m_components; }
+        std::vector<T>& GetDense() { return m_components; }
 
         // Returns the parallel list of entity IDs for iteration.
         const std::vector<Entity::ID>& GetOwners() const { return m_owners; }

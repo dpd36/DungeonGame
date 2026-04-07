@@ -62,12 +62,38 @@ namespace ECS
     template<typename T>
     T& ComponentStorage<T>::Get(Entity entity)
     {
-        return m_components[m_sparse[entity.id]];
+        Entity::ID id = entity.id;
+
+        if (id >= m_sparse.size())
+        {
+            throw std::runtime_error("ComponentStorage::Get - entity id out of range");
+        }
+
+        int index = m_sparse[id];
+        if (index == -1)
+        {
+            throw std::runtime_error("ComponentStorage::Get - entity has no component");
+        }
+
+        return m_components[index];
     }
 
     template<typename T>
     const T& ComponentStorage<T>::Get(Entity entity) const
     {
-        return m_components[m_sparse[entity.id]];
+        Entity::ID id = entity.id;
+
+        if (id >= m_sparse.size())
+        {
+            throw std::runtime_error("ComponentStorage::Get const - entity id out of range");
+        }
+
+        int index = m_sparse[id];
+        if (index == -1)
+        {
+            throw std::runtime_error("ComponentStorage::Get const - entity has no component");
+        }
+
+        return m_components[index];
     }
 }

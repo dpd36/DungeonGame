@@ -76,9 +76,9 @@ namespace ECS
 
             SystemEntry entry;
             entry.instance = std::move(instance);
-            entry.order = order;
-            entry.enabled = true;
-            entry.type = std::type_index(typeid(T));
+            entry.order    = order;
+            entry.enabled  = true;
+            entry.type     = std::type_index(typeid(T));
 
             m_systems.emplace_back(std::move(entry));
             m_dirtyOrder = true;
@@ -88,58 +88,42 @@ namespace ECS
 
         /**
          * @brief Enables a system of type T, if registered.
-         *
-         * @tparam T System type.
          */
         template<typename T>
         void Enable()
         {
             if (auto* entry = FindEntry<T>())
-            {
                 entry->enabled = true;
-            }
         }
 
         /**
          * @brief Disables a system of type T, if registered.
-         *
-         * @tparam T System type.
          */
         template<typename T>
         void Disable()
         {
             if (auto* entry = FindEntry<T>())
-            {
                 entry->enabled = false;
-            }
         }
 
         /**
          * @brief Checks whether a system of type T is enabled.
-         *
-         * @tparam T System type.
-         * @return true if the system exists and is enabled, false otherwise.
          */
         template<typename T>
         bool IsEnabled() const
         {
             if (const auto* entry = FindEntry<T>())
-            {
                 return entry->enabled;
-            }
             return false;
         }
 
         /**
          * @brief Sets the execution order key for a system of type T.
          *
-         * @tparam T System type.
-         * @param order New order key (lower runs earlier).
-         *
          * Note:
          *  - Call this after AddSystem<T>().
          *  - Marks the internal order as dirty; the new order will be applied
-         *    before the next UpdateAll() call.
+         *    before the next update call.
          */
         template<typename T>
         void SetOrder(int order)
@@ -152,26 +136,16 @@ namespace ECS
         }
 
         /**
-         * @brief Executes all enabled systems in order.
+         * @brief Executes all enabled systems in order, regardless of phase.
          *
-         * @param registry EntityRegistry for entity queries.
-         * @param components ComponentManager for component access.
-         * @param dt Delta time for frame-based updates.
-         *
-         * Behavior:
-         *  - If the internal order is marked dirty, systems are re-sorted
-         *    by their order key before execution.
-         *  - Only systems with enabled == true are updated.
+         * Mostly useful for tools/tests; the game loop should prefer
+         * UpdateFixedSystems / UpdateLogicSystems / UpdateRenderSystems.
          */
         void UpdateAll(EntityRegistry& registry,
                        ComponentManager& components,
                        float dt)
         {
-            if (m_dirtyOrder)
-            {
-                SortSystems();
-                m_dirtyOrder = false;
-            }
+            EnsureSorted();
 
             for (auto& entry : m_systems)
             {
@@ -182,25 +156,107 @@ namespace ECS
             }
         }
 
-    private:
         /**
-         * @brief Internal representation of a registered system.
+         * @brief Executes only fixed-phase systems (e.g., physics, collision).
+         *
+         * Used by GameControlLoop::FixedUpdate().
          */
+        void UpdateFixedSystems(EntityRegistry& registry,
+                                ComponentManager& components,
+                                float dt)
+        {
+            EnsureSorted();
+
+            for (auto& entry : m_systems)
+            {
+                if (!entry.enabled)
+                    continue;
+
+                if (entry.instance->GetPhase() != SystemPhase::Fixed)
+                    continue;
+
+                entry.instance->Update(registry, components, dt);
+            }
+        }
+
+        /**
+         * @brief Executes only logic-phase systems (AI, combat, FSM, animation, camera).
+         *
+         * Used by GameControlLoop::Update().
+         */
+        void UpdateLogicSystems(EntityRegistry& registry,
+                                ComponentManager& components,
+                                float dt)
+        {
+            EnsureSorted();
+
+            for (auto& entry : m_systems)
+            {
+                if (!entry.enabled)
+                    continue;
+
+                if (entry.instance->GetPhase() != SystemPhase::Logic)
+                    continue;
+
+                entry.instance->Update(registry, components, dt);
+            }
+        }
+
+        /**
+         * @brief Executes only render-phase systems.
+         *
+         * Used by GameControlLoop::Render().
+         */
+        void UpdateRenderSystems(EntityRegistry& registry,
+                                 ComponentManager& components,
+                                 float dt)
+        {
+            EnsureSorted();
+
+            for (auto& entry : m_systems)
+            {
+                if (!entry.enabled)
+                    continue;
+
+                if (entry.instance->GetPhase() != SystemPhase::Render)
+                    continue;
+
+                entry.instance->Update(registry, components, dt);
+            }
+        }
+
+        template<typename T>
+        T* GetSystem()
+        {
+            for (auto& entry : m_systems)
+            {
+                if (entry.type == std::type_index(typeid(T)))
+                    return static_cast<T*>(entry.instance.get());
+            }
+            return nullptr;
+        }
+
+    private:
         struct SystemEntry
         {
             std::unique_ptr<System> instance;
-            std::type_index type{ typeid(void) };
-            int order = 0;
-            bool enabled = true;
+            std::type_index         type{ typeid(void) };
+            int                     order   = 0;
+            bool                    enabled = true;
         };
 
         std::vector<SystemEntry> m_systems;
-        bool m_dirtyOrder = false;
+        bool                     m_dirtyOrder = false;
 
-        /**
-         * @brief Sorts systems by their order key while preserving insertion order
-         *        for systems with equal order.
-         */
+        void EnsureSorted()
+        {
+            if (!m_dirtyOrder)
+                return;
+
+            SortSystems();
+            m_dirtyOrder = false;
+        }
+
         void SortSystems()
         {
             std::stable_sort(
@@ -212,12 +268,6 @@ namespace ECS
                 });
         }
 
-        /**
-         * @brief Finds a mutable SystemEntry for system type T.
-         *
-         * @tparam T System type.
-         * @return Pointer to SystemEntry or nullptr if not found.
-         */
         template<typename T>
         SystemEntry* FindEntry()
         {
@@ -230,12 +280,6 @@ namespace ECS
             return nullptr;
         }
 
-        /**
-         * @brief Finds a const SystemEntry for system type T.
-         *
-         * @tparam T System type.
-         * @return Pointer to const SystemEntry or nullptr if not found.
-         */
         template<typename T>
         const SystemEntry* FindEntry() const
         {

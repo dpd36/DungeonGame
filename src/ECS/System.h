@@ -1,20 +1,17 @@
 #pragma once
 #include "ECS/EntityRegistry.h"
 #include "ECS/ComponentManager.h"
+#include "ECS/SystemPhase.h"
 
 namespace ECS
 {
-    /**
-     * @brief Base interface for all ECS systems.
-     *
-     * Systems operate on entities that contain specific component sets.
-     * They do not own data; they only read/write components through
-     * ComponentManager and query entity state through EntityRegistry.
-     */
-    class System
+     class System
     {
     public:
+        explicit System(SystemPhase phase) : m_phase(phase) {}
         virtual ~System() = default;
+
+        SystemPhase GetPhase() const { return m_phase; }
 
         /**
          * @brief Called once per frame to update system logic.
@@ -33,5 +30,7 @@ namespace ECS
         {
             // default no-op
         }
+    private:
+        SystemPhase m_phase;
     };
 }

@@ -24,6 +24,20 @@
  */
 namespace ECS
 {
+
+    using EntityID = uint32_t;
+
+    // Sentinel value for invalid entities
+    static constexpr Entity::ID INVALID_ENTITY = 0;
+
+    // ------------------------------------------------------------
+    // Helper: global validity check for any Entity
+    // ------------------------------------------------------------
+    inline bool IsValid(EntityID e)
+    {
+        return e != INVALID_ENTITY;
+    }
+
     class EntityRegistry
     {
     public:
@@ -39,4 +53,12 @@ namespace ECS
         std::vector<Entity::ID> m_active;
         std::vector<bool> m_alive;
     };
+
+    // ------------------------------------------------------------
+    // Helper: check if an Entity is valid AND alive in the registry
+    // ------------------------------------------------------------
+    inline bool IsAlive(Entity e, const EntityRegistry& reg)
+    {
+        return ECS::IsValid(e.id) && reg.IsAlive(e);
+    }
 }
