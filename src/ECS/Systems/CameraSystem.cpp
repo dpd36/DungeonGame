@@ -38,6 +38,13 @@ namespace Game
         }
 
         // ---------------------------------------------------------
+        // Sync camera viewport with actual renderer output size
+        // ---------------------------------------------------------
+        int w = 0, h = 0;
+        SDL_GetRendererOutputSize(m_renderer->GetSDLRenderer(), &w, &h);
+        m_camera->SetViewportSize(w, h);
+
+        // ---------------------------------------------------------
         // Compute world + viewport sizes
         // ---------------------------------------------------------
         const float worldW = m_tilemap->GetWidth()  * m_tilemap->GetTileWidth();
