@@ -88,6 +88,7 @@ namespace Engine
         Game::TileRenderer* GetTileRenderer() const;
 
         // Window dimensions
+        SDL_Window* GetWindow() const { return mWindow; }
         int GetWindowWidth() const { return mWindowWidth; }
         int GetWindowHeight() const { return mWindowHeight; }
 
