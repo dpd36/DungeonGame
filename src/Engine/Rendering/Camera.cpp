@@ -3,13 +3,31 @@
 /**
  * ============================================================================
  * @file Camera.cpp
- * @brief Implementation of the 2D world‑space camera.
+ * @brief 2D world‑space camera used by RendererSystem and TileRenderer.
  *
- * Camera computes the world‑space top‑left offset used by RendererSystem to
- * convert world coordinates into screen coordinates.
+ * CAMERA COORDINATE CONTRACT
+ * --------------------------
+ * Internally:
+ *   • Camera stores its position as a CENTER point in world space (pixels).
  *
+ * Externally (GetX/GetY):
+ *   • Camera exposes the TOP‑LEFT corner of the viewport in world space.
+ *   • This is the value that RendererSystem and TileRenderer subtract from
+ *     world‑space coordinates to convert them into screen‑space.
+ *
+ * Why this design?
+ *   • Game code (CameraSystem) naturally wants to follow the player by
+ *     setting the camera CENTER to the player's world position.
+ *   • Rendering code needs the TOP‑LEFT to project world → screen.
+ *
+ * Therefore:
+ *   SetCenter(x, y) sets the camera CENTER.
+ *   GetX() / GetY() return the TOP‑LEFT = center − half viewport.
+ *
+ * This keeps camera‑follow logic intuitive and rendering math consistent.
  * ============================================================================
  */
+
 
  namespace Engine
  {
