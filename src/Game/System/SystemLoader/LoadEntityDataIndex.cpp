@@ -36,7 +36,7 @@ bool EntityDataIndex::Load(const std::string& path)
     std::ifstream file(path);
     if (!file.is_open())
     {
-        Log::Error("EntityDataIndex", "Failed to open: {}", path);
+        Log::Error("EntityDataIndex", "Failed to open: {}", path.c_str());
         return false;
     }
 
