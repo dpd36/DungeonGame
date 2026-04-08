@@ -55,6 +55,8 @@ namespace Game
          */
         void SetCamera(Engine::Camera* camera) { m_camera = camera; }
 
+        void SetViewportSource(Engine::Renderer* r) { m_renderer = r; }
+
         /**
          * @brief Called once per frame by the GameControlLoop.
          *
@@ -65,10 +67,10 @@ namespace Game
         void Update(ECS::EntityRegistry& registry,
                     ECS::ComponentManager& components,
                     float deltaTime) override;
-
     private:
         Engine::Camera* m_camera = nullptr; ///< Camera to be positioned each frame.
         Game::Tilemap* m_tilemap;
+        Engine::Renderer* m_renderer = nullptr;
         float    m_screenWidth;
         float    m_screenHeight;
 

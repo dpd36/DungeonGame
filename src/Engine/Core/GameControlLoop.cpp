@@ -270,6 +270,8 @@ namespace Game
                 static_cast<float>(screenH));
         cameraSystem.SetCamera(&camera);
 
+        cameraSystem.SetViewportSource(renderer);
+
         auto& rendererSystem =
             systemManager.AddSystem<RendererSystem>(SystemOrder::Renderer);
         rendererSystem.SetCamera(&camera);

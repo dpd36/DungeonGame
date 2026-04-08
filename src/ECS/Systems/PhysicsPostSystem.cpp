@@ -47,12 +47,14 @@ namespace ECS
                 auto& transform = components.Get<TransformComponent>(e);
 
                 // Tile friction at the FEET
+                float feetX = transform.x + phys.feetOffsetX;
+                float feetY = transform.y;
+
                 const float tileFriction =
                     m_collision->GetFrictionAtWorld(
                         0,
-                        static_cast<int>(transform.x),
-                        static_cast<int>(transform.y)
-                    );
+                        static_cast<int>(feetX),
+                        static_cast<int>(feetY));
 
                 // Additive friction model
                 const float combined = tileFriction + phys.damping;
@@ -93,10 +95,14 @@ namespace ECS
 
                 auto& transform = components.Get<TransformComponent>(e);
 
+                float feetX = transform.x + phys.feetOffsetX;
+                float feetY = transform.y;
+
                 const Game::TileMetadata meta =
-                    m_collision->GetMetadataAtWorld(0,
-                        static_cast<int>(transform.x),
-                        static_cast<int>(transform.y));
+                    m_collision->GetMetadataAtWorld(
+                        0,
+                        static_cast<int>(feetX),
+                        static_cast<int>(feetY));
 
                 if (!meta.slope)
                     return;

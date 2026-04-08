@@ -122,6 +122,25 @@ namespace Game
         if (comps.contains("AIPatrol"))  LoadAIPatrol(e, comps["AIPatrol"]);
         if (comps.contains("AITarget"))  LoadAITarget(e, comps["AITarget"]);
         if (comps.contains("AIVision"))  LoadAIVision(e, comps["AIVision"]);
+
+        // ============================================================================
+        // FINALIZE FEET OFFSET (Sprite + Physics must both exist)
+        // ============================================================================
+        if (m_components.Has<ECS::SpriteComponent>(e) &&
+            m_components.Has<ECS::PhysicsComponent>(e))
+        {
+            auto& sprite = m_components.Get<ECS::SpriteComponent>(e);
+            auto& phys   = m_components.Get<ECS::PhysicsComponent>(e);
+
+            if (sprite.sheet)
+            {
+                const float spriteWidth =
+                    sprite.sheet->frameWidth * sprite.scaleX;
+
+                phys.feetOffsetX =
+                    (sprite.pivotX - 0.5f) * spriteWidth;
+            }
+        }
     }
 
     // ============================================================================

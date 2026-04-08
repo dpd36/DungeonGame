@@ -76,6 +76,7 @@ namespace ECS
         // ---------------------------------------------------------------------
         float damping  = 0.95f;  ///< General slowdown factor
         float friction = 0.98f;  ///< Entity-specific friction modifier
+        float feetOffsetX = 0.0f;
 
         // ---------------------------------------------------------------------
         // Grounded flag (set ONLY by CollisionSystem)

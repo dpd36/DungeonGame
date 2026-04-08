@@ -72,7 +72,7 @@ namespace ECS
 
         // Feet offset (pixels from bottom of frame to feet)
         float feetOffsetFromBottom = 0.0f;
-
+        
         // Rotation in degrees (visual only)
         float rotation = 0.0f;
     };
