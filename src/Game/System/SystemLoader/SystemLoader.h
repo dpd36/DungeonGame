@@ -84,13 +84,15 @@ namespace Game
 
     private:
         TextureManager& textureManager;
+        LayerRegistry layerRegistry;
 
         // Root directories (absolute paths)
         std::string metadataRoot;
         std::string dataRoot;
         std::string debugRoot;
         std::string registryRoot;
-
+        std::string layerSchemaRoot;
+        
         // Preloaded entityConfig JSON templates
         std::unordered_map<int, json> entityTemplates;
     };
