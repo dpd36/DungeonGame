@@ -82,7 +82,7 @@ namespace Game
         if (!config.overlay.enabled)
             return;
 
-        if (config.overlay.animationPanel.enabled)
+       /* if (config.overlay.animationPanel.enabled)
         {
             std::cout << "\n=== Animation Panel ===\n";
 
@@ -97,7 +97,7 @@ namespace Game
 
             if (config.overlay.animationPanel.targetEntity)
                 std::cout << "Target Entity: " << config.logging.targetEntity << "\n";
-        }
+        } */
     }
 
     // -----------------------------------------------------------------------------
@@ -105,8 +105,8 @@ namespace Game
     // -----------------------------------------------------------------------------
     void DebugOverlay::LogInfo(const std::string& channel, const std::string& msg)
     {
-        std::cout << "[INFO][" << channel << "] " << msg << "\n";
-    }
+       // std::cout << "[INFO][" << channel << "] " << msg << "\n";
+    } 
 
     void DebugOverlay::LogWarning(const std::string& channel, const std::string& msg)
     {
@@ -116,5 +116,6 @@ namespace Game
     void DebugOverlay::LogError(const std::string& channel, const std::string& msg)
     {
         std::cerr << "[ERROR][" << channel << "] " << msg << "\n";
-    }
-} // namespace Game
+    } 
+     
+}
