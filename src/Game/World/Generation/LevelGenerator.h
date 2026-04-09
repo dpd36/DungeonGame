@@ -46,19 +46,19 @@ namespace Game
                     int chunkHeight,
                     int tileSize);
 
-        // Main entry point: generate a level for a biome with optional seed.
-        GeneratedLevel Generate(const std::string& biome,
-                                std::optional<int> seed = std::nullopt);
+        // Main entry point: generate a level with an optional seed.
+        // Each chunk gets its biome from deterministic biome-selection logic.
+        GeneratedLevel Generate(std::optional<int> seed = std::nullopt);
 
         void SetDebug(bool enabled) { m_debug = enabled; }
 
     private:
         // Pipeline stages
         void InitializeSeed(std::optional<int> seed);
-        void SelectChunks(const std::string& biome);
+        void SelectChunks();
         void LayoutChunks();
         void BuildTilemapFromChunks();
-        void GenerateSpawns(const std::string& biome);
+        void GenerateSpawns();
 
         // Helpers
         int  GetChunksPerRow() const;
