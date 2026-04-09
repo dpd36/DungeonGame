@@ -24,7 +24,7 @@
  *         input buffering, ECS integration).
  */
 
-#include "Engine/Input/InputSystem.h"
+#include "InputSystem.h"
 
 InputSnapshot InputSystem::Poll()
 {
@@ -33,15 +33,22 @@ InputSnapshot InputSystem::Poll()
     // Retrieve SDL keyboard state
     const Uint8* state = SDL_GetKeyboardState(NULL);
 
-    // Movement keys
-    snapshot.left  = state[SDL_SCANCODE_A];
-    snapshot.right = state[SDL_SCANCODE_D];
-    snapshot.up    = state[SDL_SCANCODE_W];
-    snapshot.down  = state[SDL_SCANCODE_S];
+    // Movement keys (WASD + Arrow Keys)
+    snapshot.left  = state[SDL_SCANCODE_A] || state[SDL_SCANCODE_LEFT];
+    snapshot.right = state[SDL_SCANCODE_D] || state[SDL_SCANCODE_RIGHT];
+    snapshot.up    = state[SDL_SCANCODE_W] || state[SDL_SCANCODE_UP];
+    snapshot.down  = state[SDL_SCANCODE_S] || state[SDL_SCANCODE_DOWN];
 
     // Action keys
-    snapshot.jumpPressed   = state[SDL_SCANCODE_SPACE];
-    snapshot.attackPressed = state[SDL_SCANCODE_J]; // Attack key mapping
+    snapshot.jumpPressed =
+        state[SDL_SCANCODE_SPACE];
+
+    // Attack keys (multiple bindings)
+    snapshot.attackPressed =
+        state[SDL_SCANCODE_J] ||
+        state[SDL_SCANCODE_X] ||
+        state[SDL_SCANCODE_C] ||
+        state[SDL_SCANCODE_K];
 
     return snapshot;
 }
