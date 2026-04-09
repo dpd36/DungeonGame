@@ -23,7 +23,7 @@
       "pivotX": 0.5,
       "pivotY": 1.00,
 
-      "feetOffsetFromBottom": 18.0
+      "feetOffsetFromBottom": 12.0
     },
 
     "Physics": {
