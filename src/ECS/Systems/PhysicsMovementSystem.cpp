@@ -1,8 +1,9 @@
-#include "ECS/Systems/PhysicsMovementSystem.h"
+#include "PhysicsMovementSystem.h"
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/InputComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
+#include "ECS/Components/PlayerStateComponent.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 
 #include <cmath>
@@ -94,7 +95,7 @@ namespace ECS
                                              float dt)
     {
         components.ForEach<PhysicsComponent>(
-            [&](Entity, PhysicsComponent& phys)
+            [&](Entity e, PhysicsComponent& phys)
             {
                 if (!phys.gravityEnabled)
                     return;

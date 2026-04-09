@@ -59,6 +59,8 @@ namespace ECS
         PlayerState state         = PlayerState::Idle;  ///< Current state
         PlayerState previousState = PlayerState::Idle;  ///< Last frame's state
 
+        bool jumpCutApplied = false;  ///< Whether variable jump height has been applied this jump
+        
         float stateTimer      = 0.0f;  ///< Time spent in current state
         float coyoteTimer     = 0.0f;  ///< Grace period after leaving ground
         float jumpBufferTimer = 0.0f;  ///< Buffered jump input window

@@ -1,4 +1,4 @@
-#include "ECS/Systems/MovementSystem.h"
+#include "MovementSystem.h"
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
 #include "Engine/Rendering/Direction.h"
@@ -73,18 +73,6 @@ namespace ECS
                     // -------------------------------------------------------------
                     auto& phys = components.Get<PhysicsComponent>(e);
 
-                    // Variable Jump Height (short hop)
-                    if (components.Has<PlayerStateComponent>(e))
-                    {
-                        auto& state = components.Get<PlayerStateComponent>(e);
-
-                        if ((state.state == PlayerState::Jump ||
-                             state.state == PlayerState::Fall) &&
-                            !input.jumpHeld && phys.vy < 0.0f)
-                        {
-                            phys.vy *= 0.5f;
-                        }
-                    }
                 }
                 else
                 {

@@ -214,22 +214,36 @@ namespace ECS
                 }
 
                 // =========================================================================
+                // VARIABLE JUMP HEIGHT (short hop)
+                // =========================================================================
+                if (input &&
+                    state.state == PlayerState::Jump &&
+                    !input->jumpHeld &&
+                    phys.vy < 0.0f &&
+                    !state.jumpCutApplied)
+                {
+                    phys.vy *= 0.5f;
+                    state.jumpCutApplied = true;
+                }
+
+                // =========================================================================
                 // JUMP (buffered + coyote)
                 // =========================================================================
                 bool canJump =
                     state.jumpBufferTimer < move.jumpBufferTime &&
                     (phys.isGrounded || state.coyoteTimer < move.coyoteTime);
 
-                if (canJump)
-                {
-                    state.previousState = state.state;
-                    state.state         = PlayerState::Jump;
-                    state.stateTimer    = 0.0f;
-
-                    phys.vy = -move.jumpImpulse;
-                    state.jumpBufferTimer = move.jumpBufferTime;
-                    return;
-                }
+                    if (canJump)
+                    {
+                        state.previousState   = state.state;
+                        state.state           = PlayerState::Jump;
+                        state.stateTimer      = 0.0f;
+                        state.jumpCutApplied  = false;
+                    
+                        phys.vy = -move.jumpImpulse;
+                        state.jumpBufferTimer = move.jumpBufferTime;
+                        return;
+                    }
 
                 // =========================================================================
                 // DASH
