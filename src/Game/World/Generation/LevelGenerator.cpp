@@ -96,21 +96,23 @@ int tilesPerLevelY = m_levelHeight / m_tileSize;
 int rows           = std::max(1, tilesPerLevelY / tilesPerChunkY);
 int totalChunks    = chunksPerRow * rows;
 
-m_selectedChunks.clear();
-m_selectedChunks.reserve(totalChunks);
+m_layout.clear();
+m_layout.reserve(totalChunks);
 
 for (int i = 0; i < totalChunks; ++i)
 {
     int gx = i % chunksPerRow;
     int gy = i / chunksPerRow;
 
+    // Assign exactly one biome to this chunk using deterministic logic.
+    // Same chunk coordinates + same seed always give the same biome.
     std::string assignedBiome = BiomeSelector::GetBiomeForChunk(gx, gy, m_seed);
-    // Assign biome per chunk using deterministic noise → fulfills acceptance criteria
 
+    // Only ask the registry for templates that belong to that biome.
+    // This keeps biome selection separate from chunk/template loading logic.
     std::vector<ChunkId> candidates = ChunkRegistry::GetChunksForBiome(assignedBiome);
-    // Fetch chunks that match the assigned biome → keeps system decoupled and reusable
-
-     if (candidates.empty())
+    
+    if (candidates.empty())
             {
                 LogDebug("No chunks found for assigned biome '" + assignedBiome +
                          "' at chunk (" + std::to_string(gx) + "," + std::to_string(gy) + ").");
@@ -136,13 +138,13 @@ for (int i = 0; i < totalChunks; ++i)
                      " | selected chunk id: " + std::to_string(id));
         }
 
-        if (m_selectedChunks.empty())
+        if (m_layout.empty())
         {
             LogDebug("No chunks were selected; level will be empty.");
             return;
         }
 
-        LogDebug("Selected " + std::to_string(m_selectedChunks.size()) + " chunks.");
+        LogDebug("Selected " + std::to_string(m_layout.size()) + " chunks.");
     }
     
 
@@ -153,6 +155,7 @@ for (int i = 0; i < totalChunks; ++i)
     {
         LogDebug("Laying out chunks...");
 
+        /*
         m_layout.clear();
 
         int chunksPerRow = GetChunksPerRow();
@@ -168,7 +171,9 @@ for (int i = 0; i < totalChunks; ++i)
 
             m_layout.push_back(pc);
         }
-
+        // Chunks already have gridX/gridY from SelectChunks().
+        // This stage remains so the pipeline stays easy to read and extend later.
+*/
         LogDebug("Layout complete: " + std::to_string(m_layout.size()) + " chunks placed.");
     }
 
@@ -234,9 +239,12 @@ for (int i = 0; i < totalChunks; ++i)
     // ============================================================================
     // Stage 5: Generate spawns (modern system)
     // ============================================================================
-    void LevelGenerator::GenerateSpawns(const std::string& biome)
+    void LevelGenerator::GenerateSpawns()
     {
         LogDebug("Generating spawns...");
+
+         const std::size_t groundLayerIndex = 0;
+
 
         // ------------------------------------------------------------------------
         // 1) Direct spawns from chunk templates
@@ -331,7 +339,7 @@ for (int i = 0; i < totalChunks; ++i)
                 m_spawns.push_back(req);
             }
         }
-
+*/
         LogDebug("Spawns generated: " + std::to_string(m_spawns.size()));
     }
 

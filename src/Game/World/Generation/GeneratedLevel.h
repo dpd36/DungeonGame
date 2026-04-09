@@ -21,7 +21,7 @@ namespace Game
         Tilemap tilemap;
         std::vector<Game::SpawnRequest> spawns;
         int seed = 0;
-        std::string biome;
+       // std::string biome;
 
         // FIX: Tilemap has no default constructor, so we must define one.
         GeneratedLevel(int width, int height, int tileSize)
