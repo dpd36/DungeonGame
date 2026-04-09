@@ -77,9 +77,18 @@ namespace Game
     // ============================================================================
     // Stage 2: Chunk selection (by biome)
     // ============================================================================
-    void LevelGenerator::SelectChunks(const std::string& biome)
+    void LevelGenerator::SelectChunks()
     {
-        LogDebug("Selecting chunks for biome: " + biome);
+        LogDebug("Selecting chunks using deterministic per-chunk biome assignment...");
+        const std::vector<std::string> loadedBiomes = ChunkRegistry::GetBiomeList();
+// Shows which biome names actually exist in the registered chunk templates right now.
+
+std::cout << "[LevelGenerator] Registered chunk biomes: ";
+for (const auto& biomeName : loadedBiomes)
+{
+    std::cout << biomeName << " ";
+}
+std::cout << std::endl;
 
 int chunksPerRow   = GetChunksPerRow();
 int tilesPerChunkY = m_chunkHeight;
