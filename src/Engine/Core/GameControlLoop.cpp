@@ -355,7 +355,6 @@ namespace Game
     void GameControlLoop::Render() const
     {
         renderer->Clear();
-        renderer->ApplyLogicalViewport();
         
         systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
 

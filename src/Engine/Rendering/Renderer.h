@@ -76,7 +76,6 @@ namespace Engine
 
         // Frame lifecycle
         void Clear();
-        void ApplyLogicalViewport();
         void Present();
 
         // Escape hatch for ECS RendererSystem
