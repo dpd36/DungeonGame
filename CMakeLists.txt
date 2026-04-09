@@ -87,6 +87,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/World/EntityClassification.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/FloorDifficultyRules.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/BiomeSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/BiomeSelector.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/GameLoader.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/SpawnConductor.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/WorldGrid.cpp
