@@ -81,16 +81,20 @@ namespace Game
 
         struct PlacedChunk
         {
-            ChunkId id;
-            int gridX;
-            int gridY;
+            ChunkId id = 0;
+            int gridX = 0;
+            int gridY = 0;
+            std::string biome; 
+            // Stores the assigned biome on the generated chunk instance.
+            // This is the single source of truth for per-chunk biome during generation.
+
         };
 
-        std::vector<ChunkId>     m_selectedChunks; // structural choice
+       // std::vector<ChunkId>     m_selectedChunks; // structural choice
         std::vector<PlacedChunk> m_layout;         // where chunks go
 
         // Output being built
-        Tilemap                  m_tilemap;
+        Tilemap m_tilemap;
         std::vector<Game::SpawnRequest> m_spawns;
 
         bool m_debug = false;
