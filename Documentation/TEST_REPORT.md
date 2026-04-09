@@ -2,31 +2,38 @@
 
 ## Overview
 
-This report documents crash testing, infinite loop detection, and determinism validation performed as part of SCRUM-191.
+This report documents crash testing, infinite loop detection, determinism validation, and gameplay/system stabilization performed as part of SCRUM-191.
 
 Testing focused on:
 
-- Engine startup and static test-room runtime path
-- Procedural generation via a temporary LevelGenerator determinism harness
+* Engine startup and static test-room runtime path
+* Procedural generation via a temporary LevelGenerator determinism harness
+* ECS gameplay systems (input, FSM, physics interaction)
+* Rendering alignment and sprite grounding consistency
 
 ---
 
 ## Environment
 
-- Build: Debug
-- Branch: SCRUM-191-document-and-fix-any-crashes-i
-- Date: 2026-04-09
-- Platform: macOS (Apple Silicon)
+* Build: Debug
+* Branch: SCRUM-191-document-and-fix-any-crashes-i
+* Date: 2026-04-09
+* Platform: macOS (Apple Silicon)
 
 ---
 
 ## Systems Under Test
 
-- SystemLoader (asset initialization)
-- ChunkRegistry / ChunkTemplate loading
-- LevelGenerator (procedural generation pipeline)
-- Tilemap construction
-- CameraSystem (viewport handling)
+* SystemLoader (asset initialization)
+* ChunkRegistry / ChunkTemplate loading
+* LevelGenerator (procedural generation pipeline)
+* Tilemap construction
+* CameraSystem (viewport handling)
+* InputSystem (ECS input pipeline)
+* EntityStateSystem (FSM gameplay logic)
+* PhysicsMovementSystem (movement + gravity)
+* MovementSystem (facing + fallback movement)
+* Rendering / Sprite alignment pipeline
 
 ---
 
@@ -34,42 +41,171 @@ Testing focused on:
 
 ### 1. Camera Resize Inconsistency
 
-- Type: Inconsistent output (rendering bug)
-- Symptom:
-  - Game content snapped incorrectly when resizing or switching to fullscreen
-  - Scene appeared anchored to old viewport instead of adapting
-- Root Cause:
-  - CameraSystem used SDL_GetRendererOutputSize() (physical window size)
-  - Rendering pipeline operates in logical resolution space
-- Fix:
-  - Updated camera viewport sizing to use logical resolution:
+* Type: Inconsistent output (rendering bug)
+* Symptom:
+
+  * Game content snapped incorrectly when resizing or switching to fullscreen
+  * Scene appeared anchored to old viewport instead of adapting
+* Root Cause:
+
+  * CameraSystem used SDL_GetRendererOutputSize() (physical window size)
+  * Rendering pipeline operates in logical resolution space
+* Fix:
+
+  * Updated camera viewport sizing to use logical resolution:
+  
+    ```
     m_renderer->GetLogicalWidth();
     m_renderer->GetLogicalHeight();
-- Result:
-  - Rendering now scales correctly with window resizing
-  - Camera and world projection remain consistent
+    ```
+
+* Result:
+
+  * Rendering now scales correctly with window resizing
+  * Camera and world projection remain consistent
 
 ---
 
 ### 2. Determinism Harness Crash (Tilemap Dimension Mismatch)
 
-- Type: Crash
-- Error:
+* Type: Crash
+* Error:
+
+  ```
   std::runtime_error: Tilemap: Layer height mismatch.
-- Reproduction:
-  - Ran LevelGenerator test with:
+  ```
+
+* Reproduction:
+
+  * Ran LevelGenerator test with:
+
+    ```
     LevelGenerator(736, 384, 23, 12, 32);
-- Root Cause:
-  - Mixed coordinate units:
-    - Level dimensions passed in pixel-space
-    - Chunk templates defined in tile-space (23 x 12)
-  - Resulted in invalid layer copy into Tilemap
-- Fix:
-  - Adjusted test harness to use tile-space dimensions:
+    ```
+
+* Root Cause:
+
+  * Mixed coordinate units:
+
+    * Level dimensions passed in pixel-space
+    * Chunk templates defined in tile-space (23 x 12)
+  * Resulted in invalid layer copy into Tilemap
+* Fix:
+
+  * Adjusted test harness to use tile-space dimensions:
+
+    ```
     LevelGenerator(23, 12, 23, 12, 32);
-- Result:
-  - Crash eliminated
-  - Tilemap builds successfully
+    ```
+
+* Result:
+
+  * Crash eliminated
+  * Tilemap builds successfully
+
+---
+
+## Gameplay & ECS Stabilization Fixes
+
+### Input System Improvements
+
+**Commit:** fix(input): add alternate attack bindings in ECS input system
+
+* Updated ECS::InputSystem to recognize multiple attack keys:
+
+  * J, X, C, and K
+* Confirmed movement already supported:
+
+  * A / D
+  * Arrow keys
+* Removed redundant single-key attack variable
+* Clarified active input path during debugging
+
+**Result:**
+
+* Input pipeline restored and expanded
+* Multiple attack bindings now supported
+* Eliminated confusion from legacy input remnants
+
+---
+
+### FSM Dash Behavior Fix
+
+**Commit:** fix(fsm): enable dash during airborne states
+
+* Removed early return in air-state logic that blocked dash execution
+* Restored ability to:
+
+  * Dash mid-air
+  * Dash while holding movement input
+* Improved dash direction:
+
+  * Uses input direction when available
+  * Falls back to facing direction
+
+**Result:**
+
+* Dash behavior matches pre-ECS functionality
+* Eliminates regression introduced during FSM migration
+
+---
+
+### Variable Jump Height Fix
+
+**Commit:** fix(jump): move variable jump cut into EntityStateSystem
+
+* Removed short-hop logic from PhysicsMovementSystem
+* Implemented jump-cut in EntityStateSystem:
+
+  * Applied once per jump via `jumpCutApplied` flag
+* Ensured reset on jump start
+* Increased cut strength for noticeable tap vs hold difference
+
+**Result:**
+
+* Restored variable jump height
+* Clear distinction between short hop and full jump
+* Correct separation of responsibilities:
+
+  * FSM handles gameplay logic
+  * Physics handles integration
+
+---
+
+### Sprite Alignment & Rendering Fix
+
+**Commit:** fix(rendering): align goblin and player sprites to ground via feet offset + sprite padding
+
+* Adjusted goblin sprite sheets in Aseprite:
+
+  * Added bottom padding
+  * Ensured feet align with bottom of frame
+* Standardized sprite anchoring:
+
+  * `pivotY = 1.0` (feet-based alignment)
+
+**Component Updates:**
+
+* Goblin:
+
+  * scale set to 1.5
+  * feetOffsetFromBottom = 12.0
+
+* Player:
+
+  * feetOffsetFromBottom = 12.0
+
+**Result:**
+
+* Goblin no longer sinks into ground (fixed shin clipping)
+* Player and enemy sprites share consistent grounding
+* Rendering and collision alignment are visually coherent
+
+**Notes:**
+
+* Establishes engine-wide rule: bottom of sprite frame represents feet
+* Avoids collision/physics hacks for visual alignment
+* Defines clean asset pipeline requirement for future sprites
 
 ---
 
@@ -77,13 +213,13 @@ Testing focused on:
 
 ### Startup / Runtime Path
 
-- Repeated engine initialization and asset loading tested
-- Static room loaded successfully each run
+* Repeated engine initialization and asset loading tested
+* Static room loaded successfully each run
 
-Result:
+**Result:**
 
-- No crashes observed after fixes
-- No infinite loops or hangs detected
+* No crashes observed after fixes
+* No infinite loops or hangs detected
 
 ---
 
@@ -91,75 +227,86 @@ Result:
 
 ### Method
 
-- Temporary harness executed after SystemLoader.Initialize(...)
-- Same seed run 3 times per test case
-- Output compared across runs
+* Temporary harness executed after SystemLoader.Initialize(...)
+* Same seed run 3 times per test case
+* Output compared across runs
 
 ---
 
 ### Test Case 1
 
-- Biome: Dungeon
-- Seed: 12345
-- Runs: 3
+* Biome: Dungeon
+* Seed: 12345
+* Runs: 3
 
 Result: Identical output across all runs
 
-tilemap=23x12  
-spawn_count=2  
-spawn 1001000 @ (7,4)  
+```
+tilemap=23x12
+spawn_count=2
+spawn 1001000 @ (7,4)
 spawn 1030000 @ (11,7)
+```
 
 ---
 
 ### Test Case 2
 
-- Biome: Dungeon
-- Seed: 54321
-- Runs: 3
+* Biome: Dungeon
+* Seed: 54321
+* Runs: 3
 
 Result: Identical output across all runs
 
-tilemap=23x12  
-spawn_count=2  
-spawn 1001000 @ (7,4)  
+```
+tilemap=23x12
+spawn_count=2
+spawn 1001000 @ (7,4)
 spawn 1030000 @ (11,7)
+```
 
 ---
 
 ## Determinism Analysis
 
-- Same-seed outputs are fully deterministic
-- No inconsistencies detected across repeated runs
+* Same-seed outputs are fully deterministic
+* No inconsistencies detected across repeated runs
 
-Note:
+**Note:**
 
-- Different seeds currently produce identical results because:
-  - Only one chunk template (test_room_basic) is loaded
-  - Direct spawns are fixed and not randomized
-  - Limited content prevents meaningful seed variation
+* Different seeds currently produce identical results because:
 
-This is expected behavior given current test data and does not indicate a defect.
+  * Only one chunk template (test_room_basic) is loaded
+  * Direct spawns are fixed and not randomized
+  * Limited content prevents meaningful seed variation
+
+This is expected behavior and does not indicate a defect.
 
 ---
 
 ## Final Status
 
-- Crashes: Fixed
-- Infinite Loops: None found
-- Determinism (same seed): Verified
-- Rendering Consistency: Fixed
+* Crashes: Fixed
+* Infinite Loops: None found
+* Determinism (same seed): Verified
+* Rendering Consistency: Fixed
+* Input System: Stabilized and expanded
+* FSM Behavior: Restored to expected gameplay
+* Jump Mechanics: Restored (variable height)
+* Sprite Alignment: Standardized
 
 ---
 
 ## Conclusion
 
-All discovered crashes and inconsistencies were successfully resolved.
+All discovered crashes, regressions, and inconsistencies were successfully resolved.
 
 The system:
 
-- Initializes reliably
-- Does not hang or crash under tested conditions
-- Produces deterministic results for fixed seeds
+* Initializes reliably
+* Does not hang or crash under tested conditions
+* Produces deterministic results for fixed seeds
+* Maintains correct gameplay behavior across ECS systems
+* Renders entities consistently with proper grounding
 
-The procedural generation system is stable within the current content scope.
+The engine is now stable across core runtime systems and ready for further feature development and content expansion.
