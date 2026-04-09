@@ -118,9 +118,17 @@ for (int i = 0; i < totalChunks; ++i)
             }
 
             std::uniform_int_distribution<int> dist(0, static_cast<int>(candidates.size()) - 1);
-            ChunkId id = candidates[dist(m_rng)];
+            const ChunkId id = candidates[dist(m_rng)];
 
-            m_selectedChunks.push_back(id);
+            PlacedChunk pc;
+            pc.id = id;
+            pc.gridX = gx;
+            pc.gridY = gy;
+            pc.biome = assignedBiome;
+            // Store biome on the generated chunk instance.
+            // This makes biome persistent during generation and avoids re-running selector logic elsewhere.
+
+            m_layout.push_back(pc);
             // Stores one biome-matching chunk for this grid position → makes the generated layout visibly biome-driven
 
             LogDebug("Chunk (" + std::to_string(gx) + "," + std::to_string(gy) +
