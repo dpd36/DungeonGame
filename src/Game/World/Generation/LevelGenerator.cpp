@@ -34,25 +34,25 @@ namespace Game
     // ============================================================================
     // Generate
     // ============================================================================
-    GeneratedLevel LevelGenerator::Generate(const std::string& biome,
-                                            std::optional<int> seed)
+    GeneratedLevel LevelGenerator::Generate(std::optional<int> seed)
     {
         m_spawns.clear();
-        m_selectedChunks.clear();
+        // m_selectedChunks.clear();
         m_layout.clear();
 
         InitializeSeed(seed);
-        SelectChunks(biome);
+        SelectChunks();
         LayoutChunks();
-        BuildTilemapFromChunks();
-        GenerateSpawns(biome);
+        //BuildTilemapFromChunks();
+        //GenerateSpawns();
 
-        // Construct output with explicit ctor (no default-constructing Tilemap)
+        // Build the output object using the generated data.
+        // No single biome is stored here because biome now belongs to each chunk.
         GeneratedLevel out(m_levelWidth, m_levelHeight, m_tileSize);
         out.tilemap = std::move(m_tilemap);
         out.spawns  = std::move(m_spawns);
         out.seed    = m_seed;
-        out.biome   = biome;
+        //out.biome   = biome;
 
         // Recreate tilemap storage for next run
         m_tilemap = Tilemap(m_levelWidth, m_levelHeight, m_tileSize, m_tileSize);
