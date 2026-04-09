@@ -251,13 +251,50 @@ for (int i = 0; i < totalChunks; ++i)
 
                 m_spawns.push_back(req);
             }
-        }
+        
 
-        // ------------------------------------------------------------------------
-        // 2) Biome-driven random spawns via TileMetadata.randomSpawnPool
-        //    Sample from a chosen layer (here: layer 0 as the "ground" layer).
-        // ------------------------------------------------------------------------
-        const std::size_t groundLayerIndex = 0;
+            // --------------------------------------------------------------------
+            // 2) Biome-driven random spawns for just this chunk's area
+            // --------------------------------------------------------------------
+            // We use pc.biome here instead of a global biome.
+            // That makes spawning follow the actual biome assigned to this chunk.
+        for (int localY = 0; localY < tmpl.height; ++localY)
+            {
+                for (int localX = 0; localX < tmpl.width; ++localX)
+                {
+                    const int worldX = baseX + localX;
+                    const int worldY = baseY + localY;
+
+                    if (!m_tilemap.IsInBounds(worldX, worldY))
+                        continue;
+
+                    const int tileId = m_tilemap.GetTileID(groundLayerIndex, worldX, worldY);
+
+                    const TileMetadata* meta = TileMetadataRegistry::Get(tileId);
+                    if (!meta)
+                        continue;
+
+                    if (meta->randomSpawnPool.empty())
+                        continue;
+
+                    auto entityIdOpt = BiomeSpawnRules::GetRandomEntityId(pc.biome, meta->randomSpawnPool);
+                    if (!entityIdOpt.has_value())
+                        continue;
+
+                    Game::SpawnRequest req;
+                    req.entityId = *entityIdOpt;
+                    req.level    = req.entityId % 100;
+                    req.gridX    = worldX;
+                    req.gridY    = worldY;
+                    req.source   = Game::SpawnSource::BiomePool;
+
+                    m_spawns.push_back(req);
+                }
+            }
+        }
+/*
+        //const std::size_t groundLayerIndex = 0;
+
 
         for (int y = 0; y < m_tilemap.GetHeight(); ++y)
         {
