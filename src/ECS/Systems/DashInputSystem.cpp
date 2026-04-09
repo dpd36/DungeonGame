@@ -1,4 +1,4 @@
-#include "ECS/Systems/DashInputSystem.h"
+#include "DashInputSystem.h"
 #include <cmath>
 
 namespace ECS
@@ -40,7 +40,7 @@ namespace ECS
         auto& input = components.Get<InputComponent>(localPlayer);
 
         // Reset dashPressed each frame
-        input.dashPressed = false;
+        // input.dashPressed = false;
 
         // Detect left/right movement taps
         bool leftTap  = (input.moveX < -0.5f);

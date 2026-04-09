@@ -23,7 +23,7 @@
  * ============================================================================
  */
 
-#include "ECS/Systems/EntityStateSystem.h"
+#include "EntityStateSystem.h"
 
 // Components
 #include "ECS/Components/PlayerTag.h"
@@ -211,7 +211,6 @@ namespace ECS
                     state.state = (phys.vy < 0.0f)
                         ? PlayerState::Jump
                         : PlayerState::Fall;
-                    return;
                 }
 
                 // =========================================================================
@@ -244,8 +243,18 @@ namespace ECS
                     state.dashTimer    = move.dashDuration;
                     state.stateTimer   = 0.0f;
 
-                    float dx, dy;
-                    Game::Direction::ToVector(face.dir, dx, dy);
+                    float dx = 0.0f;
+                    float dy = 0.0f;
+
+                    // Prefer input direction if available
+                    if (input && std::abs(input->moveX) > 0.1f)
+                    {
+                        dx = (input->moveX > 0.0f) ? 1.0f : -1.0f;
+                    }
+                    else
+                    {
+                        Game::Direction::ToVector(face.dir, dx, dy);
+                    }
 
                     phys.vx = dx * move.dashSpeed;
                     phys.vy = dy * move.dashSpeed;
