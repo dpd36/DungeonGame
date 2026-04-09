@@ -106,6 +106,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadChunkTemplates.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadDebugConfig.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoaderHelpers.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSceneLayers.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSpriteData.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/SystemLoader.cpp
 
