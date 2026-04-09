@@ -76,6 +76,7 @@ namespace Engine
 
         // Frame lifecycle
         void Clear();
+        void ApplyLogicalViewport();
         void Present();
 
         // Escape hatch for ECS RendererSystem
@@ -91,6 +92,10 @@ namespace Engine
         SDL_Window* GetWindow() const { return mWindow; }
         int GetWindowWidth() const { return mWindowWidth; }
         int GetWindowHeight() const { return mWindowHeight; }
+
+        // Logical game resolution (always 800x600)
+        int GetLogicalWidth() const { return 800; }
+        int GetLogicalHeight() const { return 600; }
 
     private:
         int mWindowWidth  = 0;

@@ -164,7 +164,7 @@
  * ============================================================================
  */
 
-#include "Engine/Core/GameControlLoop.h"
+#include "GameControlLoop.h"
 
 #include "ECS/EntityRegistry.h"
 #include "ECS/SystemManager.h"
@@ -241,8 +241,8 @@ namespace Game
         worldGrid       = std::move(game.worldGrid);
         collisionOracle = std::make_unique<TilemapCollision>(&worldGrid);
 
-        int screenW = renderer->GetWindowWidth();
-        int screenH = renderer->GetWindowHeight();
+        int screenW = renderer->GetLogicalWidth();
+        int screenH = renderer->GetLogicalHeight();
 
         systemManager.AddSystem<InputSystem>(SystemOrder::Input);
         systemManager.AddSystem<NetworkSystem>(SystemOrder::Network);
@@ -355,6 +355,8 @@ namespace Game
     void GameControlLoop::Render() const
     {
         renderer->Clear();
+        renderer->ApplyLogicalViewport();
+        
         systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
 
         DebugOverlay::Get().Draw(renderer->GetSDLRenderer());

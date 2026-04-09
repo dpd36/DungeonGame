@@ -1,4 +1,4 @@
-#include "Engine/Rendering/Renderer.h"
+#include "Renderer.h"
 #include "Engine/Rendering/TileRenderer.h"
 #include "Engine/Rendering/TextureManager.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
@@ -125,7 +125,7 @@ namespace Engine
             SDL_WINDOWPOS_CENTERED,
             width,
             height,
-            SDL_WINDOW_SHOWN
+            SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE
         );
 
         if (!mWindow)
@@ -154,6 +154,9 @@ namespace Engine
             );
             return false;
         }
+
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");   // crisp pixels for retro look
+        SDL_SetWindowMinimumSize(mWindow, 800, 600);
 
         // ------------------------------------------------------------------------
         // TextureManager Initialization
@@ -186,6 +189,38 @@ namespace Engine
         // Default clear to black; higher‑level systems can extend this later
         SDL_SetRenderDrawColor(mRenderer, 0, 0, 0, 255);
         SDL_RenderClear(mRenderer);
+        
+        SDL_RenderSetScale(mRenderer, 1.0f, 1.0f);
+        SDL_Rect full = {0, 0, mWindowWidth, mWindowHeight};
+        SDL_RenderSetViewport(mRenderer, &full);
+    }
+
+    void Renderer::ApplyLogicalViewport()
+    {
+        if (!mRenderer || !mWindow) return;
+
+        int windowW, windowH;
+        SDL_GetWindowSize(mWindow, &windowW, &windowH);
+
+        float scale = std::min(
+            static_cast<float>(windowW) / 800.0f,
+            static_cast<float>(windowH) / 600.0f
+        );
+
+        int viewportW = static_cast<int>(800 * scale);
+        int viewportH = static_cast<int>(600 * scale);
+
+        int viewportX = (windowW - viewportW) / 2;
+        int viewportY = (windowH - viewportH) / 2;
+
+        SDL_Rect viewportRect = { viewportX, viewportY, viewportW, viewportH };
+
+        // FORCE scale and viewport every frame
+        SDL_RenderSetScale(mRenderer, scale, scale);
+        SDL_RenderSetViewport(mRenderer, &viewportRect);
+        SDL_RenderSetClipRect(mRenderer, &viewportRect);   // important to prevent overflow
+
+        SDL_SetRenderDrawColor(mRenderer, 0, 0, 0, 255);
     }
 
     void Renderer::Present()
