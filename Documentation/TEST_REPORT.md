@@ -110,6 +110,55 @@ Testing focused on:
 
 ---
 
+### 3. Filename Case-Sensitivity Issue (LevelGenerator)
+
+* Type: Runtime inconsistency / file resolution issue
+
+* Symptom:
+
+  * LevelGenerator files were not resolving correctly in certain environments
+  * Potential for build or runtime failures depending on filesystem case sensitivity
+
+* Root Cause:
+
+  * Incorrect filename casing:
+
+    * `Levelgenerator.cpp`
+    * `Levelgenerator.h`
+
+  * Engine and build system expect exact case match:
+
+    * `LevelGenerator.cpp`
+    * `LevelGenerator.h`
+
+  * macOS (default) can be case-insensitive, masking the issue locally
+
+  * Other environments (CI, Linux) are case-sensitive, causing path resolution failures
+
+* Fix:
+
+  * Renamed files to correct casing:
+
+    ```text
+    src/Game/World/Generation/Levelgenerator.cpp → LevelGenerator.cpp
+    src/Game/World/Generation/Levelgenerator.h   → LevelGenerator.h
+    ```
+
+  * No changes to file contents
+
+* Result:
+
+  * Eliminates cross-platform inconsistencies
+  * Ensures correct file resolution in case-sensitive environments
+  * Prevents potential build/runtime failures in CI or deployment
+
+**Notes:**
+
+* This fix improves portability and reliability across platforms
+* Reinforces requirement: filenames must match include paths exactly (case-sensitive)
+
+---
+
 ## Gameplay & ECS Stabilization Fixes
 
 ### Input System Improvements
