@@ -62,6 +62,8 @@ namespace Game
 
         // Helpers
         int  GetChunksPerRow() const;
+        int GetChunkRows() const;
+        std::optional<ChunkRegistry::ChunkId> SelectChunkIdForBiome(const std::string& biome);
         void LogDebug(const std::string& msg) const;
 
     private:
