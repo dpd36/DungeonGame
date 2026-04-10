@@ -16,8 +16,8 @@
     },
 
     "Sprite": {
-      "scaleX": 1.5,
-      "scaleY": 1.5,
+      "scaleX": 1.3,
+      "scaleY": 1.3,
       "rotation": 0.0,
 
       "pivotX": 0.5,
@@ -94,7 +94,7 @@
       "runSpeed": 380.0,
       "acceleration": 600.0,
       "airControl": 0.65,
-      "jumpImpulse": 400.0,
+      "jumpImpulse": 500.0,
       "coyoteTime": 0.10,
       "jumpBufferTime": 0.20,
       "dashSpeed": 600.0,
