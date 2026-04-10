@@ -44,6 +44,7 @@
 
 #include "Game/System/SystemLoader/LoadEntityDataIndex.h"
 #include "Game/System/SystemLoader/LoadEntityTemplates.h"
+#include "Game/System/SystemLoader/LoadSceneLayers.h"
 #include "Game/System/EntityDataEntry.h"
 
 namespace Game
@@ -84,13 +85,15 @@ namespace Game
 
     private:
         TextureManager& textureManager;
+        LayerRegistry layerRegistry;
 
         // Root directories (absolute paths)
         std::string metadataRoot;
         std::string dataRoot;
         std::string debugRoot;
         std::string registryRoot;
-
+        std::string layerSchemaRoot;
+        
         // Preloaded entityConfig JSON templates
         std::unordered_map<int, json> entityTemplates;
     };

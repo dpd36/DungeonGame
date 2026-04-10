@@ -1,0 +1,39 @@
+{
+    "layers": {
+        "background": {
+            "id": "background",
+            "order": 0,
+            "type": "Tile",
+            "visible": true,
+            "parallax": [1.0, 1.0]
+        },
+        "terrain": {
+            "id": "terrain",
+            "order": 1,
+            "type": "Tile",
+            "visible": true,
+            "parallax": [1.0, 1.0]
+        },
+        "entities": {
+            "id": "entities",
+            "order": 2,
+            "type": "Entity",
+            "visible": true,
+            "parallax": [1.0, 1.0]
+        },
+        "overlay": {
+            "id": "overlay",
+            "order": 3,
+            "type": "Overlay",
+            "visible": true,
+            "parallax": [1.0, 1.0]
+        },
+        "debug": {
+            "id": "debug",
+            "order": 999,
+            "type": "Debug",
+            "visible": false,
+            "parallax": [1.0, 1.0]
+        }
+    }
+}

@@ -28,6 +28,7 @@
 #include "Game/System/SystemLoader/LoadDebugConfig.h"
 #include "Game/System/SystemLoader/LoadEntityDataIndex.h"
 #include "Game/System/SystemLoader/LoadEntityTemplates.h"
+#include "Game/System/SystemLoader/LoadSceneLayers.h"
 
 #include "Engine/Rendering/TextureManager.h"
 #include "Engine/Core/Logging/Log.h"
@@ -63,6 +64,7 @@ namespace Game
         dataRoot     = JoinPath(metadataRoot, "Data");
         debugRoot    = JoinPath(metadataRoot, "Debug");
         registryRoot = JoinPath(metadataRoot, "Data/Registries");
+        layerSchemaRoot = JoinPath(dataRoot, "SceneLayerSchema.json");
 
         // -------------------------------------------------------------------------
         // 1. Tile metadata
@@ -97,7 +99,22 @@ namespace Game
         }
 
         // -------------------------------------------------------------------------
-        // 4. Load unified EntityDataIndex.json
+        // 4. Load SceneLayerSchema.json (unified layer definitions)
+        // -------------------------------------------------------------------------
+        try
+        {
+            layerRegistry = LoadSceneLayers::Load(layerSchemaRoot);
+        }
+        catch (const std::exception& e)
+        {
+            Log::Error("SystemLoader",
+                    "Failed to load SceneLayerSchema.json: %s",
+                    e.what());
+            return false;
+        }
+
+        // -------------------------------------------------------------------------
+        // 5. Load unified EntityDataIndex.json
         // -------------------------------------------------------------------------
         const std::string entityIndexPath = JoinPath(dataRoot, "EntityDataIndex.json");
 
@@ -131,7 +148,7 @@ namespace Game
         }
 
         // -------------------------------------------------------------------------
-        // 5. Load entityConfig JSON templates
+        // 6. Load entityConfig JSON templates
         // -------------------------------------------------------------------------
         if (!LoadEntityTemplates(entityIndex, entityTemplates))
         {
@@ -141,7 +158,7 @@ namespace Game
         }
 
         // -------------------------------------------------------------------------
-        // 6. Load sprite metadata + textures
+        // 7. Load sprite metadata + textures
         // -------------------------------------------------------------------------
         for (auto& [id, entry] : entityIndex.GetAll())
         {
@@ -165,7 +182,7 @@ namespace Game
         }
 
         // -------------------------------------------------------------------------
-        // 7. Debug configuration
+        // 8. Debug configuration
         // -------------------------------------------------------------------------
         if (!LoadDebugConfig(debugRoot))
         {
