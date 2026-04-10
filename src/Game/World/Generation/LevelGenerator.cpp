@@ -410,9 +410,30 @@ for (int i = 0; i < totalChunks; ++i)
     // ============================================================================
     int LevelGenerator::GetChunksPerRow() const
     {
-        int tilesPerChunkX = m_chunkWidth;
-        int tilesPerLevelX = m_levelWidth / m_tileSize;
-        return std::max(1, tilesPerLevelX / tilesPerChunkX);
+
+        const int tilesPerLevelX = m_levelWidth / m_tileSize;
+        return std::max(1, tilesPerLevelX / m_chunkWidth);
+    }
+
+    int LevelGenerator::GetChunkRows() const
+    {
+        const int tilesPerLevelY = m_levelHeight / m_tileSize;
+        return std::max(1, tilesPerLevelY / m_chunkHeight);
+    }
+
+    std::optional<ChunkRegistry::ChunkId>
+    LevelGenerator::SelectChunkIdForBiome(const std::string& biome)
+    {
+        const std::vector<ChunkId> candidates = ChunkRegistry::GetChunksForBiome(biome);
+        if (candidates.empty())
+            return std::nullopt;
+
+        std::uniform_int_distribution<std::size_t> dist(0, candidates.size() - 1);
+        return candidates[dist(m_rng)];
+        // Isolates biome-pool selection in one helper so SelectChunks stays simple and easier to extend.
+       // int tilesPerChunkX = m_chunkWidth;
+        //int tilesPerLevelX = m_levelWidth / m_tileSize;
+        //return std::max(1, tilesPerLevelX / tilesPerChunkX);
     }
 
     void LevelGenerator::LogDebug(const std::string& msg) const
