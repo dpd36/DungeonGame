@@ -54,35 +54,54 @@ namespace ECS
                 if (input.moveX > 0)      inputDir = 1.0f;
                 else if (input.moveX < 0) inputDir = -1.0f;
 
-                if (inputDir == 0.0f)
-                    return;
+                if (inputDir != 0.0f)
+                {
+                    // === ACCELERATION WHEN MOVING ===
+                    const float targetVx = inputDir * move.runSpeed;
 
-                const float targetVx = inputDir * move.runSpeed;
+                    float accel = phys.isGrounded
+                                ? move.acceleration
+                                : move.acceleration * move.airControl;
 
-                float accel = phys.isGrounded
-                            ? move.acceleration
-                            : move.acceleration * move.airControl;
+                    const float maxStep = accel * dt;
+                    const float dv      = targetVx - phys.vx;
 
-                const float maxStep = accel * dt;
-                const float dv      = targetVx - phys.vx;
+                    phys.vx += std::clamp(dv, -maxStep, maxStep);
 
-                phys.vx += std::clamp(dv, -maxStep, maxStep);
+                    float maxSpeed = move.runSpeed + phys.speedBoost;
+                    phys.vx = std::clamp(phys.vx, -maxSpeed, maxSpeed);
+                }
+                else
+                {
+                    // === DECELERATION / FRICTION WHEN NO INPUT ===
+                    if (phys.isGrounded)
+                    {
+                        // Strong ground friction when not pressing left/right
+                        const float groundFriction = 4.0f;     // ← Tune this (higher = stops faster)
 
-                float maxControlledSpeed = move.runSpeed + phys.speedBoost;
+                        phys.vx -= phys.vx * groundFriction * dt;
 
-                phys.vx = std::clamp(phys.vx,
-                                     -maxControlledSpeed,
-                                      maxControlledSpeed);
+                        // Kill tiny velocity so he stops completely
+                        if (std::abs(phys.vx) < 15.0f)
+                            phys.vx = 0.0f;
+                    }
+                    else
+                    {
+                        // Light air damping
+                        phys.vx *= 0.98f;
+                    }
+                }
 
-                Game::DebugOverlay::Get().LogInfo(
-                    "physics",
-                    "[Movement] e=" + std::to_string(e.id) +
-                    " vx=" + std::to_string(phys.vx) +
-                    " target=" + std::to_string(targetVx) +
-                    " accel=" + std::to_string(accel) +
-                    " grounded=" + std::to_string(phys.isGrounded) +
-                    " input=" + std::to_string(inputDir)
-                );
+                // Optional debug for player (entity 1001000)
+                if (e.id == 1001000)
+                {
+                    Game::DebugOverlay::Get().LogInfo(
+                        "physics",
+                        "[Movement] vx=" + std::to_string(phys.vx) +
+                        " inputDir=" + std::to_string(inputDir) +
+                        " grounded=" + std::to_string(phys.isGrounded)
+                    );
+                }
             }
         );
     }
