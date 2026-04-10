@@ -241,10 +241,21 @@ for (int i = 0; i < totalChunks; ++i)
             return;
         }
 
-        // Initialize layers on the level tilemap from the first chunk template
+// Initialize empty layers that match the number of layers in chunk templates.
+// We DO NOT copy template dimensions → prevents size mismatch crash.
         {
-            const ChunkTemplate& firstTmpl = ChunkRegistry::GetTemplate(m_layout.front().id);
-            m_tilemap.LoadLayersFromTemplate(firstTmpl.layers);
+        //const ChunkTemplate& firstTmpl = ChunkRegistry::GetTemplate(m_layout.front().id);
+        //m_tilemap.LoadLayersFromTemplate(firstTmpl.layers);
+        const ChunkTemplate& firstTmpl = ChunkRegistry::GetTemplate(m_layout.front().id);
+    m_tilemap.tilesetId = firstTmpl.tilesetId;
+    // Copies the tileset ID from the first selected chunk into the generated tilemap.
+    // This keeps collision and rendering systems able to look up valid tileset metadata.
+        for (const auto& layer : firstTmpl.layers)
+    {
+        m_tilemap.AddLayer(layer.name);
+        // Creates empty level-sized layers → safe for stitching chunks
+    }
+
         }
 
         for (const auto& pc : m_layout)
@@ -271,8 +282,8 @@ for (int i = 0; i < totalChunks; ++i)
                         if (x < 0 || x >= static_cast<int>(row.size()))
                             continue;
 
-                        int tx = baseX + x;
-                        int ty = baseY + y;
+                        const int tx = baseX + x;
+                        const int ty = baseY + y;
 
                         if (!m_tilemap.IsInBounds(tx, ty))
                             continue;
@@ -304,8 +315,8 @@ for (int i = 0; i < totalChunks; ++i)
         {
             const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(pc.id);
 
-            int baseX = pc.gridX * m_chunkWidth;
-            int baseY = pc.gridY * m_chunkHeight;
+            const int baseX = pc.gridX * m_chunkWidth;
+            const int baseY = pc.gridY * m_chunkHeight;
 
             for (const auto& ds : tmpl.directSpawns)
             {
