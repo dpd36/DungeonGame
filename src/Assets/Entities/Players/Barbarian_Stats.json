@@ -92,13 +92,13 @@
     "MovementStats": {
       "walkSpeed": 180.0,
       "runSpeed": 380.0,
-      "acceleration": 600.0,
-      "airControl": 0.65,
-      "jumpImpulse": 500.0,
+      "acceleration": 450.0,
+      "airControl": 0.45,
+      "jumpImpulse": 450.0,
       "coyoteTime": 0.10,
       "jumpBufferTime": 0.20,
-      "dashSpeed": 600.0,
-      "dashDuration": 0.3
+      "dashSpeed": 650.0,
+      "dashDuration": 0.4
     },
 
     "PlayerTag": {
