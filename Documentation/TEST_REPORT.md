@@ -42,19 +42,22 @@ Testing focused on:
 ### 1. Camera Resize Inconsistency
 
 * Type: Inconsistent output (rendering bug)
+
 * Symptom:
 
   * Game content snapped incorrectly when resizing or switching to fullscreen
   * Scene appeared anchored to old viewport instead of adapting
+
 * Root Cause:
 
   * CameraSystem used SDL_GetRendererOutputSize() (physical window size)
   * Rendering pipeline operates in logical resolution space
+
 * Fix:
 
   * Updated camera viewport sizing to use logical resolution:
-  
-    ```
+
+    ```cpp
     m_renderer->GetLogicalWidth();
     m_renderer->GetLogicalHeight();
     ```
@@ -69,9 +72,10 @@ Testing focused on:
 ### 2. Determinism Harness Crash (Tilemap Dimension Mismatch)
 
 * Type: Crash
+
 * Error:
 
-  ```
+  ```text
   std::runtime_error: Tilemap: Layer height mismatch.
   ```
 
@@ -79,7 +83,7 @@ Testing focused on:
 
   * Ran LevelGenerator test with:
 
-    ```
+    ```cpp
     LevelGenerator(736, 384, 23, 12, 32);
     ```
 
@@ -90,11 +94,12 @@ Testing focused on:
     * Level dimensions passed in pixel-space
     * Chunk templates defined in tile-space (23 x 12)
   * Resulted in invalid layer copy into Tilemap
+
 * Fix:
 
   * Adjusted test harness to use tile-space dimensions:
 
-    ```
+    ```cpp
     LevelGenerator(23, 12, 23, 12, 32);
     ```
 
@@ -172,7 +177,23 @@ Testing focused on:
 
 ---
 
-### Sprite Alignment & Rendering Fix
+### Ground Friction / Movement Fix
+
+**Commit:** fix(player): apply strong ground friction when no input is pressed
+
+* Added deceleration logic in `PhysicsMovementSystem::ApplyHorizontalMovement()` when no horizontal input is present
+* Player now smoothly decelerates to a stop instead of sliding
+* Introduced tunable ground friction value (18.0f)
+* Added debug logging for player velocity (entity 1001000)
+
+**Result:**
+
+* Eliminates sliding regression introduced during ECS migration
+* Improves responsiveness and control feel for both walking and running
+
+---
+
+### Sprite Alignment & Rendering Fix (Enemies + Player)
 
 **Commit:** fix(rendering): align goblin and player sprites to ground via feet offset + sprite padding
 
@@ -209,6 +230,44 @@ Testing focused on:
 
 ---
 
+### Player Sprite Consistency Fix
+
+**Commit:** fix(rendering): align player sprites with padding + scaling
+
+* Adjusted player sprite sheets in Aseprite
+* Ensured consistent bottom padding across idle, walk, and run animations
+* Standardized visual scale between animation sets
+
+**Result:**
+
+* Eliminates visual popping between animations
+* Maintains consistent grounding across all player states
+
+---
+
+### Gameplay Tuning / Playtesting Adjustments
+
+**Commit:** fix(testing): fine tuned player stats + play testing
+
+* Adjusted Barbarian movement parameters for improved gameplay feel:
+
+  * acceleration
+  * airControl
+  * jumpImpulse
+  * dashSpeed
+  * dashDuration
+
+**Result:**
+
+* Improved responsiveness and control during gameplay testing
+* Better balance between movement, jump arcs, and dash behavior
+
+**Note:**
+
+* Values are iteration-specific and not final tuning targets
+
+---
+
 ## Crash / Infinite Loop Testing
 
 ### Startup / Runtime Path
@@ -241,7 +300,7 @@ Testing focused on:
 
 Result: Identical output across all runs
 
-```
+```text
 tilemap=23x12
 spawn_count=2
 spawn 1001000 @ (7,4)
@@ -258,7 +317,7 @@ spawn 1030000 @ (11,7)
 
 Result: Identical output across all runs
 
-```
+```text
 tilemap=23x12
 spawn_count=2
 spawn 1001000 @ (7,4)
@@ -293,7 +352,9 @@ This is expected behavior and does not indicate a defect.
 * Input System: Stabilized and expanded
 * FSM Behavior: Restored to expected gameplay
 * Jump Mechanics: Restored (variable height)
+* Ground Movement: Stabilized (no sliding)
 * Sprite Alignment: Standardized
+* Gameplay Feel: Improved via tuning
 
 ---
 
@@ -308,5 +369,6 @@ The system:
 * Produces deterministic results for fixed seeds
 * Maintains correct gameplay behavior across ECS systems
 * Renders entities consistently with proper grounding
+* Provides responsive and stable player movement
 
 The engine is now stable across core runtime systems and ready for further feature development and content expansion.
