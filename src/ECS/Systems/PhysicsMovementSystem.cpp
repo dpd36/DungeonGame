@@ -77,7 +77,7 @@ namespace ECS
                     if (phys.isGrounded)
                     {
                         // Strong ground friction when not pressing left/right
-                        const float groundFriction = 4.0f;     // ← Tune this (higher = stops faster)
+                        const float groundFriction = 8.0f;     // ← Tune this (higher = stops faster)
 
                         phys.vx -= phys.vx * groundFriction * dt;
 
