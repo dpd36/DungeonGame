@@ -43,8 +43,8 @@ namespace Game
         InitializeSeed(seed);
         SelectChunks();
         LayoutChunks();
-        //BuildTilemapFromChunks();
-        //GenerateSpawns();
+        BuildTilemapFromChunks();
+        GenerateSpawns();
 
         // Build the output object using the generated data.
         // No single biome is stored here because biome now belongs to each chunk.
@@ -78,7 +78,7 @@ namespace Game
     // Stage 2: Chunk selection (by biome)
     // ============================================================================
     void LevelGenerator::SelectChunks()
-    {
+    { /*
         LogDebug("Selecting chunks using deterministic per-chunk biome assignment...");
         const std::vector<std::string> loadedBiomes = ChunkRegistry::GetBiomeList();
 // Shows which biome names actually exist in the registered chunk templates right now.
@@ -143,6 +143,57 @@ for (int i = 0; i < totalChunks; ++i)
             LogDebug("No chunks were selected; level will be empty.");
             return;
         }
+
+        LogDebug("Selected " + std::to_string(m_layout.size()) + " chunks.");
+        */
+       LogDebug("Selecting chunks using deterministic per-chunk biome assignment...");
+
+        const int chunksPerRow = GetChunksPerRow();
+        const int rows = GetChunkRows();
+        const int totalChunks = chunksPerRow * rows;
+
+        m_layout.clear();
+        m_layout.reserve(static_cast<std::size_t>(totalChunks));
+
+        for (int i = 0; i < totalChunks; ++i)
+        {
+            const int gx = i % chunksPerRow;
+            const int gy = i / chunksPerRow;
+
+            const std::string assignedBiome =
+                BiomeSelector::GetBiomeForChunk(gx, gy, m_seed);
+            // Assigns biome before template selection so biome-specific chunk pools are used correctly.
+           
+
+
+            const auto selectedId = SelectChunkIdForBiome(assignedBiome);
+            if (!selectedId.has_value())
+            {
+                LogDebug("No chunk available for biome '" + assignedBiome +
+                         "' at chunk (" + std::to_string(gx) + "," + std::to_string(gy) + ").");
+                continue;
+            }
+
+            PlacedChunk pc;
+            pc.id = *selectedId;
+            pc.gridX = gx;
+            pc.gridY = gy;
+            pc.biome = assignedBiome;
+            // Keeps biome attached to the placed chunk so later spawn logic stays data-driven.
+
+            m_layout.push_back(pc);
+
+            LogDebug("Chunk (" + std::to_string(gx) + "," + std::to_string(gy) +
+                     ") assigned biome: " + assignedBiome +
+                     " | selected chunk id: " + std::to_string(pc.id));
+        }
+
+        if (m_layout.empty())
+        {
+            LogDebug("No chunks were selected; level will be empty.");
+            return;
+        }
+
 
         LogDebug("Selected " + std::to_string(m_layout.size()) + " chunks.");
     }
