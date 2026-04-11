@@ -14,14 +14,14 @@
 
 /* static void RunLevelGeneratorDeterminismTest()
 {
-    const std::string biome = "Crypt";
-    const int seed = 54321;
+    const std::string biome = "Dungeon";
+    const int seed = 1; // fixed seed for testing
 
     Game::LevelGenerator gen(
-        23, // levelWidth in pixels? adjust if your ctor expects your current config
-        12, // levelHeight
-        23,  // chunkWidth in tiles? verify these args
-        12,  // chunkHeight in tiles? verify these args
+        46, // levelWidth in pixels? adjust if your ctor expects your current config
+        16, // levelHeight
+        46,  // chunkWidth in tiles? verify these args
+        16,  // chunkHeight in tiles? verify these args
         32   // tileSize
     );
 
