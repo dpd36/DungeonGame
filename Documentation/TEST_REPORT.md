@@ -11,6 +11,11 @@ Testing focused on:
 * ECS gameplay systems (input, FSM, physics interaction)
 * Rendering alignment and sprite grounding consistency
 * Camera follow and scrolling validation using a dedicated wide test-room chunk
+* AISystem (enemy behavior: idle, patrol, chase, attack)
+* AIPatrolComponent (waypoint navigation + local pathing)
+* AIVisionComponent (player detection + aggro logic)
+* AnimationSelectionSystem (animation state selection for player and AI)
+* FacingSystem (direction control for player-controlled entities)
 
 ---
 
@@ -315,6 +320,109 @@ Testing focused on:
 **Note:**
 
 * Values are iteration-specific and not final tuning targets
+
+---
+
+Perfect — your report is already very strong. We’ll **add a new section under “Gameplay & ECS Stabilization Fixes”** to capture the AI + animation + sprite pipeline fixes (commits 1–6), keeping it consistent with your current style.
+
+---
+
+## AI Movement, Facing, and Animation Stabilization
+
+### AI Patrol Origin Fix
+
+**Commit:** fix(ai): make patrol waypoints relative to spawn origin
+
+* Added origin tracking to `AIPatrolComponent`:
+
+  * `originX`, `originY`, `originInitialized`
+* Initialized patrol origin once from entity spawn position
+* Converted patrol waypoints from local offsets to world-space targets
+
+**Result:**
+
+* Eliminated startup jitter caused by enemies attempting to path toward world origin (0,0)
+* Patrol behavior now occurs relative to spawn position as intended
+
+---
+
+### AI Movement Stabilization
+
+**Commit:** fix(ai): stabilize patrol and chase movement using direct horizontal velocity
+
+* Replaced acceleration-based AI movement (`phys.ax`) with direct velocity control (`phys.vx`)
+* Implemented horizontal-only movement for side-scroller gameplay
+* Added tolerance thresholds to prevent oscillation near targets
+* Cleared residual acceleration each frame to prevent physics interference
+
+**Result:**
+
+* Enemies move smoothly during patrol and chase
+* Eliminates rapid left/right oscillation near waypoints and player
+
+---
+
+### AI Facing Ownership Fix
+
+**Commit:** fix(facing): prevent FacingSystem from overriding AI-controlled entities
+
+* Excluded entities with `AIStateComponent` from `FacingSystem`
+* Ensured monster facing is controlled exclusively by `AISystem`
+
+**Result:**
+
+* Eliminated direction flicker caused by competing systems
+* Stable and consistent east/west facing for enemies
+
+---
+
+### AI Animation Support
+
+**Commit:** feat(animation): add animation support for AI-controlled entities
+
+* Extended `AnimationSelectionSystem` to process all `SpriteComponent` entities
+* Added AI-specific animation selection branch using `AIStateComponent`
+* Implemented idle/walk animations based on facing direction and velocity
+
+**Result:**
+
+* Enemies now animate correctly instead of defaulting to a static direction
+* Visual behavior aligns with movement and facing
+
+---
+
+### Animation Stability Improvements
+
+**Commit:** fix(animation): reduce velocity sensitivity for movement-based animation
+
+* Increased velocity threshold for movement detection
+* Reduced sensitivity to small velocity fluctuations
+
+**Result:**
+
+* Reduced animation flicker during slow movement
+* Improved visual stability of idle ↔ walk transitions
+
+---
+
+### Sprite Sheet Alignment Fix (Root Cause Resolution)
+
+**Commit:** fix(sprite): align goblin walk animation frames to remove horizontal jitter
+
+* Adjusted goblin walk animation frames in Aseprite
+* Realigned sprite positioning within each frame to ensure consistency
+* Standardized frame padding and visual anchoring
+
+**Result:**
+
+* Eliminated visual “bouncing” during movement
+* Smooth and stable walk animations achieved
+
+**Notes:**
+
+* Root cause was inconsistent sprite alignment across frames, not engine logic
+* Establishes requirement for consistent sprite positioning within animation frames
+* Reinforces asset pipeline standards for future sprites
 
 ---
 
