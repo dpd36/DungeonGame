@@ -14,19 +14,24 @@
  *   • doors + switches
  *   • biome-driven spawn pools
  *
- * NEW ARCHITECTURE
- * ----------------
- * - Tile IDs MUST be dense (0..N-1).
- * - TilesetLoader resolves per-tile metadata by index.
- * - Therefore TileMetadataRegistry exposes:
- *        • HasIndex()
- *        • GetByIndex()
- *        • GetCount()
+ * JSON FORMAT (REAL STRUCTURE)
+ * ----------------------------
+ * {
+ *   "tiles": {
+ *      "01": { "label": "...", "solid": true, "uvIndex": 1 },
+ *      "31": { "label": "...", "solid": false, "uvIndex": 1 }
+ *   }
+ * }
+ *
+ * - Keys are STRING tile IDs ("01", "31")
+ * - They must be converted to integers
+ * - uvIndex overrides the PNG tile index
  *
  * LOADING PIPELINE
  * ----------------
  * 1. SystemLoader parses TileMetadata.json
- * 2. For each entry → Register(json)
+ * 2. For each entry inside "tiles":
+ *        Register(idString, jsonObject)
  * 3. After all entries → Finalize()
  *
  * Finalize() builds a dense vector for fast index-based lookup.
@@ -45,8 +50,14 @@ namespace Game
     class TileMetadataRegistry
     {
     public:
-        // Called once per JSON entry
-        static void Register(const nlohmann::json& j);
+
+        // ---------------------------------------------------------------------
+        // Register a single tile entry from JSON:
+        //   idString = "01", "31", etc.
+        //   j        = metadata object for that tile
+        // ---------------------------------------------------------------------
+        static void Register(const std::string& idString,
+                             const nlohmann::json& j);
 
         // Called once after ALL entries are registered
         static bool Finalize();

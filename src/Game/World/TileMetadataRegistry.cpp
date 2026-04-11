@@ -2,6 +2,38 @@
  * ============================================================================
  * @file TileMetadataRegistry.cpp
  * @brief Global registry for tile metadata definitions.
+ *
+ * OVERVIEW
+ * --------
+ * TileMetadataRegistry stores gameplay metadata for each tile ID:
+ *   • collision + physics
+ *   • hazards
+ *   • breakable tiles
+ *   • doors + switches
+ *   • biome-driven spawn pools
+ *
+ * JSON FORMAT (REAL STRUCTURE)
+ * ----------------------------
+ * {
+ *   "tiles": {
+ *      "01": { "label": "...", "solid": true, "uvIndex": 1 },
+ *      "31": { "label": "...", "solid": false, "uvIndex": 1 }
+ *   }
+ * }
+ *
+ * IMPORTANT:
+ *   • Keys are STRING tile IDs ("01", "31")
+ *   • They must be converted to integers
+ *   • uvIndex overrides the PNG tile index
+ *
+ * LOADING PIPELINE
+ * ----------------
+ * 1. SystemLoader parses TileMetadata.json
+ * 2. For each entry inside "tiles" → Register(tileIdString, jsonObject)
+ * 3. After all entries → Finalize()
+ *
+ * Finalize() builds a dense vector for fast index-based lookup.
+ *
  * ============================================================================
  */
 
@@ -14,21 +46,34 @@ namespace Game
     std::vector<TileMetadata> TileMetadataRegistry::dense;
 
     // -------------------------------------------------------------------------
-    // Register (called once per JSON entry)
+    // Register (called once per JSON entry inside "tiles")
     // -------------------------------------------------------------------------
-    void TileMetadataRegistry::Register(const nlohmann::json& j)
+    void TileMetadataRegistry::Register(const std::string& idString,
+                                        const nlohmann::json& j)
     {
-        if (!j.contains("id") || !j["id"].is_number_integer())
+        // Convert string key ("01") → integer (1)
+        int id = 0;
+        try
+        {
+            id = std::stoi(idString);
+        }
+        catch (...)
         {
             Log::Error("TileMetadataRegistry",
-                       "Metadata entry missing integer 'id' field");
+                        "Invalid tile ID key: '%s'", idString.c_str());
             return;
         }
 
-        int id = j["id"].get<int>();
         TileMetadata meta;
 
+        // ---------------------------------------------------------------------
+        // UV override (PNG tile index)
+        // ---------------------------------------------------------------------
+        meta.uvIndex = j.value("uvIndex", -1);   // -1 = fallback to tileID - 1
+
+        // ---------------------------------------------------------------------
         // Collision + physics
+        // ---------------------------------------------------------------------
         meta.solid         = j.value("solid", false);
         meta.friction      = j.value("friction", 1.0f);
         meta.slope         = j.value("slope", false);
@@ -37,7 +82,9 @@ namespace Game
         meta.slopeStrength = j.value("slopeStrength", 0.0f);
         meta.ladder        = j.value("ladder", false);
 
+        // ---------------------------------------------------------------------
         // Hazards
+        // ---------------------------------------------------------------------
         meta.hazard          = j.value("hazard", false);
         meta.damagePerSecond = j.value("damagePerSecond", 0.0f);
         meta.water           = j.value("water", false);
@@ -47,21 +94,29 @@ namespace Game
         meta.sink            = j.value("sink", false);
         meta.sinkSpeed       = j.value("sinkSpeed", 0.0f);
 
+        // ---------------------------------------------------------------------
         // Breakable tiles
+        // ---------------------------------------------------------------------
         meta.breakable = j.value("breakable", false);
         meta.breakTime = j.value("breakTime", 0.0f);
 
+        // ---------------------------------------------------------------------
         // Doors + switches
+        // ---------------------------------------------------------------------
         meta.door       = j.value("door", false);
         meta.locked     = j.value("locked", false);
         meta.keyTag     = j.value("keyTag", "");
         meta.switchTile = j.value("switchTile", false);
         meta.switchTag  = j.value("switchTag", "");
 
+        // ---------------------------------------------------------------------
         // Spawn pool
+        // ---------------------------------------------------------------------
         meta.randomSpawnPool = j.value("randomSpawnPool", "");
 
+        // ---------------------------------------------------------------------
         // Optional tags
+        // ---------------------------------------------------------------------
         if (j.contains("tags") && j["tags"].is_array())
             meta.tags = j["tags"].get<std::vector<std::string>>();
 
