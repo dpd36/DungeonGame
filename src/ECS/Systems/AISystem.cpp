@@ -3,7 +3,7 @@
  * @brief Implementation of entity‑driven AI behavior (Idle, Patrol, Chase, Attack, Flee).
  */
 
-#include "ECS/Systems/AISystem.h"
+#include "AISystem.h"
 
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
@@ -96,6 +96,13 @@ namespace ECS
                                             ? &components.Get<AIPatrolComponent>(e)
                                             : nullptr;
 
+                if (patrol && !patrol->originInitialized)
+                {
+                    patrol->originX = tr.x;
+                    patrol->originY = tr.y;
+                    patrol->originInitialized = true;
+                }
+
                 AITargetComponent* target = components.Has<AITargetComponent>(e)
                                             ? &components.Get<AITargetComponent>(e)
                                             : nullptr;
@@ -172,21 +179,33 @@ namespace ECS
 
                         if (patrol && !patrol->waypoints.empty())
                         {
-                            auto [tx, ty] = patrol->waypoints[patrol->current];
+                            auto [localX, localY] = patrol->waypoints[patrol->current];
+
+                            float tx = patrol->originX + localX;
+                            float ty = patrol->originY + localY;
 
                             float dx = tx - tr.x;
-                            float dy = ty - tr.y;
-                            Normalize(dx, dy);
+                            constexpr float X_TOLERANCE = 6.0f;
+                            constexpr float PATROL_ACCEL = 60.0f;
 
-                            phys.ax += dx * 60.0f;
-                            phys.ay += dy * 60.0f;
+                            constexpr float PATROL_SPEED = 80.0f;
 
-                            face.dir = Game::Direction::FromVector(dx, dy);
-
-                            // Arrived at waypoint?
-                            float dist = std::hypot(tx - tr.x, ty - tr.y);
-                            if (dist < 4.0f)
+                            if (dx > X_TOLERANCE)
                             {
+                                phys.vx = PATROL_SPEED;
+                                face.dir = Game::Direction::East;
+                                patrol->waitTimer = 0.0f;
+                            }
+                            else if (dx < -X_TOLERANCE)
+                            {
+                                phys.vx = -PATROL_SPEED;
+                                face.dir = Game::Direction::West;
+                                patrol->waitTimer = 0.0f;
+                            }
+                            else
+                            {
+                                phys.vx = 0.0f;
+
                                 patrol->waitTimer += dt;
                                 if (patrol->waitTimer > 1.0f)
                                 {
@@ -194,6 +213,9 @@ namespace ECS
                                     patrol->waitTimer = 0.0f;
                                 }
                             }
+
+                            phys.ax = 0.0f;
+                            phys.ay = 0.0f;
                         }
                         break;
                     }
@@ -207,12 +229,28 @@ namespace ECS
                         float dy = playerTr.y - tr.y;
                         float dist = std::hypot(dx, dy);
 
-                        Normalize(dx, dy);
+                        constexpr float X_TOLERANCE = 10.0f;
+                        constexpr float CHASE_ACCEL = 90.0f;
 
-                        phys.ax += dx * 90.0f;
-                        phys.ay += dy * 90.0f;
+                        constexpr float CHASE_SPEED = 110.0f;
 
-                        face.dir = Game::Direction::FromVector(dx, dy);
+                        if (dx > X_TOLERANCE)
+                        {
+                            phys.vx = CHASE_SPEED;
+                            face.dir = Game::Direction::East;
+                        }
+                        else if (dx < -X_TOLERANCE)
+                        {
+                            phys.vx = -CHASE_SPEED;
+                            face.dir = Game::Direction::West;
+                        }
+                        else
+                        {
+                            phys.vx = 0.0f;
+                        }
+
+                        phys.ax = 0.0f;
+                        phys.ay = 0.0f;
 
                         if (dist < 40.0f)
                         {
