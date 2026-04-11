@@ -10,6 +10,7 @@ Testing focused on:
 * Procedural generation via a temporary LevelGenerator determinism harness
 * ECS gameplay systems (input, FSM, physics interaction)
 * Rendering alignment and sprite grounding consistency
+* Camera follow and scrolling validation using a dedicated wide test-room chunk
 
 ---
 
@@ -346,6 +347,7 @@ Testing focused on:
 * Biome: Dungeon
 * Seed: 12345
 * Runs: 3
+* Chunk: `test_room_basic`
 
 Result: Identical output across all runs
 
@@ -363,6 +365,7 @@ spawn 1030000 @ (11,7)
 * Biome: Dungeon
 * Seed: 54321
 * Runs: 3
+* Chunk: `test_room_basic`
 
 Result: Identical output across all runs
 
@@ -375,6 +378,66 @@ spawn 1030000 @ (11,7)
 
 ---
 
+### Test Case 3
+
+* Biome: Dungeon
+* Seed: 54321
+* Runs: 3
+* Chunk: `test_room_camera_scroll`
+
+Result: Identical output across all runs
+
+```text
+tilemap=46x16
+spawn_count=2
+spawn 1001000 @ (4,14)
+spawn 1030000 @ (11,13)
+```
+
+---
+
+### Test Case 4
+
+* Biome: Dungeon
+* Seed: 1
+* Runs: 3
+* Chunk: `test_room_camera_scroll`
+
+Result: Identical output across all runs
+
+```text
+tilemap=46x16
+spawn_count=2
+spawn 1001000 @ (4,14)
+spawn 1030000 @ (11,13)
+```
+
+---
+
+## Camera Scroll Test Room Validation
+
+A dedicated wide test-room chunk, `test_room_camera_scroll`, was created to validate camera follow and scrolling behavior beyond the bounds of the original small sandbox room.
+
+### Purpose
+
+* Allow the player to move far enough horizontally to test:
+  * camera follow
+  * camera scrolling
+  * traversal beyond the original 800x600 view
+  * world-bound behavior during longer movement sequences
+
+### Result
+
+* Camera scrolling works as intended in the dedicated wide room
+* Player traversal beyond the original test-room width is handled correctly
+* The room successfully serves as a stable camera/scroll validation asset
+
+### Note
+
+The camera-scroll room is a temporary authored testing chunk used until the chunk/biome assembly pipeline is fully functional.
+
+---
+
 ## Determinism Analysis
 
 * Same-seed outputs are fully deterministic
@@ -384,7 +447,7 @@ spawn 1030000 @ (11,7)
 
 * Different seeds currently produce identical results because:
 
-  * Only one chunk template (test_room_basic) is loaded
+  * Only one authored chunk is being selected for each test case
   * Direct spawns are fixed and not randomized
   * Limited content prevents meaningful seed variation
 
@@ -404,6 +467,7 @@ This is expected behavior and does not indicate a defect.
 * Ground Movement: Stabilized (no sliding)
 * Sprite Alignment: Standardized
 * Gameplay Feel: Improved via tuning
+* Camera Scrolling: Verified in dedicated wide test room
 
 ---
 
@@ -419,5 +483,6 @@ The system:
 * Maintains correct gameplay behavior across ECS systems
 * Renders entities consistently with proper grounding
 * Provides responsive and stable player movement
+* Supports correct camera follow and scrolling in both small and extended test spaces
 
 The engine is now stable across core runtime systems and ready for further feature development and content expansion.
