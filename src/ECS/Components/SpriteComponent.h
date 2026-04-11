@@ -55,6 +55,8 @@ namespace ECS
         // Name of the last played animation (used for transitions)
         std::string lastAnimation;
 
+        std::string layerName = "entities";
+
         // Current frame index within the active animation
         int currentFrame = 0;
 
