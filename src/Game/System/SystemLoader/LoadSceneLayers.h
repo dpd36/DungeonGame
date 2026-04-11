@@ -36,6 +36,11 @@ class LayerRegistry
 public:
     std::unordered_map<std::string, LayerDefinition> layers;
     std::vector<LayerDefinition> orderedLayers;
+
+    const std::vector<LayerDefinition>& GetOrderedLayers() const noexcept
+    {
+        return orderedLayers;
+    }
 };
 
 /**
