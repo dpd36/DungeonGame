@@ -16,14 +16,14 @@
     },
 
     "Sprite": {
-      "scaleX": 1.25,
-      "scaleY": 1.25,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
       "rotation": 0.0,
 
       "pivotX": 0.5,
       "pivotY": 1.00,
 
-      "feetOffsetFromBottom": 12.0
+      "feetOffsetFromBottom": 10.0
     },
 
     "Physics": {
@@ -50,7 +50,7 @@
 
     "Collision": {
       "width": 5.0,
-      "height": 70.0,
+      "height": 55.0,
       "isSolid": true,
       "offsetX": 0.0,
       "offsetY": -8.0
@@ -58,7 +58,7 @@
 
     "Hurtbox": {
       "width": 40.0,
-      "height": 80.0,
+      "height": 55.0,
       "offsetX": 0.0,
       "offsetY": -8.0,
       "active": true,

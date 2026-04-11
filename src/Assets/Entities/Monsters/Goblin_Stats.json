@@ -15,12 +15,12 @@
     },
 
     "Sprite": {
-      "scaleX": 1.75,
-      "scaleY": 1.75,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
       "rotation": 0.0,
       "pivotX": 0.5,
       "pivotY": 1.00,
-      "feetOffsetFromBottom": 12.0
+      "feetOffsetFromBottom": 14.0
     },
 
     "Physics": {
@@ -47,7 +47,7 @@
 
     "Collision": {
       "width": 36.0,
-      "height": 52.0,
+      "height": 40.0,
       "offsetX": -18.0,
       "offsetY": -4.0,
       "isSolid": true

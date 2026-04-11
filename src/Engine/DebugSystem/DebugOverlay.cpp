@@ -1,4 +1,4 @@
-#include "Engine/DebugSystem/DebugOverlay.h"
+#include "DebugOverlay.h"
 #include "Engine/Resources/DebugConfig.h"
 
 #include <SDL2/SDL.h>
@@ -82,7 +82,7 @@ namespace Game
         if (!config.overlay.enabled)
             return;
 
-       /* if (config.overlay.animationPanel.enabled)
+        if (config.overlay.animationPanel.enabled)
         {
             std::cout << "\n=== Animation Panel ===\n";
 
@@ -97,7 +97,7 @@ namespace Game
 
             if (config.overlay.animationPanel.targetEntity)
                 std::cout << "Target Entity: " << config.logging.targetEntity << "\n";
-        } */
+        }
     }
 
     // -----------------------------------------------------------------------------
@@ -105,7 +105,7 @@ namespace Game
     // -----------------------------------------------------------------------------
     void DebugOverlay::LogInfo(const std::string& channel, const std::string& msg)
     {
-       // std::cout << "[INFO][" << channel << "] " << msg << "\n";
+        std::cout << "[INFO][" << channel << "] " << msg << "\n";
     } 
 
     void DebugOverlay::LogWarning(const std::string& channel, const std::string& msg)
