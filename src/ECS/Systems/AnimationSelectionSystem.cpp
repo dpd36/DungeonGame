@@ -40,12 +40,14 @@
  * ============================================================================
  */
 
-#include "ECS/Systems/AnimationSelectionSystem.h"
+#include "AnimationSelectionSystem.h"
 #include "Engine/Rendering/Direction.h"
 
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/FacingComponent.h"
+#include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/PhysicsComponent.h"
 
 namespace ECS
 {
@@ -100,15 +102,23 @@ namespace ECS
                                           ComponentManager& components,
                                           float dt)
     {
-        components.ForEach<PlayerStateComponent>(
-            [&](Entity e, PlayerStateComponent& state)
+        components.ForEach<SpriteComponent>(
+            [&](Entity e, SpriteComponent& sprite)
             {
-                if (!components.Has<SpriteComponent>(e) ||
-                    !components.Has<FacingComponent>(e))
+                if (!components.Has<FacingComponent>(e))
                     return;
 
-                auto& sprite = components.Get<SpriteComponent>(e);
                 auto& facing = components.Get<FacingComponent>(e);
+
+                const bool hasPlayerState = components.Has<PlayerStateComponent>(e);
+                const bool hasAIState     = components.Has<AIStateComponent>(e);
+                const bool hasPhysics     = components.Has<PhysicsComponent>(e);
+
+                PhysicsComponent* phys = hasPhysics ? &components.Get<PhysicsComponent>(e) : nullptr;
+                PlayerStateComponent* playerState =
+                    hasPlayerState ? &components.Get<PlayerStateComponent>(e) : nullptr;
+                AIStateComponent* aiState =
+                    hasAIState ? &components.Get<AIStateComponent>(e) : nullptr;
 
                 // ------------------------------------------------------------
                 // Determine horizontal animation suffix
@@ -117,11 +127,71 @@ namespace ECS
                 const char* suffix = Game::Direction::ToAnimationSuffix(animDir);
 
                 // ------------------------------------------------------------
-                // Determine animation based on FSM state
+                // Monster / AI animation selection
                 // ------------------------------------------------------------
+                if (hasAIState)
+                {
+                    Game::Direction::Type dir = facing.dir;
+
+                    // Collapse unsupported directions to east/west for now
+                    if (dir == Game::Direction::North ||
+                        dir == Game::Direction::South ||
+                        dir == Game::Direction::NorthEast ||
+                        dir == Game::Direction::SouthEast)
+                    {
+                        dir = Game::Direction::East;
+                    }
+                    else if (dir == Game::Direction::NorthWest ||
+                            dir == Game::Direction::SouthWest)
+                    {
+                        dir = Game::Direction::West;
+                    }
+
+                    float speed = phys ? std::abs(phys->vx) : 0.0f;
+
+                    // Hysteresis thresholds
+                    constexpr float START_WALK = 20.0f;
+                    constexpr float STOP_WALK  = 5.0f;
+
+                    // Persist previous animation state
+                    bool isCurrentlyWalking =
+                        sprite.currentAnimation.find("walk") != std::string::npos;
+
+                    bool moving;
+
+                    if (isCurrentlyWalking)
+                        moving = speed > STOP_WALK;
+                    else
+                        moving = speed > START_WALK;
+
+                    if (moving)
+                    {
+                        if (dir == Game::Direction::East)
+                            ApplyAnimation(sprite, "walk_east");
+                        else
+                            ApplyAnimation(sprite, "walk_west");
+                    }
+                    else
+                    {
+                        if (dir == Game::Direction::East)
+                            ApplyAnimation(sprite, "idle_east");
+                        else
+                            ApplyAnimation(sprite, "idle_west");
+                    }
+                    
+
+                    return;
+                }
+
+                // ------------------------------------------------------------
+                // Player animation selection
+                // ------------------------------------------------------------
+                if (!playerState)
+                    return;
+
                 std::string anim;
 
-                switch (state.state)
+                switch (playerState->state)
                 {
                     case PlayerState::Idle:
                         anim = "idle_" + std::string(suffix);
