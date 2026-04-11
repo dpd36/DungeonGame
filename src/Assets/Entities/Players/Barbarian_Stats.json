@@ -49,9 +49,10 @@
     },
 
     "Collision": {
-      "width": 40.0,
-      "height": 80.0,
+      "width": 5.0,
+      "height": 70.0,
       "isSolid": true,
+      "offsetX": 0.0,
       "offsetY": -8.0
     },
 
@@ -97,8 +98,8 @@
       "jumpImpulse": 450.0,
       "coyoteTime": 0.10,
       "jumpBufferTime": 0.20,
-      "dashSpeed": 650.0,
-      "dashDuration": 0.4
+      "dashSpeed": 950.0,
+      "dashDuration": 0.7
     },
 
     "PlayerTag": {
