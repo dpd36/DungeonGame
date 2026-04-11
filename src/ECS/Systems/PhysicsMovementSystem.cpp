@@ -43,16 +43,28 @@ namespace ECS
         components.ForEach<PhysicsComponent>(
             [&](Entity e, PhysicsComponent& phys)
             {
-                if (!components.Has<InputComponent>(e) ||
-                    !components.Has<MovementStatsComponent>(e))
+                if (!components.Has<MovementStatsComponent>(e))
                     return;
 
-                auto& input = components.Get<InputComponent>(e);
-                auto& move  = components.Get<MovementStatsComponent>(e);
+                auto& move = components.Get<MovementStatsComponent>(e);
+
+                InputComponent* input = nullptr;
+                if (components.Has<InputComponent>(e))
+                    input = &components.Get<InputComponent>(e);
 
                 float inputDir = 0.0f;
-                if (input.moveX > 0)      inputDir = 1.0f;
-                else if (input.moveX < 0) inputDir = -1.0f;
+
+                if (input)
+                {
+                    if (input->moveX > 0.0f)      inputDir = 1.0f;
+                    else if (input->moveX < 0.0f) inputDir = -1.0f;
+                }
+
+                phys.vx += phys.ax * dt;
+                phys.vy += phys.ay * dt;
+
+                phys.ax = 0.0f;
+                phys.ay = 0.0f;
 
                 if (inputDir != 0.0f)
                 {
