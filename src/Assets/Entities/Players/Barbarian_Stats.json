@@ -16,8 +16,8 @@
     },
 
     "Sprite": {
-      "scaleX": 1.3,
-      "scaleY": 1.3,
+      "scaleX": 1.25,
+      "scaleY": 1.25,
       "rotation": 0.0,
 
       "pivotX": 0.5,
