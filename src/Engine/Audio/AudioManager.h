@@ -50,3 +50,22 @@
  *
  * ============================================================================
  */
+
+
+namespace Game
+{
+    class AudioManager
+    {
+        public:
+            AudioManager() = default;
+            ~AudioManager() = default;
+        private:
+            std::unordered_map<std::string, Mix_Chunk*>  m_SFX;
+            std::unordered_map<std::string, Mix_Music*>  m_Music;
+
+            int  m_SFXVolume   = MIX_MAX_VOLUME;
+            int  m_MusicVolume = MIX_MAX_VOLUME;
+            bool m_Muted       = false;
+            bool m_Initialized = false;
+        };
+}
