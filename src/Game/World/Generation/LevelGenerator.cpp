@@ -336,6 +336,24 @@ namespace Game
         //int tilesPerLevelX = m_levelWidth / m_tileSize;
         //return std::max(1, tilesPerLevelX / tilesPerChunkX);
     }
+ bool LevelGenerator::IsChunkTilesetCompatible(
+    const LevelGenerator::PlacedChunk& pc,
+    int requiredTilesetId) const
+{
+    const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(pc.id);
+
+    if (tmpl.tilesetId == requiredTilesetId)
+        return true;
+
+    LogDebug(
+        "WARNING: Chunk " + std::to_string(pc.id) +
+        " uses tilesetId " + std::to_string(tmpl.tilesetId) +
+        " but level tilesetId is " + std::to_string(requiredTilesetId) +
+        ". Skipping this chunk to avoid mixed-tileset corruption."
+    );
+
+    return false;
+}
 
     void LevelGenerator::LogDebug(const std::string& msg) const
     {
