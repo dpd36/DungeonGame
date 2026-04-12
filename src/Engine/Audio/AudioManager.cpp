@@ -5,7 +5,7 @@ namespace Game
 {
     bool AudioManager::Init()
     {
-        if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0)
+        if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMATION, 2, 2048) < 0)
         {
             DebugOverlay::Get().LogError(
                 "audio",
