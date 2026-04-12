@@ -2,6 +2,15 @@
 
   
   "chunks": {
+    "900000": {
+      "name": "fallback_basic_room",
+      "biome": "Any",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/fallback_basic_room.json",
+      "tilesetPath": "src/Assets/Tilesets/test_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/test_tilesheet_01.json",
+      "description": "Safe fallback chunk used when a biome has no registered templates"
+    },
     "901001": {
       "name": "test_room_basic",
       "biome": "Dungeon",
