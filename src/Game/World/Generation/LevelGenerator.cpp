@@ -1,4 +1,4 @@
-#include "Game/World/Generation/LevelGenerator.h"
+#include "LevelGenerator.h"
 #include "Game/World/ChunkRegistry.h"
 #include "Game/System/BiomeSpawnRules.h"
 #include "Game/World/TileMetadataRegistry.h"

@@ -1,4 +1,4 @@
-#include "Engine/DebugSystem/DebugOverlay.h"
+#include "DebugOverlay.h"
 #include "Engine/Resources/DebugConfig.h"
 
 #include <SDL2/SDL.h>
@@ -106,7 +106,7 @@ namespace Game
     void DebugOverlay::LogInfo(const std::string& channel, const std::string& msg)
     {
         std::cout << "[INFO][" << channel << "] " << msg << "\n";
-    }
+    } 
 
     void DebugOverlay::LogWarning(const std::string& channel, const std::string& msg)
     {
@@ -116,5 +116,6 @@ namespace Game
     void DebugOverlay::LogError(const std::string& channel, const std::string& msg)
     {
         std::cerr << "[ERROR][" << channel << "] " << msg << "\n";
-    }
-} // namespace Game
+    } 
+     
+}

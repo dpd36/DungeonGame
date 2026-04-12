@@ -36,7 +36,8 @@
  * ============================================================================
  */
 
-#include "Engine/Rendering/TileRenderer.h"
+#include "TileRenderer.h"
+#include <SDL2/SDL_render.h>
 #include "Engine/Resources/TilesetRegistry.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 
@@ -120,6 +121,10 @@ void TileRenderer::RenderTileLayer(const Tilemap& map,
                                    float parallaxY)
 {
     auto& overlay = DebugOverlay::Get();
+
+    SDL_Rect logicalViewport = {0, 0, 800, 600};
+    SDL_RenderSetViewport(mRenderer, &logicalViewport);
+    SDL_RenderSetClipRect(mRenderer, &logicalViewport);
 
     // -------------------------------------------------------------------------
     // Resolve tileset

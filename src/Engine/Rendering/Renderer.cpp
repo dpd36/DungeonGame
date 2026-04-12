@@ -1,4 +1,4 @@
-#include "Engine/Rendering/Renderer.h"
+#include "Renderer.h"
 #include "Engine/Rendering/TileRenderer.h"
 #include "Engine/Rendering/TextureManager.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
@@ -125,7 +125,7 @@ namespace Engine
             SDL_WINDOWPOS_CENTERED,
             width,
             height,
-            SDL_WINDOW_SHOWN
+            SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE
         );
 
         if (!mWindow)
@@ -154,6 +154,9 @@ namespace Engine
             );
             return false;
         }
+
+        SDL_RenderSetLogicalSize(mRenderer, 800, 600);
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 
         // ------------------------------------------------------------------------
         // TextureManager Initialization

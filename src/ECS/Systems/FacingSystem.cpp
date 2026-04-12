@@ -25,11 +25,12 @@
  *   3. Preserve previous direction (idle)
  */
 
-#include "ECS/Systems/FacingSystem.h"
+#include "FacingSystem.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/InputComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
 #include "Engine/Rendering/Direction.h"
+#include "ECS/Components/AIStateComponent.h"
 
 namespace ECS
 {
@@ -40,8 +41,12 @@ namespace ECS
         components.ForEach<FacingComponent>(
             [&](Entity e, FacingComponent& facing)
             {
+                // AI entities set facing in AISystem; do not override here
+                if (components.Has<AIStateComponent>(e))
+                    return;
+        
                 Game::Direction::Type newDir = facing.dir;
-
+        
                 const bool hasInput = components.Has<InputComponent>(e);
                 const bool hasPhys  = components.Has<PhysicsComponent>(e);
 

@@ -33,8 +33,7 @@
  *
  * ============================================================================
  */
-
-#include "ECS/Systems/RendererSystem.h"
+#include "RendererSystem.h"
 
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/Rendering/Camera.h"
@@ -202,11 +201,9 @@ namespace Game
         // ---------------------------------------------------------------------
         // CAMERA: Already returns TOP‑LEFT in world space
         // ---------------------------------------------------------------------
-        int screenW = 0, screenH = 0;
-        SDL_GetRendererOutputSize(sdl, &screenW, &screenH);
 
-        const float camLeft = m_camera->GetX();
-        const float camTop  = m_camera->GetY();
+        const float camLeft = m_camera->GetX();  // already top-left
+        const float camTop  = m_camera->GetY();  // already top-left
 
         // ---------------------------------------------------------------------
         // LAYER‑DRIVEN RENDER PIPELINE (single source of truth: LayerRegistry)

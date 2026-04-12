@@ -23,7 +23,7 @@
  * ============================================================================
  */
 
-#include "ECS/Systems/EntityStateSystem.h"
+#include "EntityStateSystem.h"
 
 // Components
 #include "ECS/Components/PlayerTag.h"
@@ -211,7 +211,19 @@ namespace ECS
                     state.state = (phys.vy < 0.0f)
                         ? PlayerState::Jump
                         : PlayerState::Fall;
-                    return;
+                }
+
+                // =========================================================================
+                // VARIABLE JUMP HEIGHT (short hop)
+                // =========================================================================
+                if (input &&
+                    state.state == PlayerState::Jump &&
+                    !input->jumpHeld &&
+                    phys.vy < 0.0f &&
+                    !state.jumpCutApplied)
+                {
+                    phys.vy *= 0.5f;
+                    state.jumpCutApplied = true;
                 }
 
                 // =========================================================================
@@ -221,16 +233,17 @@ namespace ECS
                     state.jumpBufferTimer < move.jumpBufferTime &&
                     (phys.isGrounded || state.coyoteTimer < move.coyoteTime);
 
-                if (canJump)
-                {
-                    state.previousState = state.state;
-                    state.state         = PlayerState::Jump;
-                    state.stateTimer    = 0.0f;
-
-                    phys.vy = -move.jumpImpulse;
-                    state.jumpBufferTimer = move.jumpBufferTime;
-                    return;
-                }
+                    if (canJump)
+                    {
+                        state.previousState   = state.state;
+                        state.state           = PlayerState::Jump;
+                        state.stateTimer      = 0.0f;
+                        state.jumpCutApplied  = false;
+                    
+                        phys.vy = -move.jumpImpulse;
+                        state.jumpBufferTimer = move.jumpBufferTime;
+                        return;
+                    }
 
                 // =========================================================================
                 // DASH
@@ -244,8 +257,18 @@ namespace ECS
                     state.dashTimer    = move.dashDuration;
                     state.stateTimer   = 0.0f;
 
-                    float dx, dy;
-                    Game::Direction::ToVector(face.dir, dx, dy);
+                    float dx = 0.0f;
+                    float dy = 0.0f;
+
+                    // Prefer input direction if available
+                    if (input && std::abs(input->moveX) > 0.1f)
+                    {
+                        dx = (input->moveX > 0.0f) ? 1.0f : -1.0f;
+                    }
+                    else
+                    {
+                        Game::Direction::ToVector(face.dir, dx, dy);
+                    }
 
                     phys.vx = dx * move.dashSpeed;
                     phys.vy = dy * move.dashSpeed;

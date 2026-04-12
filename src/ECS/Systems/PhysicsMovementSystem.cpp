@@ -1,8 +1,9 @@
-#include "ECS/Systems/PhysicsMovementSystem.h"
+#include "PhysicsMovementSystem.h"
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/InputComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
+#include "ECS/Components/PlayerStateComponent.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 
 #include <cmath>
@@ -42,46 +43,77 @@ namespace ECS
         components.ForEach<PhysicsComponent>(
             [&](Entity e, PhysicsComponent& phys)
             {
-                if (!components.Has<InputComponent>(e) ||
-                    !components.Has<MovementStatsComponent>(e))
+                if (!components.Has<MovementStatsComponent>(e))
                     return;
 
-                auto& input = components.Get<InputComponent>(e);
-                auto& move  = components.Get<MovementStatsComponent>(e);
+                auto& move = components.Get<MovementStatsComponent>(e);
+
+                InputComponent* input = nullptr;
+                if (components.Has<InputComponent>(e))
+                    input = &components.Get<InputComponent>(e);
 
                 float inputDir = 0.0f;
-                if (input.moveX > 0)      inputDir = 1.0f;
-                else if (input.moveX < 0) inputDir = -1.0f;
 
-                if (inputDir == 0.0f)
-                    return;
+                if (input)
+                {
+                    if (input->moveX > 0.0f)      inputDir = 1.0f;
+                    else if (input->moveX < 0.0f) inputDir = -1.0f;
+                }
 
-                const float targetVx = inputDir * move.runSpeed;
+                phys.vx += phys.ax * dt;
+                phys.vy += phys.ay * dt;
 
-                float accel = phys.isGrounded
-                            ? move.acceleration
-                            : move.acceleration * move.airControl;
+                phys.ax = 0.0f;
+                phys.ay = 0.0f;
 
-                const float maxStep = accel * dt;
-                const float dv      = targetVx - phys.vx;
+                if (inputDir != 0.0f)
+                {
+                    // === ACCELERATION WHEN MOVING ===
+                    const float targetVx = inputDir * move.runSpeed;
 
-                phys.vx += std::clamp(dv, -maxStep, maxStep);
+                    float accel = phys.isGrounded
+                                ? move.acceleration
+                                : move.acceleration * move.airControl;
 
-                float maxControlledSpeed = move.runSpeed + phys.speedBoost;
+                    const float maxStep = accel * dt;
+                    const float dv      = targetVx - phys.vx;
 
-                phys.vx = std::clamp(phys.vx,
-                                     -maxControlledSpeed,
-                                      maxControlledSpeed);
+                    phys.vx += std::clamp(dv, -maxStep, maxStep);
 
-                Game::DebugOverlay::Get().LogInfo(
-                    "physics",
-                    "[Movement] e=" + std::to_string(e.id) +
-                    " vx=" + std::to_string(phys.vx) +
-                    " target=" + std::to_string(targetVx) +
-                    " accel=" + std::to_string(accel) +
-                    " grounded=" + std::to_string(phys.isGrounded) +
-                    " input=" + std::to_string(inputDir)
-                );
+                    float maxSpeed = move.runSpeed + phys.speedBoost;
+                    phys.vx = std::clamp(phys.vx, -maxSpeed, maxSpeed);
+                }
+                else
+                {
+                    // === DECELERATION / FRICTION WHEN NO INPUT ===
+                    if (phys.isGrounded)
+                    {
+                        // Strong ground friction when not pressing left/right
+                        const float groundFriction = 8.0f;     // ← Tune this (higher = stops faster)
+
+                        phys.vx -= phys.vx * groundFriction * dt;
+
+                        // Kill tiny velocity so he stops completely
+                        if (std::abs(phys.vx) < 15.0f)
+                            phys.vx = 0.0f;
+                    }
+                    else
+                    {
+                        // Light air damping
+                        phys.vx *= 0.98f;
+                    }
+                }
+
+                // Optional debug for player (entity 1001000)
+                if (e.id == 1001000)
+                {
+                    Game::DebugOverlay::Get().LogInfo(
+                        "physics",
+                        "[Movement] vx=" + std::to_string(phys.vx) +
+                        " inputDir=" + std::to_string(inputDir) +
+                        " grounded=" + std::to_string(phys.isGrounded)
+                    );
+                }
             }
         );
     }
@@ -94,7 +126,7 @@ namespace ECS
                                              float dt)
     {
         components.ForEach<PhysicsComponent>(
-            [&](Entity, PhysicsComponent& phys)
+            [&](Entity e, PhysicsComponent& phys)
             {
                 if (!phys.gravityEnabled)
                     return;

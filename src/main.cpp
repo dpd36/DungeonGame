@@ -10,6 +10,44 @@
 #include "Game/World/EntityLoader.h"
 #include "Engine/Paths.h"
 
+#include "Game/World/Generation/LevelGenerator.h"
+
+/* static void RunLevelGeneratorDeterminismTest()
+{
+    const std::string biome = "Dungeon";
+    const int seed = 1; // fixed seed for testing
+
+    Game::LevelGenerator gen(
+        46, // levelWidth in pixels? adjust if your ctor expects your current config
+        16, // levelHeight
+        46,  // chunkWidth in tiles? verify these args
+        16,  // chunkHeight in tiles? verify these args
+        32   // tileSize
+    );
+
+    gen.SetDebug(false);
+
+    for (int run = 1; run <= 3; ++run)
+    {
+        auto out = gen.Generate(biome, seed);
+
+        std::cout << "=== Determinism Run " << run << " ===\n";
+        std::cout << "seed=" << out.seed << "\n";
+        std::cout << "biome=" << out.biome << "\n";
+        std::cout << "tilemap=" << out.tilemap.GetWidth()
+                  << "x" << out.tilemap.GetHeight() << "\n";
+        std::cout << "spawn_count=" << out.spawns.size() << "\n";
+
+        for (const auto& s : out.spawns)
+        {
+            std::cout << "spawn " << s.entityId
+                      << " @ (" << s.gridX << "," << s.gridY << ")\n";
+        }
+
+        std::cout << "\n";
+    }
+} */
+
 int main(int argc, char* argv[])
 {
     // ---------------------------------------------------------
@@ -36,12 +74,16 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    /* // TEMP: run determinism test only after registries are loaded
+    RunLevelGeneratorDeterminismTest();
+    return 0; */
+
     // ---------------------------------------------------------
     // GAME LOADER (runtime world construction)
     // ---------------------------------------------------------
     Game::GameLoader loader;
 
-    int testChunkId = 901001; // TODO: externalize this later
+    int testChunkId = 901002; // TODO: externalize this later
     const Game::ChunkTemplate* chunkPtr = Game::ChunkRegistry::GetById(testChunkId);
 
     if (!chunkPtr)

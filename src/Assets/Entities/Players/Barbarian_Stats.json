@@ -16,14 +16,14 @@
     },
 
     "Sprite": {
-      "scaleX": 1.5,
-      "scaleY": 1.5,
+      "scaleX": 1.0,
+      "scaleY": 1.0,
       "rotation": 0.0,
 
       "pivotX": 0.5,
       "pivotY": 1.00,
 
-      "feetOffsetFromBottom": 18.0
+      "feetOffsetFromBottom": 10.0
     },
 
     "Physics": {
@@ -49,15 +49,16 @@
     },
 
     "Collision": {
-      "width": 40.0,
-      "height": 80.0,
+      "width": 5.0,
+      "height": 55.0,
       "isSolid": true,
+      "offsetX": 0.0,
       "offsetY": -8.0
     },
 
     "Hurtbox": {
       "width": 40.0,
-      "height": 80.0,
+      "height": 55.0,
       "offsetX": 0.0,
       "offsetY": -8.0,
       "active": true,
@@ -92,13 +93,13 @@
     "MovementStats": {
       "walkSpeed": 180.0,
       "runSpeed": 380.0,
-      "acceleration": 600.0,
-      "airControl": 0.65,
-      "jumpImpulse": 400.0,
+      "acceleration": 450.0,
+      "airControl": 0.45,
+      "jumpImpulse": 450.0,
       "coyoteTime": 0.10,
       "jumpBufferTime": 0.20,
-      "dashSpeed": 600.0,
-      "dashDuration": 0.3
+      "dashSpeed": 950.0,
+      "dashDuration": 0.7
     },
 
     "PlayerTag": {

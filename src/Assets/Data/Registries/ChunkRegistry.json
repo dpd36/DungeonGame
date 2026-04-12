@@ -8,6 +8,15 @@
       "tilesetPath": "src/Assets/Tilesets/test_tilesheet_01.png",
       "tilesetMetadata": "src/Assets/Data/Tilesets/test_tilesheet_01.json",
       "description": "Basic test room chunk"
+    },
+    "901002": {
+      "name": "test_room_camera_scroll",
+      "biome": "Dungeon",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/test_room_camera_scroll.json",
+      "tilesetPath": "src/Assets/Tilesets/test_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/test_tilesheet_01.json",
+      "description": "Wide camera scroll test room chunk"
     }
   }
 }

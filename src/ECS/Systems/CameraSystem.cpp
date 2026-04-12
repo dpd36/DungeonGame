@@ -1,4 +1,4 @@
-#include "ECS/Systems/CameraSystem.h"
+#include "CameraSystem.h"
 #include "Engine/Rendering/Camera.h"
 
 #include "ECS/Components/PlayerTag.h"
@@ -38,10 +38,10 @@ namespace Game
         }
 
         // ---------------------------------------------------------
-        // Sync camera viewport with actual renderer output size
+        // Keep camera viewport in LOGICAL world space, not physical window size
         // ---------------------------------------------------------
-        int w = 0, h = 0;
-        SDL_GetRendererOutputSize(m_renderer->GetSDLRenderer(), &w, &h);
+        const int w = m_renderer->GetLogicalWidth();
+        const int h = m_renderer->GetLogicalHeight();
         m_camera->SetViewportSize(w, h);
 
         // ---------------------------------------------------------

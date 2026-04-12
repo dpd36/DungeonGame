@@ -15,7 +15,7 @@
  *   - Update remote players (NetworkSystem handles that)
  */
 
-#include "ECS/Systems/InputSystem.h"
+#include "InputSystem.h"
 #include "ECS/Components/InputComponent.h"
 #include "ECS/Components/PlayerTag.h"
 
@@ -68,12 +68,18 @@ namespace ECS
         // ------------------------------------------------------------
         // Actions
         // ------------------------------------------------------------
-        bool jumpHeld  = keys[SDL_SCANCODE_SPACE];
-        bool dashHeld  = keys[SDL_SCANCODE_LSHIFT];
-        bool attack    = keys[SDL_SCANCODE_J];
-        bool attackHeld = keys[SDL_SCANCODE_J];
-        bool interact  = keys[SDL_SCANCODE_E];
-        bool pauseHeld = keys[SDL_SCANCODE_ESCAPE];
+        // ------------------------------------------------------------
+        // Actions
+        // ------------------------------------------------------------
+        bool jumpHeld   = keys[SDL_SCANCODE_SPACE];
+        bool dashHeld   = keys[SDL_SCANCODE_LSHIFT];
+        bool attackHeld =
+            keys[SDL_SCANCODE_J] ||
+            keys[SDL_SCANCODE_X] ||
+            keys[SDL_SCANCODE_C] ||
+            keys[SDL_SCANCODE_K];
+        bool interact   = keys[SDL_SCANCODE_E];
+        bool pauseHeld  = keys[SDL_SCANCODE_ESCAPE];
 
         // Edge detection
         bool jumpPressed  = (!prevJumpHeld  && jumpHeld);
