@@ -176,11 +176,11 @@ namespace Game
 
 // Initialize empty layers that match the number of layers in chunk templates.
 // We DO NOT copy template dimensions → prevents size mismatch crash.
-        {
-        //const ChunkTemplate& firstTmpl = ChunkRegistry::GetTemplate(m_layout.front().id);
-        //m_tilemap.LoadLayersFromTemplate(firstTmpl.layers);
+        
+       
         const ChunkTemplate& firstTmpl = ChunkRegistry::GetTemplate(m_layout.front().id);
-    m_tilemap.tilesetId = firstTmpl.tilesetId;
+        const int requiredTilesetId = firstTmpl.tilesetId;
+        m_tilemap.tilesetId = firstTmpl.tilesetId;
     // Copies the tileset ID from the first selected chunk into the generated tilemap.
     // This keeps collision and rendering systems able to look up valid tileset metadata.
         for (const auto& layer : firstTmpl.layers)
@@ -189,10 +189,14 @@ namespace Game
         // Creates empty level-sized layers → safe for stitching chunks
     }
 
-        }
+        
 
         for (const auto& pc : m_layout)
         {
+             if (!IsChunkTilesetCompatible(pc, requiredTilesetId))
+            continue;
+        // Skips chunks that would corrupt the level by mixing tilesets.
+
             const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(pc.id);
 
             int baseX = pc.gridX * m_chunkWidth;
@@ -221,8 +225,8 @@ namespace Game
                         if (!m_tilemap.IsInBounds(tx, ty))
                             continue;
 
-                        int tileId = row[x];
-                        m_tilemap.SetTileID(layerIndex, tx, ty, tileId);
+                        const int tileId = row[x];
+                        m_tilemap.SetTileID(static_cast<int>(layerIndex), tx, ty, tileId);
                     }
                 }
             }
@@ -246,6 +250,9 @@ namespace Game
         // ------------------------------------------------------------------------
         for (const auto& pc : m_layout)
         {
+            if (!IsChunkTilesetCompatible(pc, m_tilemap.tilesetId))
+             continue;
+            // Keeps spawn generation aligned with the chunks that were actually allowed into the tilemap.
             const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(pc.id);
 
             const int baseX = pc.gridX * m_chunkWidth;
