@@ -52,7 +52,19 @@ namespace Game
 
         void SetDebug(bool enabled) { m_debug = enabled; }
 
-    private:
+           private:
+        using ChunkId = ChunkRegistry::ChunkId;
+
+        struct PlacedChunk
+        {
+            ChunkId id = 0;
+            int gridX = 0;
+            int gridY = 0;
+            std::string biome;
+            // Stores the biome chosen for this chunk so later systems use the same value.
+        };
+
+   
         // Pipeline stages
         void InitializeSeed(std::optional<int> seed);
         void SelectChunks();
@@ -64,6 +76,7 @@ namespace Game
         int  GetChunksPerRow() const;
         int GetChunkRows() const;
         std::optional<ChunkRegistry::ChunkId> SelectChunkIdForBiome(const std::string& biome);
+       bool IsChunkTilesetCompatible(const PlacedChunk& pc, int requiredTilesetId) const;    
         void LogDebug(const std::string& msg) const;
 
     private:
@@ -78,19 +91,6 @@ namespace Game
         int m_seed = 0;
         std::mt19937 m_rng;
 
-        // Chunk layout
-        using ChunkId = ChunkRegistry::ChunkId;
-
-        struct PlacedChunk
-        {
-            ChunkId id = 0;
-            int gridX = 0;
-            int gridY = 0;
-            std::string biome; 
-            // Stores the assigned biome on the generated chunk instance.
-            // This is the single source of truth for per-chunk biome during generation.
-
-        };
 
        // std::vector<ChunkId>     m_selectedChunks; // structural choice
         std::vector<PlacedChunk> m_layout;         // where chunks go
