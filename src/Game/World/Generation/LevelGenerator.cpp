@@ -79,12 +79,12 @@ namespace Game
     // Stage 2: Chunk selection (by biome)
     // ============================================================================
     void LevelGenerator::SelectChunks()
-    {
-       LogDebug("Selecting chunks using deterministic per-chunk biome assignment...");
+{
+    LogDebug("Selecting chunks using deterministic per-chunk biome assignment...");
 
-        const int chunksPerRow = GetChunksPerRow();
-        const int rows = GetChunkRows();
-        const int totalChunks = chunksPerRow * rows;
+    const int chunksPerRow = GetChunksPerRow();
+    const int rows = GetChunkRows();
+    const int totalChunks = chunksPerRow * rows;
 
     m_layout.clear();
     m_layout.reserve(static_cast<std::size_t>(totalChunks));
@@ -122,57 +122,45 @@ namespace Game
             continue;
         }
 
-            PlacedChunk pc;
-            pc.id = *selectedId;
-            pc.gridX = gx;
-            pc.gridY = gy;
-            pc.biome = assignedBiome;
-            // Keeps biome attached to the placed chunk so later spawn logic stays data-driven.
+        PlacedChunk pc;
+        pc.id = *selectedId;
+        pc.gridX = gx;
+        pc.gridY = gy;
+        pc.biome = biome;
 
-            m_layout.push_back(pc);
-
-            LogDebug("Chunk (" + std::to_string(gx) + "," + std::to_string(gy) +
-                     ") assigned biome: " + assignedBiome +
-                     " | selected chunk id: " + std::to_string(pc.id));
-        }
-
-        if (m_layout.empty())
-        {
-            LogDebug("No chunks were selected; level will be empty.");
-            return;
-        }
-
-
-        LogDebug("Selected " + std::to_string(m_layout.size()) + " chunks.");
+        m_layout.push_back(pc);
+        placedCount++;
+        biomeUsage[biome]++;
     }
-    
+
+    LogDebug(
+        "Chunk selection complete: " +
+        std::to_string(placedCount) + " placed, " +
+        std::to_string(fallbackUsed) + " fallback chunks used."
+    );
+
+    for (const auto& entry : biomeUsage)
+    {
+        LogDebug("  Biome '" + entry.first + "' -> " + std::to_string(entry.second) + " chunks");
+    }
+
+    if (m_layout.empty())
+    {
+        LogDebug("WARNING: No chunks were selected; level will be empty.");
+    }
+}
+       
 
     // ============================================================================
     // Stage 3: Layout chunks in a grid
     // ============================================================================
     void LevelGenerator::LayoutChunks()
     {
-        LogDebug("Laying out chunks...");
+    // Layout is already assigned during SelectChunks().
+    // We keep this stage so the generation pipeline stays readable
+    // and easy to extend later if layout logic becomes more complex.
 
-        /*
-        m_layout.clear();
-
-        int chunksPerRow = GetChunksPerRow();
-        for (size_t i = 0; i < m_selectedChunks.size(); ++i)
-        {
-            int gx = static_cast<int>(i % chunksPerRow);
-            int gy = static_cast<int>(i / chunksPerRow);
-
-            PlacedChunk pc;
-            pc.id    = m_selectedChunks[i];
-            pc.gridX = gx;
-            pc.gridY = gy;
-
-            m_layout.push_back(pc);
-        }
-        // Chunks already have gridX/gridY from SelectChunks().
-        // This stage remains so the pipeline stays easy to read and extend later.
-*/
+     
         LogDebug("Layout complete: " + std::to_string(m_layout.size()) + " chunks placed.");
     }
 
@@ -344,20 +332,25 @@ namespace Game
         return std::max(1, tilesPerLevelY / m_chunkHeight);
     }
 
-    std::optional<ChunkRegistry::ChunkId>
-    LevelGenerator::SelectChunkIdForBiome(const std::string& biome)
-    {
-        const std::vector<ChunkId> candidates = ChunkRegistry::GetChunksForBiome(biome);
-        if (candidates.empty())
-            return std::nullopt;
+   std::optional<ChunkRegistry::ChunkId>
+LevelGenerator::SelectChunkIdForBiome(const std::string& biome)
+{
+    const std::vector<ChunkId> candidates = ChunkRegistry::GetChunksForBiome(biome);
 
-        std::uniform_int_distribution<std::size_t> dist(0, candidates.size() - 1);
-        return candidates[dist(m_rng)];
-        // Isolates biome-pool selection in one helper so SelectChunks stays simple and easier to extend.
-       // int tilesPerChunkX = m_chunkWidth;
-        //int tilesPerLevelX = m_levelWidth / m_tileSize;
-        //return std::max(1, tilesPerLevelX / tilesPerChunkX);
+    if (candidates.empty())
+        return std::nullopt;
+
+    if (candidates.size() == 1)
+    {
+        LogDebug(
+            "WARNING: Biome '" + biome +
+            "' has only one chunk template. Random selection and biome variety are disabled."
+        );
     }
+
+    std::uniform_int_distribution<std::size_t> dist(0, candidates.size() - 1);
+    return candidates[dist(m_rng)];
+}
  bool LevelGenerator::IsChunkTilesetCompatible(
     const LevelGenerator::PlacedChunk& pc,
     int requiredTilesetId) const
