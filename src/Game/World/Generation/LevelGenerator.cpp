@@ -78,74 +78,7 @@ namespace Game
     // Stage 2: Chunk selection (by biome)
     // ============================================================================
     void LevelGenerator::SelectChunks()
-    { /*
-        LogDebug("Selecting chunks using deterministic per-chunk biome assignment...");
-        const std::vector<std::string> loadedBiomes = ChunkRegistry::GetBiomeList();
-// Shows which biome names actually exist in the registered chunk templates right now.
-
-std::cout << "[LevelGenerator] Registered chunk biomes: ";
-for (const auto& biomeName : loadedBiomes)
-{
-    std::cout << biomeName << " ";
-}
-std::cout << std::endl;
-
-int chunksPerRow   = GetChunksPerRow();
-int tilesPerChunkY = m_chunkHeight;
-int tilesPerLevelY = m_levelHeight / m_tileSize;
-int rows           = std::max(1, tilesPerLevelY / tilesPerChunkY);
-int totalChunks    = chunksPerRow * rows;
-
-m_layout.clear();
-m_layout.reserve(totalChunks);
-
-for (int i = 0; i < totalChunks; ++i)
-{
-    int gx = i % chunksPerRow;
-    int gy = i / chunksPerRow;
-
-    // Assign exactly one biome to this chunk using deterministic logic.
-    // Same chunk coordinates + same seed always give the same biome.
-    std::string assignedBiome = BiomeSelector::GetBiomeForChunk(gx, gy, m_seed);
-
-    // Only ask the registry for templates that belong to that biome.
-    // This keeps biome selection separate from chunk/template loading logic.
-    std::vector<ChunkId> candidates = ChunkRegistry::GetChunksForBiome(assignedBiome);
-    
-    if (candidates.empty())
-            {
-                LogDebug("No chunks found for assigned biome '" + assignedBiome +
-                         "' at chunk (" + std::to_string(gx) + "," + std::to_string(gy) + ").");
-                continue; // Safely skips empty biome pools → avoids crashes and keeps generation stable
-            }
-
-            std::uniform_int_distribution<int> dist(0, static_cast<int>(candidates.size()) - 1);
-            const ChunkId id = candidates[dist(m_rng)];
-
-            PlacedChunk pc;
-            pc.id = id;
-            pc.gridX = gx;
-            pc.gridY = gy;
-            pc.biome = assignedBiome;
-            // Store biome on the generated chunk instance.
-            // This makes biome persistent during generation and avoids re-running selector logic elsewhere.
-
-            m_layout.push_back(pc);
-            // Stores one biome-matching chunk for this grid position → makes the generated layout visibly biome-driven
-
-            LogDebug("Chunk (" + std::to_string(gx) + "," + std::to_string(gy) +
-                     ") assigned biome: " + assignedBiome +
-                     " | selected chunk id: " + std::to_string(id));
-        }
-
-        if (m_layout.empty())
-        {
-            LogDebug("No chunks were selected; level will be empty.");
-            return;
-        }
-
-        LogDebug("Selected " + std::to_string(m_layout.size()) + " chunks.");
-        */
+    {
        LogDebug("Selecting chunks using deterministic per-chunk biome assignment...");
 
         const int chunksPerRow = GetChunksPerRow();
@@ -370,41 +303,9 @@ for (int i = 0; i < totalChunks; ++i)
                 }
             }
         }
-/*
-        //const std::size_t groundLayerIndex = 0;
-
-
-        for (int y = 0; y < m_tilemap.GetHeight(); ++y)
-        {
-            for (int x = 0; x < m_tilemap.GetWidth(); ++x)
-            {
-                int tileId = m_tilemap.GetTileID(groundLayerIndex, x, y);
-
-                const TileMetadata* meta = TileMetadataRegistry::Get(tileId);
-                if (!meta)
-                    continue;
-
-                if (meta->randomSpawnPool.empty())
-                    continue;
-
-                auto entityIdOpt = BiomeSpawnRules::GetRandomEntityId(biome, meta->randomSpawnPool);
-                if (!entityIdOpt.has_value())
-                    continue;
-
-                Game::SpawnRequest req;
-                req.entityId = *entityIdOpt;
-                req.level    = req.entityId % 100;
-                req.gridX    = x;
-                req.gridY    = y;
-                req.source   = Game::SpawnSource::BiomePool;
-
-                m_spawns.push_back(req);
-            }
-        }
-*/
-        LogDebug("Spawns generated: " + std::to_string(m_spawns.size()));
-    }
-
+ LogDebug("Spawns generated: " + std::to_string(m_spawns.size()));
+}
+       
     // ============================================================================
     // Helpers
     // ============================================================================
