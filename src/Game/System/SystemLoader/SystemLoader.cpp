@@ -15,6 +15,14 @@
  * - Loader modules receive absolute paths only.
  * - No gameplay subsystem performs file I/O.
  *
+ * LAYER REGISTRY INTEGRATION
+ * --------------------------
+ * - SceneLayerSchema.json is loaded once via LoadSceneLayers.
+ * - The resulting LayerRegistry is stored as a static instance on SystemLoader.
+ * - Subsystems (TileRenderer, RendererSystem, etc.) access it via
+ *   SystemLoader::GetLayerRegistry(), ensuring a single source of truth for
+ *   layer ordering and semantics.
+ *
  * ============================================================================
  */
 
@@ -24,7 +32,7 @@
 #include "Game/System/SystemLoader/LoadTileMetadata.h"
 #include "Game/System/SystemLoader/LoadBiomeSpawnRules.h"
 #include "Game/System/SystemLoader/LoadChunkRegistry.h"
-#include "Game/System/SystemLoader/LoadSpriteData.h"        // <-- updated header
+#include "Game/System/SystemLoader/LoadSpriteData.h"
 #include "Game/System/SystemLoader/LoadDebugConfig.h"
 #include "Game/System/SystemLoader/LoadEntityDataIndex.h"
 #include "Game/System/SystemLoader/LoadEntityTemplates.h"
@@ -40,11 +48,22 @@ using json = nlohmann::json;
 
 namespace Game
 {
+    // -------------------------------------------------------------------------
+    // Static registry instances
+    // -------------------------------------------------------------------------
+    LayerRegistry SystemLoader::layerRegistry{};
+
+    // -------------------------------------------------------------------------
+    // Constructor
+    // -------------------------------------------------------------------------
     SystemLoader::SystemLoader(Game::TextureManager& textureManager)
         : textureManager(textureManager)
     {
     }
 
+    // -------------------------------------------------------------------------
+    // GetEntityTemplate
+    // -------------------------------------------------------------------------
     const json* SystemLoader::GetEntityTemplate(int id) const
     {
         auto it = entityTemplates.find(id);
@@ -53,6 +72,9 @@ namespace Game
         return &it->second;
     }
 
+    // -------------------------------------------------------------------------
+    // Initialize
+    // -------------------------------------------------------------------------
     bool SystemLoader::Initialize(const std::string& metadataFileRoot)
     {
         Log::Info("SystemLoader", "Initializing asset systems…");
@@ -60,15 +82,15 @@ namespace Game
         //
         // Resolve all root directories to absolute paths.
         //
-        metadataRoot = GetProjectPath(metadataFileRoot);
-        dataRoot     = JoinPath(metadataRoot, "Data");
-        debugRoot    = JoinPath(metadataRoot, "Debug");
-        registryRoot = JoinPath(metadataRoot, "Data/Registries");
+        metadataRoot    = GetProjectPath(metadataFileRoot);
+        dataRoot        = JoinPath(metadataRoot, "Data");
+        debugRoot       = JoinPath(metadataRoot, "Debug");
+        registryRoot    = JoinPath(metadataRoot, "Data/Registries");
         layerSchemaRoot = JoinPath(dataRoot, "SceneLayerSchema.json");
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // 1. Tile metadata
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         if (!LoadTileMetadata(dataRoot))
         {
             Log::Error("SystemLoader",
@@ -77,9 +99,9 @@ namespace Game
             return false;
         }
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // 2. Biome spawn rules
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         if (!LoadBiomeSpawnRules(dataRoot))
         {
             Log::Error("SystemLoader",
@@ -88,9 +110,9 @@ namespace Game
             return false;
         }
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // 3. Chunk system (registry + templates)
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         if (!LoadChunkRegistry(registryRoot, textureManager))
         {
             Log::Error("SystemLoader",
@@ -98,9 +120,9 @@ namespace Game
             return false;
         }
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // 4. Load SceneLayerSchema.json (unified layer definitions)
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         try
         {
             layerRegistry = LoadSceneLayers::Load(layerSchemaRoot);
@@ -108,14 +130,14 @@ namespace Game
         catch (const std::exception& e)
         {
             Log::Error("SystemLoader",
-                    "Failed to load SceneLayerSchema.json: %s",
-                    e.what());
+                       "Failed to load SceneLayerSchema.json: %s",
+                       e.what());
             return false;
         }
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // 5. Load unified EntityDataIndex.json
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         const std::string entityIndexPath = JoinPath(dataRoot, "EntityDataIndex.json");
 
         std::cout << "SystemLoader: Attempting to load EntityDataIndex.json from ABSOLUTE path: "
@@ -140,16 +162,16 @@ namespace Game
 
         // Resolve all entity paths to absolute
         for (auto& [id, entry] :
-            const_cast<std::unordered_map<int, EntityDataEntry>&>(entityIndex.GetAll()))
+             const_cast<std::unordered_map<int, EntityDataEntry>&>(entityIndex.GetAll()))
         {
             entry.entityConfig   = GetProjectPath(entry.entityConfig);
             entry.spriteMetadata = GetProjectPath(entry.spriteMetadata);
             entry.textureRoot    = GetProjectPath(entry.textureRoot);
         }
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // 6. Load entityConfig JSON templates
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         if (!LoadEntityTemplates(entityIndex, entityTemplates))
         {
             Log::Error("SystemLoader",
@@ -157,9 +179,9 @@ namespace Game
             return false;
         }
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // 7. Load sprite metadata + textures
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         for (auto& [id, entry] : entityIndex.GetAll())
         {
             if (!std::filesystem::exists(entry.spriteMetadata))
@@ -170,7 +192,8 @@ namespace Game
                 return false;
             }
 
-            if (!LoadSpriteData(id,entry.textureRoot,
+            if (!LoadSpriteData(id,
+                                entry.textureRoot,
                                 entry.spriteMetadata,
                                 textureManager))
             {
@@ -181,9 +204,9 @@ namespace Game
             }
         }
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // 8. Debug configuration
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         if (!LoadDebugConfig(debugRoot))
         {
             Log::Error("SystemLoader",
@@ -194,6 +217,14 @@ namespace Game
 
         Log::Info("SystemLoader", "All systems loaded successfully.");
         return true;
+    }
+
+    // -------------------------------------------------------------------------
+    // GetLayerRegistry (static)
+    // -------------------------------------------------------------------------
+    const LayerRegistry& SystemLoader::GetLayerRegistry()
+    {
+        return layerRegistry;
     }
 
 } // namespace Game

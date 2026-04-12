@@ -5,13 +5,33 @@
  *
  * OVERVIEW
  * --------
- * TileRenderer draws each layer of a Tilemap using a tileset texture. It
- * computes source rectangles from tile IDs and Tileset metadata, then draws
- * tiles at world-space positions adjusted by the camera offset.
+ * TileRenderer draws individual Tilemap layers using a tileset texture resolved
+ * through TilesetRegistry. It slices tiles from the tileset based on tile IDs
+ * and draws them at world-space coordinates adjusted by camera + parallax.
  *
- * TileRenderer now resolves the tileset texture and metadata using
- * map.tilesetId via TilesetRegistry. No file paths or external texture
- * references are used.
+ * SCRUM‑239 COMPLIANCE
+ * --------------------
+ * TileRenderer no longer renders all layers or iterates by index.
+ * Instead, RendererSystem calls:
+ *
+ *      RenderTileLayer(world, layerId, camX, camY, parallaxX, parallaxY)
+ *
+ * TileRenderer:
+ *   • Finds the matching Tilemap layer by name
+ *   • Renders ONLY that layer
+ *   • Applies parallax to camera offset
+ *   • Does NOT determine ordering (LayerRegistry owns that)
+ *
+ * TILEMETADATA INTEGRATION
+ * ------------------------
+ * TileRenderer now supports per-tile UV overrides via TileMetadataRegistry.
+ * This enables:
+ *   • background tiles (e.g., ID 31 → same art as ID 1)
+ *   • aliasing multiple tile IDs to the same PNG tile
+ *   • separating tile *meaning* from tile *art*
+ *
+ * Behavior:
+ *   sheetIndex = (tileID - 1) unless metadata.uvIndex >= 0
  *
  * ============================================================================
  */
@@ -20,34 +40,89 @@
 #include "Engine/Resources/TilesetRegistry.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 
+#include "Game/World/Tilemap.h"
+#include "Game/World/WorldGrid.h"
+#include "Game/World/TileMetadataRegistry.h"   // <-- REQUIRED FOR uvIndex
+
+#include <optional>
+
 namespace Game
 {
 
+// ============================================================================
+// Internal helper: find tilemap layer index by name
+// ============================================================================
+namespace
+{
+    std::optional<std::size_t> FindLayerIndexByName(const Tilemap& map,
+                                                    const std::string& layerName)
+    {
+        const std::size_t count = map.GetLayerCount();
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            if (map.GetLayer(i).name == layerName)
+                return i;
+        }
+        return std::nullopt;
+    }
+}
+
+// ============================================================================
+// Constructor
+// ============================================================================
 TileRenderer::TileRenderer(SDL_Renderer* renderer)
     : mRenderer(renderer)
 {
 }
 
-// ----------------------------------------------------------------------------
-// RenderTilemap
-// ----------------------------------------------------------------------------
-void TileRenderer::RenderTilemap(const Tilemap& map,
-                                 int cameraX,
-                                 int cameraY)
+// ============================================================================
+// RenderTileLayer (world-level)
+// ============================================================================
+void TileRenderer::RenderTileLayer(const WorldGrid& world,
+                                   const std::string& layerId,
+                                   int cameraX,
+                                   int cameraY,
+                                   float parallaxX,
+                                   float parallaxY)
 {
     auto& overlay = DebugOverlay::Get();
 
-    // -------------------------------------------------------------------------
-    // Validate renderer
-    // -------------------------------------------------------------------------
     if (!mRenderer)
     {
         overlay.LogError("Rendering", "TileRenderer: mRenderer is NULL.");
         return;
     }
 
+    const int chunksX = world.GetChunkCountX();
+    const int chunksY = world.GetChunkCountY();
+
+    for (int cy = 0; cy < chunksY; ++cy)
+    {
+        for (int cx = 0; cx < chunksX; ++cx)
+        {
+            const Tilemap* map = world.GetChunk(cx, cy);
+            if (!map)
+                continue;
+
+            RenderTileLayer(*map, layerId, cameraX, cameraY, parallaxX, parallaxY);
+        }
+    }
+}
+
+// ============================================================================
+// RenderTileLayer (Tilemap-level)
+// ============================================================================
+void TileRenderer::RenderTileLayer(const Tilemap& map,
+                                   const std::string& layerId,
+                                   int cameraX,
+                                   int cameraY,
+                                   float parallaxX,
+                                   float parallaxY)
+{
+    auto& overlay = DebugOverlay::Get();
+
     // -------------------------------------------------------------------------
-    // Resolve tileset from TilesetRegistry
+    // Resolve tileset
     // -------------------------------------------------------------------------
     const int tilesetId = map.tilesetId;
 
@@ -62,16 +137,16 @@ void TileRenderer::RenderTilemap(const Tilemap& map,
     catch (const std::exception& e)
     {
         overlay.LogError("Rendering",
-                         "TileRenderer: Failed to resolve tileset ID " +
-                         std::to_string(tilesetId) + " (" + e.what() + ")");
+            "TileRenderer: Failed to resolve tileset ID " +
+            std::to_string(tilesetId) + " (" + e.what() + ")");
         return;
     }
 
     if (!tileset->IsValid())
     {
         overlay.LogError("Rendering",
-                         "TileRenderer: Invalid tileset metadata for ID " +
-                         std::to_string(tilesetId));
+            "TileRenderer: Invalid tileset metadata for ID " +
+            std::to_string(tilesetId));
         return;
     }
 
@@ -82,78 +157,91 @@ void TileRenderer::RenderTilemap(const Tilemap& map,
     const int tileH = tileset->tileHeight;
     const int cols  = tileset->columns;
 
-    int texW = 0, texH = 0;
-    SDL_QueryTexture(texture, nullptr, nullptr, &texW, &texH);
-
-    if (texW < tileW || texH < tileH)
-    {
-        overlay.LogError("Rendering",
-                         "TileRenderer: Tileset texture smaller than tile size.");
-        return;
-    }
-
     const int mapWidth  = map.GetWidth();
     const int mapHeight = map.GetHeight();
 
     const int baseWorldX = map.worldX;
     const int baseWorldY = map.worldY;
 
-    const std::size_t layerCount = map.GetLayerCount();
+    // -------------------------------------------------------------------------
+    // Find the specific layer inside this Tilemap
+    // -------------------------------------------------------------------------
+    auto layerIndexOpt = FindLayerIndexByName(map, layerId);
+    if (!layerIndexOpt.has_value())
+        return;
+
+    const std::size_t layerIndex = *layerIndexOpt;
 
     // -------------------------------------------------------------------------
-    // Render each layer in order
+    // Apply parallax to camera
     // -------------------------------------------------------------------------
-    for (std::size_t layerIndex = 0; layerIndex < layerCount; ++layerIndex)
+    const int parallaxCamX = static_cast<int>(cameraX * parallaxX);
+    const int parallaxCamY = static_cast<int>(cameraY * parallaxY);
+
+    // -------------------------------------------------------------------------
+    // Render all tiles in this layer
+    // -------------------------------------------------------------------------
+    for (int y = 0; y < mapHeight; ++y)
     {
-        for (int y = 0; y < mapHeight; ++y)
+        for (int x = 0; x < mapWidth; ++x)
         {
-            for (int x = 0; x < mapWidth; ++x)
+            const int tileID = map.GetTileID(layerIndex, x, y);
+            if (tileID <= 0)
+                continue;
+
+            // ---------------------------------------------------------------------
+            // Lookup TileMetadata to get uvIndex override
+            // ---------------------------------------------------------------------
+            const TileMetadata* meta = TileMetadataRegistry::Get(tileID);
+            if (!meta)
             {
-                const int tileID = map.GetTileID(layerIndex, x, y);
-
-                // 0 = air → skip
-                if (tileID <= 0)
-                    continue;
-
-                // Shift IDs down by 1 to match PNG indexing
-                const int sheetIndex = tileID - 1;
-
-                const std::size_t tileCount = tileset->GetTileCount();
-                if (sheetIndex < 0 || sheetIndex >= static_cast<int>(tileCount))
-                {
-                    overlay.LogError(
-                        "Rendering",
-                        "TileRenderer: Invalid tile ID " + std::to_string(tileID) +
-                        " at (" + std::to_string(x) + "," + std::to_string(y) + ")"
-                    );
-                    continue;
-                }
-
-                // -------------------------------------------------------------
-                // Compute source rect (tile slicing)
-                // -------------------------------------------------------------
-                const int srcCol = static_cast<int>(sheetIndex % cols);
-                const int srcRow = static_cast<int>(sheetIndex / cols);
-
-                SDL_Rect src{
-                    srcCol * tileW,
-                    srcRow * tileH,
-                    tileW,
-                    tileH
-                };
-
-                // -------------------------------------------------------------
-                // Compute destination rect (world → screen)
-                // -------------------------------------------------------------
-                SDL_Rect dst{
-                    baseWorldX + x * tileW - cameraX,
-                    baseWorldY + y * tileH - cameraY,
-                    tileW,
-                    tileH
-                };
-
-                SDL_RenderCopy(mRenderer, texture, &src, &dst);
+                overlay.LogError("Rendering",
+                    "TileRenderer: Missing metadata for tile ID " + std::to_string(tileID));
+                continue;
             }
+
+            // Default mapping: tileID → (tileID - 1)
+            int sheetIndex = tileID - 1;
+
+            // Override if metadata defines a UV index
+            if (meta->uvIndex >= 0)
+                sheetIndex = meta->uvIndex -1;
+
+            const std::size_t tileCount = tileset->GetTileCount();
+            if (sheetIndex < 0 || sheetIndex >= static_cast<int>(tileCount))
+            {
+                overlay.LogError(
+                    "Rendering",
+                    "TileRenderer: Invalid sheetIndex " + std::to_string(sheetIndex) +
+                    " for tile ID " + std::to_string(tileID)
+                );
+                continue;
+            }
+
+            // -------------------------------------------------------------
+            // Source rect (slice from tileset)
+            // -------------------------------------------------------------
+            const int srcCol = sheetIndex % cols;
+            const int srcRow = sheetIndex / cols;
+
+            SDL_Rect src{
+                srcCol * tileW,
+                srcRow * tileH,
+                tileW,
+                tileH
+            };
+
+            // -------------------------------------------------------------
+            // Destination rect (world → screen)
+            // -------------------------------------------------------------
+            SDL_Rect dst{
+                baseWorldX + x * tileW - parallaxCamX,
+                baseWorldY + y * tileH - parallaxCamY,
+                tileW,
+                tileH
+            };
+
+            SDL_RenderCopy(mRenderer, texture, &src, &dst);
         }
     }
 }

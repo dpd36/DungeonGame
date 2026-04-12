@@ -17,21 +17,41 @@ namespace Game
     /**
      * ============================================================================
      * @file RendererSystem.h
-     * @brief ECS rendering system for tilemaps + sprite entities.
+     * @brief Unified ECS rendering system driven entirely by LayerRegistry.
      *
-     * OVERVIEW
-     * --------
-     * RendererSystem draws:
-     *   1. WorldGrid tilemap chunks (background)
-     *   2. Sprite entities (foreground)
+     * OVERVIEW (SCRUM‑239)
+     * --------------------
+     * RendererSystem is the *single owner* of the entire render pipeline.
+     * All rendering order, visibility, and parallax behavior are determined
+     * exclusively by SceneLayerSchema.json via LayerRegistry.
+     *
+     * Supported layer types:
+     *   • Tile      – background, terrain, etc.
+     *   • Entity    – sprite entities with SpriteComponent + TransformComponent
+     *   • Overlay   – UI‑like world overlays (future expansion)
+     *   • Debug     – debug visualization layers
+     *
+     * RendererSystem performs a single unified pass:
+     *
+     *      for each layer in LayerRegistry (sorted by order):
+     *          if Tile:    TileRenderer::RenderTileLayer(...)
+     *          if Entity:  render all sprite entities assigned to this layer
+     *          if Overlay: (reserved for future overlay renderer)
+     *          if Debug:   DebugOverlay::RenderLayer(...)
+     *
+     * COORDINATE CONTRACT
+     * --------------------
+     * • Transform.x / Transform.y = FEET position in WORLD SPACE (pixels)
+     * • Camera.GetX/Y()           = CAMERA TOP‑LEFT in WORLD SPACE (pixels)
+     * • TileRenderer receives camera top‑left in world space
      *
      * RESPONSIBILITIES
      * ----------------
-     * • Apply camera transform to all world-space positions
-     * • Render tilemaps using TileRenderer (tileset resolved internally)
-     * • Render sprites using SpriteComponent + TransformComponent
-     * • Compute source rect from SpriteSheet.frames
-     * • Apply scaling, pivot, and feet-offset correction
+     * • Apply camera + parallax transform to all world‑space positions
+     * • Render tile layers via TileRenderer (per‑layer, not all at once)
+     * • Render sprite entities in deterministic LayerRegistry order
+     * • Apply scaling, pivot, and feet‑offset correction
+     * • Integrate debug layers as first‑class layers
      *
      * NON‑RESPONSIBILITIES
      * ---------------------
@@ -39,6 +59,7 @@ namespace Game
      * • Animation selection (AnimationSelectionSystem)
      * • Texture ownership (TextureManager)
      * • Physics or collision
+     * • TilemapSystem rendering (removed in SCRUM‑239)
      *
      * ============================================================================
      */
@@ -66,6 +87,15 @@ namespace Game
         void SetWorld(WorldGrid* w)                { m_world = w; }
         void SetTileRenderer(TileRenderer* tr)     { m_tileRenderer = tr; }
 
+        /**
+         * @brief Main render entry point.
+         *
+         * Executes the unified layer‑driven pipeline:
+         *   1. Query LayerRegistry for ordered layers
+         *   2. Render each layer according to its type
+         *   3. Apply camera + parallax transform
+         *   4. Render tiles, entities, overlays, and debug layers
+         */
         void Update(ECS::EntityRegistry& registry,
                     ECS::ComponentManager& components,
                     float dt) override;

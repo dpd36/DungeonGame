@@ -96,5 +96,8 @@ namespace Game
 
         std::vector<std::string> tags;
 
+        int uvIndex = -1;   // default: -1 means “use tileID - 1”
+
+
     };
 } // namespace Game

@@ -19,13 +19,10 @@
  * TileMetadata.json format:
  * {
  *     "tiles": {
- *         "0": { ... },
- *         "1": { ... },
- *         ...
+ *         "01": { ... },
+ *         "31": { ... }
  *     }
  * }
- *
- * Each tile entry is injected with its integer ID before registration.
  *
  * ============================================================================
  */
@@ -43,10 +40,6 @@ namespace Game
 
 bool LoadTileMetadata(const std::string& dataRoot)
 {
-    //
-    // dataRoot is absolute.
-    // TileMetadata.json lives directly inside this directory.
-    //
     const std::string path = JoinPath(dataRoot, "TileMetadata.json");
 
     if (!FileSystem::Exists(path))
@@ -65,17 +58,12 @@ bool LoadTileMetadata(const std::string& dataRoot)
         return false;
     }
 
+    //
+    // NEW: iterate string keys ("01", "31") and pass them directly
+    //
     for (auto& [idStr, entry] : j["tiles"].items())
     {
-        int id = std::stoi(idStr);
-
-        //
-        // Inject ID into the metadata entry so downstream systems
-        // do not need to infer it from the dictionary key.
-        //
-        entry["id"] = id;
-
-        TileMetadataRegistry::Register(entry);
+        TileMetadataRegistry::Register(idStr, entry);
     }
 
     Log::Info("SystemLoader",
@@ -85,9 +73,10 @@ bool LoadTileMetadata(const std::string& dataRoot)
     if (!TileMetadataRegistry::Finalize())
     {
         Log::Error("SystemLoader",
-                "TileMetadataRegistry::Finalize() failed.");
+                   "TileMetadataRegistry::Finalize() failed.");
         return false;
     }
+
     return true;
 }
 

@@ -3,61 +3,99 @@
 /**
  * ============================================================================
  * @file TileRenderer.h
- * @brief Low-level tile rendering subsystem owned by Renderer.
+ * @brief Low-level tile rendering subsystem owned by RendererSystem.
  *
  * OVERVIEW
  * --------
- * TileRenderer draws Tilemap layers using a tileset texture. It performs
- * world→screen coordinate conversion using the camera offset and slices the
- * tileset texture according to Tileset metadata.
+ * TileRenderer draws *individual Tilemap layers* using a tileset texture
+ * resolved through TilesetRegistry. It performs world→screen coordinate
+ * conversion using camera + parallax and slices tiles from the tileset
+ * according to Tileset metadata.
  *
- * TileRenderer now uses a numeric tilesetId stored in Tilemap. The actual
- * SDL_Texture* and metadata are retrieved from TilesetRegistry at render time.
+ * SCRUM‑239 COMPLIANCE
+ * --------------------
+ * TileRenderer no longer renders all layers or determines ordering.
+ * RendererSystem drives the unified render pipeline and calls:
+ *
+ *      RenderTileLayer(world, layerId, camX, camY, parallaxX, parallaxY)
+ *
+ * TileRenderer:
+ *   • Finds the matching Tilemap layer by name
+ *   • Renders ONLY that layer
+ *   • Applies parallax to camera offset
+ *   • Does NOT determine ordering (LayerRegistry owns that)
  *
  * RESPONSIBILITIES
  * ----------------
- * • Draw Tilemap layers in correct world-space order
+ * • Render a single Tilemap layer by name
  * • Convert tile coordinates to pixel coordinates
- * • Apply camera offset
+ * • Apply camera + parallax offset
  * • Validate tileset metadata and tile IDs
+ * • Slice tiles from tileset texture
  *
- * NON-RESPONSIBILITIES
+ * NON‑RESPONSIBILITIES
  * ---------------------
  * • Texture ownership (TextureManager)
- * • Animation or sprite rendering (RendererSystem)
- * • JSON loading or map parsing (TilemapLoader)
+ * • Sprite/entity rendering (RendererSystem)
+ * • JSON loading or map parsing (SystemLoader + TilemapLoader)
+ * • Layer ordering (LayerRegistry)
  *
  * ============================================================================
  */
 
 #include <SDL.h>
-#include "Game/World/Tilemap.h"
-#include "Engine/Resources/Tileset.h"
+#include <string>
 
 namespace Game
 {
+    class WorldGrid;
+    class Tilemap;
 
-class TileRenderer
-{
-public:
-    explicit TileRenderer(SDL_Renderer* renderer);
+    class TileRenderer
+    {
+    public:
+        explicit TileRenderer(SDL_Renderer* renderer);
 
-    /**
-     * @brief Render all layers of a Tilemap.
-     *
-     * The tileset texture + metadata are resolved internally using
-     * map.tilesetId and TilesetRegistry. The caller does not supply textures.
-     *
-     * @param map      Tilemap to render
-     * @param cameraX  Camera offset in pixels (x-axis)
-     * @param cameraY  Camera offset in pixels (y-axis)
-     */
-    void RenderTilemap(const Tilemap& map,
-                       int cameraX,
-                       int cameraY);
+        /**
+         * @brief Render a single tile layer across all chunks in the world.
+         *
+         * RendererSystem calls this once per layer in LayerRegistry order.
+         *
+         * @param world      WorldGrid containing Tilemap chunks
+         * @param layerId    Name of the layer to render (e.g. "background")
+         * @param cameraX    Camera top-left X in world space
+         * @param cameraY    Camera top-left Y in world space
+         * @param parallaxX  Parallax multiplier for X axis
+         * @param parallaxY  Parallax multiplier for Y axis
+         */
+        void RenderTileLayer(const WorldGrid& world,
+                             const std::string& layerId,
+                             int cameraX,
+                             int cameraY,
+                             float parallaxX,
+                             float parallaxY);
 
-private:
-    SDL_Renderer* mRenderer = nullptr; ///< Borrowed, not owned
-};
+        /**
+         * @brief Render a single tile layer inside a specific Tilemap chunk.
+         *
+         * Called internally by the world-level RenderTileLayer().
+         *
+         * @param map        Tilemap chunk
+         * @param layerId    Name of the layer to render
+         * @param cameraX    Camera top-left X in world space
+         * @param cameraY    Camera top-left Y in world space
+         * @param parallaxX  Parallax multiplier for X axis
+         * @param parallaxY  Parallax multiplier for Y axis
+         */
+        void RenderTileLayer(const Tilemap& map,
+                             const std::string& layerId,
+                             int cameraX,
+                             int cameraY,
+                             float parallaxX,
+                             float parallaxY);
+
+    private:
+        SDL_Renderer* mRenderer = nullptr; ///< Borrowed, not owned
+    };
 
 } // namespace Game

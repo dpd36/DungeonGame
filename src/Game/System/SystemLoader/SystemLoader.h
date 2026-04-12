@@ -83,9 +83,11 @@ namespace Game
         // Access to preloaded entity templates
         const json* GetEntityTemplate(int id) const;
 
+        static const LayerRegistry& GetLayerRegistry();
+
     private:
         TextureManager& textureManager;
-        LayerRegistry layerRegistry;
+        static LayerRegistry layerRegistry;
 
         // Root directories (absolute paths)
         std::string metadataRoot;
