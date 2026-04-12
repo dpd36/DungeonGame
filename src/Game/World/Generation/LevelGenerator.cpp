@@ -7,6 +7,7 @@
 #include "Game/World/ChunkTemplate.h"
 #include "Game/World/SpawnRequest.h"
 
+#include <unordered_map>
 #include <iostream>
 #include <algorithm>
 #include <random>
@@ -85,27 +86,41 @@ namespace Game
         const int rows = GetChunkRows();
         const int totalChunks = chunksPerRow * rows;
 
-        m_layout.clear();
-        m_layout.reserve(static_cast<std::size_t>(totalChunks));
+    m_layout.clear();
+    m_layout.reserve(static_cast<std::size_t>(totalChunks));
 
-        for (int i = 0; i < totalChunks; ++i)
+    int placedCount = 0;
+    int fallbackUsed = 0;
+    std::unordered_map<std::string, int> biomeUsage;
+
+    for (int i = 0; i < totalChunks; ++i)
+    {
+        const int gx = i % chunksPerRow;
+        const int gy = i / chunksPerRow;
+
+        const std::string biome =
+            BiomeSelector::GetBiomeForChunk(gx, gy, m_seed);
+        // Assign biome before choosing a chunk so biome-specific pools are used correctly.
+
+        const auto selectedId = SelectChunkIdForBiome(biome);
+        if (!selectedId.has_value())
         {
-            const int gx = i % chunksPerRow;
-            const int gy = i / chunksPerRow;
+            LogDebug("WARNING: Biome '" + biome +
+                     "' has no chunk templates. Using fallback chunk at (" +
+                     std::to_string(gx) + "," + std::to_string(gy) + ").");
 
-            const std::string assignedBiome =
-                BiomeSelector::GetBiomeForChunk(gx, gy, m_seed);
-            // Assigns biome before template selection so biome-specific chunk pools are used correctly.
-           
+            PlacedChunk fallbackChunk;
+            fallbackChunk.id = ChunkRegistry::FALLBACK_CHUNK_ID;
+            fallbackChunk.gridX = gx;
+            fallbackChunk.gridY = gy;
+            fallbackChunk.biome = biome;
 
-
-            const auto selectedId = SelectChunkIdForBiome(assignedBiome);
-            if (!selectedId.has_value())
-            {
-                LogDebug("No chunk available for biome '" + assignedBiome +
-                         "' at chunk (" + std::to_string(gx) + "," + std::to_string(gy) + ").");
-                continue;
-            }
+            m_layout.push_back(fallbackChunk);
+            placedCount++;
+            fallbackUsed++;
+            biomeUsage[biome]++;
+            continue;
+        }
 
             PlacedChunk pc;
             pc.id = *selectedId;
