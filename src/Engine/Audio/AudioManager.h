@@ -59,6 +59,31 @@ namespace Game
         public:
             AudioManager() = default;
             ~AudioManager() = default;
+
+            // ── Lifecycle ──────────────────────────────────────────────
+            bool Init();
+            void Shutdown();
+
+            // ── Loading ────────────────────────────────────────────────
+            Mix_Chunk* LoadSFX(const std::string& id, const std::string& path);
+            Mix_Music* LoadMusic(const std::string& id, const std::string& path);
+
+            // ── Lookup ─────────────────────────────────────────────────
+            Mix_Chunk* GetSFX(const std::string& id) const;
+            Mix_Music* GetMusic(const std::string& id) const;
+
+            // ── Playback ───────────────────────────────────────────────
+            void PlaySFX(const std::string& id);
+            void PlayMusic(const std::string& id);
+            void StopMusic();
+
+            // ── Volume ─────────────────────────────────────────────────
+            void SetSFXVolume(int volume);
+            void SetMusicVolume(int volume);
+            void Mute();
+            void Unmute();
+            bool IsMuted() const;
+
         private:
             std::unordered_map<std::string, Mix_Chunk*>  m_SFX;
             std::unordered_map<std::string, Mix_Music*>  m_Music;
