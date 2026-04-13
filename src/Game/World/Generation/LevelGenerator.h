@@ -1,70 +1,80 @@
 #pragma once
 
 /**
+ * ============================================================================
  * @file LevelGenerator.h
- * @brief Hybrid biome + chunk + grid layout level generator.
+ * @brief Hybrid biomeId + chunk + grid layout level generator.
  *
- * Responsibilities:
- *  - Given a biome + seed, generate a tilemap and spawn requests.
- *  - Use ChunkRegistry for structural layout (chunks).
- *  - Use BiomeSpawnRules to decide what spawns where.
+ * OVERVIEW
+ * --------
+ * LevelGenerator builds a level by:
+ *   • Initializing a deterministic RNG seed
+ *   • Selecting chunks per grid cell based on biomeId
+ *   • Laying out chunks in a grid
+ *   • Stitching chunk tiles into a single Tilemap
+ *   • Generating entity spawns (direct + biome pool)
  *
- * Non-responsibilities:
- *  - ECS entity creation (SpawnConductor + MonsterFactory).
- *  - World loading / saving (GameLoader / SystemLoader).
+ * RESPONSIBILITIES
+ * ----------------
+ * • Given a seed, generate a tilemap and spawn requests.
+ * • Use ChunkRegistry for structural layout (chunks).
+ * • Use BiomeSelector to assign biomeId per chunk.
+ * • Use BiomeSpawnRules to decide what spawns where.
+ *
+ * NON-RESPONSIBILITIES
+ * --------------------
+ * • ECS entity creation (SpawnConductor + MonsterFactory).
+ * • World loading / saving (GameLoader / SystemLoader).
+ * • File I/O, path resolution, or tileset loading.
+ *
+ * ARCHITECTURAL INVARIANTS
+ * ------------------------
+ * • Biomes are addressed EXCLUSIVELY by numeric biomeId (0–99).
+ * • BiomeSpawnRules is called with biomeId, NOT biome name.
+ * • LevelGenerator performs ZERO file I/O.
+ *
+ * ============================================================================
  */
 
-#include <string>
 #include <vector>
 #include <optional>
 #include <random>
+#include <string>
 
-// Tilemap + Tile
 #include "Game/World/Tilemap.h"
-
-// SpawnRequest
 #include "Game/World/SpawnRequest.h"
-
-// ChunkRegistry + ChunkTemplate
 #include "Game/World/ChunkRegistry.h"
 #include "Game/World/ChunkTemplate.h"
-
-// Biome spawn rules
 #include "Game/System/BiomeSpawnRules.h"
-
-// Output struct
 #include "Game/World/Generation/GeneratedLevel.h"
 
 namespace Game
 {
-        class LevelGenerator
+    class LevelGenerator
     {
     public:
         LevelGenerator(int levelWidth,
-                    int levelHeight,
-                    int chunkWidth,
-                    int chunkHeight,
-                    int tileSize);
+                       int levelHeight,
+                       int chunkWidth,
+                       int chunkHeight,
+                       int tileSize);
 
         // Main entry point: generate a level with an optional seed.
-        // Each chunk gets its biome from deterministic biome-selection logic.
         GeneratedLevel Generate(std::optional<int> seed = std::nullopt);
 
         void SetDebug(bool enabled) { m_debug = enabled; }
 
-           private:
+    private:
         using ChunkId = ChunkRegistry::ChunkId;
 
         struct PlacedChunk
         {
-            ChunkId id = 0;
-            int gridX = 0;
-            int gridY = 0;
-            std::string biome;
-            // Stores the biome chosen for this chunk so later systems use the same value.
+            ChunkId id   = 0;
+            int gridX    = 0;
+            int gridY    = 0;
+            int biomeId  = -1; // Numeric biomeId (0–99) assigned to this chunk
         };
 
-   
         // Pipeline stages
         void InitializeSeed(std::optional<int> seed);
         void SelectChunks();
@@ -74,9 +84,9 @@ namespace Game
 
         // Helpers
         int  GetChunksPerRow() const;
-        int GetChunkRows() const;
-        std::optional<ChunkRegistry::ChunkId> SelectChunkIdForBiome(const std::string& biome);
-       bool IsChunkTilesetCompatible(const PlacedChunk& pc, int requiredTilesetId) const;    
+        int  GetChunkRows() const;
+        std::optional<ChunkRegistry::ChunkId> SelectChunkIdForBiomeId(int biomeId);
+        bool IsChunkTilesetCompatible(const PlacedChunk& pc, int requiredTilesetId) const;
         void LogDebug(const std::string& msg) const;
 
     private:
@@ -91,9 +101,8 @@ namespace Game
         int m_seed = 0;
         std::mt19937 m_rng;
 
-
-       // std::vector<ChunkId>     m_selectedChunks; // structural choice
-        std::vector<PlacedChunk> m_layout;         // where chunks go
+        // Layout
+        std::vector<PlacedChunk> m_layout;
 
         // Output being built
         Tilemap m_tilemap;

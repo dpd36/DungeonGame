@@ -1,8 +1,49 @@
+/**
+ * ============================================================================
+ * @file LevelGenerator.cpp
+ * @brief Procedural level generator using chunk templates and biome-aware spawns.
+ *
+ * OVERVIEW
+ * --------
+ * LevelGenerator builds a level by:
+ *   1) Initializing a deterministic RNG seed
+ *   2) Selecting chunks per grid cell based on biomeId
+ *   3) Laying out chunks in a grid
+ *   4) Stitching chunk tiles into a single Tilemap
+ *   5) Generating entity spawns (direct + biome pool)
+ *
+ * ARCHITECTURAL INVARIANTS
+ * ------------------------
+ * • Biomes are addressed EXCLUSIVELY by numeric biomeId (0–99).
+ * • BiomeId for a chunk is chosen by BiomeSelector and/or derivable from PBBDDD.
+ * • Chunk selection uses ChunkRegistry::GetChunksForBiomeId / GetRandomChunkForBiomeId.
+ * • BiomeSpawnRules is called with biomeId, NOT biome name.
+ * • LevelGenerator performs ZERO file I/O and ZERO path resolution.
+ *
+ * RESPONSIBILITIES
+ * ----------------
+ * • Orchestrate the multi-stage generation pipeline
+ * • Select chunk IDs per grid cell
+ * • Build a unified Tilemap from chunk templates
+ * • Generate SpawnRequest entries from:
+ *      – Direct spawns in ChunkTemplate
+ *      – BiomeSpawnRules + TileMetadata randomSpawnPool
+ *
+ * NON-RESPONSIBILITIES
+ * --------------------
+ * • Does NOT load JSON
+ * • Does NOT resolve paths
+ * • Does NOT load textures or tilesets
+ * • Does NOT own ChunkTemplate or tileset lifetimes
+ *
+ * ============================================================================
+ */
+
 #include "LevelGenerator.h"
 #include "Game/World/ChunkRegistry.h"
 #include "Game/System/BiomeSpawnRules.h"
 #include "Game/World/TileMetadataRegistry.h"
-#include "Game/World/BiomeSelector.h" 
+#include "Game/World/BiomeSelector.h"
 #include "Game/World/Tilemap.h"
 #include "Game/World/ChunkTemplate.h"
 #include "Game/World/SpawnRequest.h"
@@ -19,10 +60,10 @@ namespace Game
     // Constructor
     // ============================================================================
     LevelGenerator::LevelGenerator(int levelWidth,
-                                int levelHeight,
-                                int chunkWidth,
-                                int chunkHeight,
-                                int tileSize)
+                                   int levelHeight,
+                                   int chunkWidth,
+                                   int chunkHeight,
+                                   int tileSize)
         : m_levelWidth(levelWidth)
         , m_levelHeight(levelHeight)
         , m_chunkWidth(chunkWidth)
@@ -38,7 +79,6 @@ namespace Game
     GeneratedLevel LevelGenerator::Generate(std::optional<int> seed)
     {
         m_spawns.clear();
-        // m_selectedChunks.clear();
         m_layout.clear();
 
         InitializeSeed(seed);
@@ -47,13 +87,10 @@ namespace Game
         BuildTilemapFromChunks();
         GenerateSpawns();
 
-        // Build the output object using the generated data.
-        // No single biome is stored here because biome now belongs to each chunk.
         GeneratedLevel out(m_levelWidth, m_levelHeight, m_tileSize);
         out.tilemap = std::move(m_tilemap);
         out.spawns  = std::move(m_spawns);
         out.seed    = m_seed;
-        //out.biome   = biome;
 
         // Recreate tilemap storage for next run
         m_tilemap = Tilemap(m_levelWidth, m_levelHeight, m_tileSize, m_tileSize);
@@ -76,91 +113,90 @@ namespace Game
     }
 
     // ============================================================================
-    // Stage 2: Chunk selection (by biome)
+    // Stage 2: Chunk selection (by biomeId)
     // ============================================================================
     void LevelGenerator::SelectChunks()
-{
-    LogDebug("Selecting chunks using deterministic per-chunk biome assignment...");
-
-    const int chunksPerRow = GetChunksPerRow();
-    const int rows = GetChunkRows();
-    const int totalChunks = chunksPerRow * rows;
-
-    m_layout.clear();
-    m_layout.reserve(static_cast<std::size_t>(totalChunks));
-
-    int placedCount = 0;
-    int fallbackUsed = 0;
-    std::unordered_map<std::string, int> biomeUsage;
-
-    for (int i = 0; i < totalChunks; ++i)
     {
-        const int gx = i % chunksPerRow;
-        const int gy = i / chunksPerRow;
+        LogDebug("Selecting chunks using deterministic per-chunk biomeId assignment...");
 
-        const std::string biome =
-            BiomeSelector::GetBiomeForChunk(gx, gy, m_seed);
-        // Assign biome before choosing a chunk so biome-specific pools are used correctly.
+        const int chunksPerRow = GetChunksPerRow();
+        const int rows         = GetChunkRows();
+        const int totalChunks  = chunksPerRow * rows;
 
-        const auto selectedId = SelectChunkIdForBiome(biome);
-        if (!selectedId.has_value())
+        m_layout.clear();
+        m_layout.reserve(static_cast<std::size_t>(totalChunks));
+
+        int placedCount   = 0;
+        int fallbackUsed  = 0;
+        std::unordered_map<int, int> biomeUsage; // biomeId → count
+
+        for (int i = 0; i < totalChunks; ++i)
         {
-            LogDebug("WARNING: Biome '" + biome +
-                     "' has no chunk templates. Using fallback chunk at (" +
-                     std::to_string(gx) + "," + std::to_string(gy) + ").");
+            const int gx = i % chunksPerRow;
+            const int gy = i / chunksPerRow;
 
-            PlacedChunk fallbackChunk;
-            fallbackChunk.id = ChunkRegistry::FALLBACK_CHUNK_ID;
-            fallbackChunk.gridX = gx;
-            fallbackChunk.gridY = gy;
-            fallbackChunk.biome = biome;
+            // BiomeSelector now returns numeric biomeId (0–99)
+            const int biomeId =
+                BiomeSelector::GetBiomeIdForChunk(gx, gy, m_seed);
 
-            m_layout.push_back(fallbackChunk);
+            const auto selectedId = SelectChunkIdForBiomeId(biomeId);
+            if (!selectedId.has_value())
+            {
+                LogDebug("WARNING: BiomeId " + std::to_string(biomeId) +
+                         " has no chunk templates. Using fallback chunk at (" +
+                         std::to_string(gx) + "," + std::to_string(gy) + ").");
+
+                PlacedChunk fallbackChunk;
+                fallbackChunk.id      = ChunkRegistry::FALLBACK_CHUNK_ID;
+                fallbackChunk.gridX   = gx;
+                fallbackChunk.gridY   = gy;
+                fallbackChunk.biomeId = biomeId;
+
+                m_layout.push_back(fallbackChunk);
+                placedCount++;
+                fallbackUsed++;
+                biomeUsage[biomeId]++;
+                continue;
+            }
+
+            PlacedChunk pc;
+            pc.id      = *selectedId;
+            pc.gridX   = gx;
+            pc.gridY   = gy;
+            pc.biomeId = biomeId;
+
+            m_layout.push_back(pc);
             placedCount++;
-            fallbackUsed++;
-            biomeUsage[biome]++;
-            continue;
+            biomeUsage[biomeId]++;
         }
 
-        PlacedChunk pc;
-        pc.id = *selectedId;
-        pc.gridX = gx;
-        pc.gridY = gy;
-        pc.biome = biome;
+        LogDebug(
+            "Chunk selection complete: " +
+            std::to_string(placedCount) + " placed, " +
+            std::to_string(fallbackUsed) + " fallback chunks used."
+        );
 
-        m_layout.push_back(pc);
-        placedCount++;
-        biomeUsage[biome]++;
+        for (const auto& entry : biomeUsage)
+        {
+            LogDebug("  BiomeId " + std::to_string(entry.first) +
+                     " -> " + std::to_string(entry.second) + " chunks");
+        }
+
+        if (m_layout.empty())
+        {
+            LogDebug("WARNING: No chunks were selected; level will be empty.");
+        }
     }
-
-    LogDebug(
-        "Chunk selection complete: " +
-        std::to_string(placedCount) + " placed, " +
-        std::to_string(fallbackUsed) + " fallback chunks used."
-    );
-
-    for (const auto& entry : biomeUsage)
-    {
-        LogDebug("  Biome '" + entry.first + "' -> " + std::to_string(entry.second) + " chunks");
-    }
-
-    if (m_layout.empty())
-    {
-        LogDebug("WARNING: No chunks were selected; level will be empty.");
-    }
-}
-       
 
     // ============================================================================
     // Stage 3: Layout chunks in a grid
     // ============================================================================
     void LevelGenerator::LayoutChunks()
     {
-    // Layout is already assigned during SelectChunks().
-    // We keep this stage so the generation pipeline stays readable
-    // and easy to extend later if layout logic becomes more complex.
+        // Layout is already assigned during SelectChunks().
+        // We keep this stage so the generation pipeline stays readable
+        // and easy to extend later if layout logic becomes more complex.
 
-     
         LogDebug("Layout complete: " + std::to_string(m_layout.size()) + " chunks placed.");
     }
 
@@ -177,33 +213,28 @@ namespace Game
             return;
         }
 
-// Initialize empty layers that match the number of layers in chunk templates.
-// We DO NOT copy template dimensions → prevents size mismatch crash.
-        
-       
-        const ChunkTemplate& firstTmpl = ChunkRegistry::GetTemplate(m_layout.front().id);
-        const int requiredTilesetId = firstTmpl.tilesetId;
-        m_tilemap.tilesetId = firstTmpl.tilesetId;
-    // Copies the tileset ID from the first selected chunk into the generated tilemap.
-    // This keeps collision and rendering systems able to look up valid tileset metadata.
-        for (const auto& layer : firstTmpl.layers)
-    {
-        m_tilemap.AddLayer(layer.name);
-        // Creates empty level-sized layers → safe for stitching chunks
-    }
+        // Initialize empty layers that match the number of layers in chunk templates.
+        // We DO NOT copy template dimensions → prevents size mismatch crash.
 
-        
+        const ChunkTemplate& firstTmpl = ChunkRegistry::GetTemplate(m_layout.front().id);
+        const int requiredTilesetId    = firstTmpl.tilesetId;
+        m_tilemap.tilesetId            = firstTmpl.tilesetId;
+
+        // Create empty level-sized layers for each template layer.
+        for (const auto& layer : firstTmpl.layers)
+        {
+            m_tilemap.AddLayer(layer.name);
+        }
 
         for (const auto& pc : m_layout)
         {
-             if (!IsChunkTilesetCompatible(pc, requiredTilesetId))
-            continue;
-        // Skips chunks that would corrupt the level by mixing tilesets.
+            if (!IsChunkTilesetCompatible(pc, requiredTilesetId))
+                continue; // Skip chunks that would corrupt the level by mixing tilesets.
 
             const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(pc.id);
 
-            int baseX = pc.gridX * m_chunkWidth;
-            int baseY = pc.gridY * m_chunkHeight;
+            const int baseX = pc.gridX * m_chunkWidth;
+            const int baseY = pc.gridY * m_chunkHeight;
 
             // For each layer in the chunk template
             for (std::size_t layerIndex = 0; layerIndex < tmpl.layers.size(); ++layerIndex)
@@ -229,6 +260,9 @@ namespace Game
                             continue;
 
                         const int tileId = row[x];
+                        // NOTE: Tilemap currently uses layer index, not canonical layerId.
+                        // If Tilemap is later updated to use canonical IDs, this call
+                        // should be switched to use tmpl.layers[layerIndex].layer.
                         m_tilemap.SetTileID(static_cast<int>(layerIndex), tx, ty, tileId);
                     }
                 }
@@ -245,8 +279,7 @@ namespace Game
     {
         LogDebug("Generating spawns...");
 
-         const std::size_t groundLayerIndex = 0;
-
+        const std::size_t groundLayerIndex = 0;
 
         // ------------------------------------------------------------------------
         // 1) Direct spawns from chunk templates
@@ -254,8 +287,8 @@ namespace Game
         for (const auto& pc : m_layout)
         {
             if (!IsChunkTilesetCompatible(pc, m_tilemap.tilesetId))
-             continue;
-            // Keeps spawn generation aligned with the chunks that were actually allowed into the tilemap.
+                continue; // Keep spawns aligned with chunks actually used in the tilemap.
+
             const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(pc.id);
 
             const int baseX = pc.gridX * m_chunkWidth;
@@ -265,21 +298,20 @@ namespace Game
             {
                 Game::SpawnRequest req;
                 req.entityId = ds.entityId;
-                req.level    = ds.entityId % 100; // if you want level auto‑derived
+                req.level    = ds.entityId % 100; // auto-derived level from PMMMXX
                 req.gridX    = baseX + ds.x;
                 req.gridY    = baseY + ds.y;
                 req.source   = Game::SpawnSource::Direct;
 
                 m_spawns.push_back(req);
             }
-        
 
             // --------------------------------------------------------------------
             // 2) Biome-driven random spawns for just this chunk's area
             // --------------------------------------------------------------------
-            // We use pc.biome here instead of a global biome.
-            // That makes spawning follow the actual biome assigned to this chunk.
-        for (int localY = 0; localY < tmpl.height; ++localY)
+            // We use pc.biomeId here so spawning follows the actual biome assigned
+            // to this chunk, not a global biome string.
+            for (int localY = 0; localY < tmpl.height; ++localY)
             {
                 for (int localX = 0; localX < tmpl.width; ++localX)
                 {
@@ -289,7 +321,8 @@ namespace Game
                     if (!m_tilemap.IsInBounds(worldX, worldY))
                         continue;
 
-                    const int tileId = m_tilemap.GetTileID(groundLayerIndex, worldX, worldY);
+                    const int tileId =
+                        m_tilemap.GetTileID(groundLayerIndex, worldX, worldY);
 
                     const TileMetadata* meta = TileMetadataRegistry::Get(tileId);
                     if (!meta)
@@ -298,7 +331,9 @@ namespace Game
                     if (meta->randomSpawnPool.empty())
                         continue;
 
-                    auto entityIdOpt = BiomeSpawnRules::GetRandomEntityId(pc.biome, meta->randomSpawnPool);
+                    auto entityIdOpt =
+                        BiomeSpawnRules::GetRandomEntityId(pc.biomeId,
+                                                           meta->randomSpawnPool);
                     if (!entityIdOpt.has_value())
                         continue;
 
@@ -313,15 +348,15 @@ namespace Game
                 }
             }
         }
- LogDebug("Spawns generated: " + std::to_string(m_spawns.size()));
-}
-       
+
+        LogDebug("Spawns generated: " + std::to_string(m_spawns.size()));
+    }
+
     // ============================================================================
     // Helpers
     // ============================================================================
     int LevelGenerator::GetChunksPerRow() const
     {
-
         const int tilesPerLevelX = m_levelWidth / m_tileSize;
         return std::max(1, tilesPerLevelX / m_chunkWidth);
     }
@@ -332,43 +367,37 @@ namespace Game
         return std::max(1, tilesPerLevelY / m_chunkHeight);
     }
 
-   std::optional<ChunkRegistry::ChunkId>
-LevelGenerator::SelectChunkIdForBiome(const std::string& biome)
-{
-    const std::vector<ChunkId> candidates = ChunkRegistry::GetChunksForBiome(biome);
-
-    if (candidates.empty())
-        return std::nullopt;
-
-    if (candidates.size() == 1)
+    std::optional<ChunkRegistry::ChunkId>
+    LevelGenerator::SelectChunkIdForBiomeId(int biomeId)
     {
-        LogDebug(
-            "WARNING: Biome '" + biome +
-            "' has only one chunk template. Random selection and biome variety are disabled."
-        );
+        // Prefer registry's own random selection helper to keep behavior centralized.
+        auto idOpt = ChunkRegistry::GetRandomChunkForBiomeId(biomeId, m_rng);
+        if (!idOpt.has_value())
+        {
+            return std::nullopt;
+        }
+
+        return idOpt;
     }
 
-    std::uniform_int_distribution<std::size_t> dist(0, candidates.size() - 1);
-    return candidates[dist(m_rng)];
-}
- bool LevelGenerator::IsChunkTilesetCompatible(
-    const LevelGenerator::PlacedChunk& pc,
-    int requiredTilesetId) const
-{
-    const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(pc.id);
+    bool LevelGenerator::IsChunkTilesetCompatible(
+        const LevelGenerator::PlacedChunk& pc,
+        int requiredTilesetId) const
+    {
+        const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(pc.id);
 
-    if (tmpl.tilesetId == requiredTilesetId)
-        return true;
+        if (tmpl.tilesetId == requiredTilesetId)
+            return true;
 
-    LogDebug(
-        "WARNING: Chunk " + std::to_string(pc.id) +
-        " uses tilesetId " + std::to_string(tmpl.tilesetId) +
-        " but level tilesetId is " + std::to_string(requiredTilesetId) +
-        ". Skipping this chunk to avoid mixed-tileset corruption."
-    );
+        LogDebug(
+            "WARNING: Chunk " + std::to_string(pc.id) +
+            " uses tilesetId " + std::to_string(tmpl.tilesetId) +
+            " but level tilesetId is " + std::to_string(requiredTilesetId) +
+            ". Skipping this chunk to avoid mixed-tileset corruption."
+        );
 
-    return false;
-}
+        return false;
+    }
 
     void LevelGenerator::LogDebug(const std::string& msg) const
     {
@@ -377,4 +406,5 @@ LevelGenerator::SelectChunkIdForBiome(const std::string& biome)
 
         std::cout << "[LevelGenerator] " << msg << std::endl;
     }
+
 } // namespace Game
