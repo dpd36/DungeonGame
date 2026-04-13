@@ -1,4 +1,4 @@
-#ifdef UIManager_h
+#ifndef UIManager_h
 #define UIManager_h
 
 class UIManager
