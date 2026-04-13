@@ -367,37 +367,135 @@ namespace Game
         return std::max(1, tilesPerLevelY / m_chunkHeight);
     }
 
-    std::optional<ChunkRegistry::ChunkId>
-    LevelGenerator::SelectChunkIdForBiomeId(int biomeId)
-    {
-        // Prefer registry's own random selection helper to keep behavior centralized.
-        auto idOpt = ChunkRegistry::GetRandomChunkForBiomeId(biomeId, m_rng);
-        if (!idOpt.has_value())
-        {
-            return std::nullopt;
-        }
+   std::optional<ChunkRegistry::ChunkId>
+LevelGenerator::SelectChunkIdForBiome(const std::string& biome,
+    std::optional<int> requiredTilesetId)
+{
+    const std::vector<ChunkId> candidates = ChunkRegistry::GetChunksForBiome(biome);
 
         return idOpt;
     }
 
-    bool LevelGenerator::IsChunkTilesetCompatible(
-        const LevelGenerator::PlacedChunk& pc,
-        int requiredTilesetId) const
+    std::vector<ChunkId> compatibleCandidates;
+    compatibleCandidates.reserve(candidates.size());
+
+    for (ChunkId id : candidates)
     {
-        const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(pc.id);
+        const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(id);
 
-        if (tmpl.tilesetId == requiredTilesetId)
-            return true;
-
-        LogDebug(
-            "WARNING: Chunk " + std::to_string(pc.id) +
-            " uses tilesetId " + std::to_string(tmpl.tilesetId) +
-            " but level tilesetId is " + std::to_string(requiredTilesetId) +
-            ". Skipping this chunk to avoid mixed-tileset corruption."
-        );
-
-        return false;
+        if (!requiredTilesetId.has_value() || tmpl.tilesetId == *requiredTilesetId)
+        {
+            compatibleCandidates.push_back(id);
+        }
     }
+
+    if (compatibleCandidates.empty())
+    {
+        LogDebug(
+            "WARNING: Biome '" + biome +
+           "' has no chunks compatible with locked tilesetId=" +
+            std::to_string(*requiredTilesetId) + "."
+        );
+        return std::nullopt;
+         // Returns no chunk when the biome pool exists but none match the level tileset.
+        // This lets fallback logic handle the situation safely.
+    }
+     if (compatibleCandidates.size() == 1)
+    {
+        LogDebug(
+            "WARNING: Biome '" + biome +
+            "' has only one tileset-compatible chunk template."
+        );
+    }
+
+    std::uniform_int_distribution<std::size_t> dist(0,  compatibleCandidates.size() - 1);
+    return compatibleCandidates[dist(m_rng)];
+}
+
+std::optional<ChunkRegistry::ChunkId>
+LevelGenerator::SelectCompatibleFallbackChunkId(std::optional<int> requiredTilesetId) const
+{
+    const std::vector<ChunkId> fallbackCandidates = ChunkRegistry::GetChunksForBiome("Any");
+
+    if (fallbackCandidates.empty())
+    {
+        LogDebug("ERROR: No fallback chunks are registered under biome 'Any'.");
+        return std::nullopt;
+        // Keeps fallback lookup data-driven through the registry.
+        // This avoids hardcoding fallback IDs all over the generator.
+    }
+
+    if (!requiredTilesetId.has_value())
+    {
+        for (ChunkId id : fallbackCandidates)
+        {
+            if (id == ChunkRegistry::FALLBACK_CHUNK_ID)
+                return id;
+        }
+
+        return fallbackCandidates.front();
+        // Uses the default fallback when no level tileset is locked yet.
+        // This supports the acceptance rule where the first fallback can define the level tileset.
+    }
+
+    for (ChunkId id : fallbackCandidates)
+    {
+        const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(id);
+
+        if (tmpl.tilesetId == *requiredTilesetId)
+            return id;
+    }
+
+    LogDebug(
+        "WARNING: No fallback chunk matched locked tilesetId=" +
+        std::to_string(*requiredTilesetId) + "."
+    );
+
+    return std::nullopt;
+}
+
+void LevelGenerator::AssertPlacedChunksShareTileset(int requiredTilesetId) const
+{
+#ifndef NDEBUG
+    for (const auto& pc : m_layout)
+    {
+        const int chunkTilesetId = ChunkRegistry::GetTemplate(pc.id).tilesetId;
+
+        if (chunkTilesetId != requiredTilesetId)
+        {
+            LogDebug(
+                "ASSERTION FAILED: Chunk " + std::to_string(pc.id) +
+                " uses tilesetId=" + std::to_string(chunkTilesetId) +
+                " but expected level tilesetId=" + std::to_string(requiredTilesetId) + "."
+            );
+
+            assert(chunkTilesetId == requiredTilesetId &&
+                   "LevelGenerator: all placed chunks must share the same tilesetId.");
+        }
+    }
+#else
+    (void)requiredTilesetId;
+#endif
+}
+
+ bool LevelGenerator::IsChunkTilesetCompatible(
+    const LevelGenerator::PlacedChunk& pc,
+    int requiredTilesetId) const
+{
+    const ChunkTemplate& tmpl = ChunkRegistry::GetTemplate(pc.id);
+
+    if (tmpl.tilesetId == requiredTilesetId)
+        return true;
+
+    LogDebug(
+        "WARNING: Chunk " + std::to_string(pc.id) +
+        " uses tilesetId " + std::to_string(tmpl.tilesetId) +
+        " but level tilesetId is " + std::to_string(requiredTilesetId) +
+        ". Skipping this chunk to avoid mixed-tileset corruption."
+    );
+
+    return false;
+}
 
     void LevelGenerator::LogDebug(const std::string& msg) const
     {
