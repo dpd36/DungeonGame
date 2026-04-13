@@ -87,7 +87,7 @@ namespace ECS
         bool IsPlayerMonsterPair(Entity a, Entity b, ComponentManager& components)
         {
             return (IsPlayer(a, components) && IsMonster(b, components)) ||
-                (IsMonster(a, components) && IsPlayer(b, components));
+                   (IsMonster(a, components) && IsPlayer(b, components));
         }
     }
 
@@ -257,17 +257,17 @@ namespace ECS
                 // Recompute AABB after adjustment so subsequent tiles use updated bounds.
                 ComputeAABB(transform, col, sprite, left, top, right, bottom);
 
-                // temp debug code
-                Game::DebugOverlay::Get().LogInfo(
-                    "ground",
-                    "AABB: left=" + std::to_string(left) +
-                    " top=" + std::to_string(top) +
-                    " right=" + std::to_string(right) +
-                    " bottom=" + std::to_string(bottom)
-                );
-
-                // end temp debug code
-
+                // Optional debug:
+                // if (Game::DebugOverlay::Get().GetConfig().logging.collision)
+                // {
+                //     Game::DebugOverlay::Get().LogInfo(
+                //         "ground",
+                //         "AABB: left=" + std::to_string(left) +
+                //         " top=" + std::to_string(top) +
+                //         " right=" + std::to_string(right) +
+                //         " bottom=" + std::to_string(bottom)
+                //     );
+                // }
             }
         }
 
@@ -388,8 +388,11 @@ namespace ECS
                 {
                     const bool aIsPlayer = IsPlayer(a, components);
                 
-                    auto& playerTr = aIsPlayer ? trA : trB;
-                    PhysicsComponent* playerPhys = aIsPlayer ? physA : physB;
+                    auto& playerTr  = aIsPlayer ? trA : trB;
+                    auto& monsterTr = aIsPlayer ? trB : trA;
+                
+                    PhysicsComponent* playerPhys  = aIsPlayer ? physA : physB;
+                    PhysicsComponent* monsterPhys = aIsPlayer ? physB : physA;
                 
                     const float playerLeft   = aIsPlayer ? leftA   : leftB;
                     const float playerTop    = aIsPlayer ? topA    : topB;
@@ -402,18 +405,23 @@ namespace ECS
                     const float monsterBottom = aIsPlayer ? bottomB : bottomA;
                 
                     // -------------------------------------------------------------
-                    // Only treat monster collision as blocking when player is
-                    // intersecting the monster's SIDE/BODY band, not standing above it.
+                    // FEET-BASED TOP/BOTTOM CLASSIFICATION
                     //
-                    // Tolerance prevents jitter around exact contact.
+                    // Since transforms are feet-anchored, use feet Y to detect whether
+                    // the player is above the monster. This is more stable than using
+                    // a tiny tolerance from monsterTop.
                     // -------------------------------------------------------------
-                    constexpr float verticalTolerance = 4.0f;
+                    const float playerFeetY  = aIsPlayer ? trA.y : trB.y;
+                    const float monsterFeetY = aIsPlayer ? trB.y : trA.y;
+                
+                    constexpr float topContactFeetGap = 6.0f;
+                    constexpr float belowTolerance    = 2.0f;
                 
                     const bool playerAboveMonster =
-                        playerBottom <= monsterTop + verticalTolerance;
+                        playerFeetY < monsterFeetY - topContactFeetGap;
                 
                     const bool playerBelowMonster =
-                        playerTop >= monsterBottom - verticalTolerance;
+                        playerTop >= monsterBottom - belowTolerance;
                 
                     if (playerAboveMonster || playerBelowMonster)
                     {
@@ -421,7 +429,7 @@ namespace ECS
                         {
                             Game::DebugOverlay::Get().LogInfo(
                                 "collision",
-                                "Skipped non-horizontal player-monster collision resolution: a=" +
+                                "Skipped top/bottom player-monster collision resolution: a=" +
                                 std::to_string(a.id) + " b=" + std::to_string(b.id)
                             );
                         }
@@ -431,23 +439,116 @@ namespace ECS
                     }
                 
                     // -------------------------------------------------------------
-                    // Side/body collision: resolve on X only
+                    // SIDE/BODY CONTACT ONLY
+                    //
+                    // Player should not be shoved by monsters.
+                    // - If player runs into monster, stop player.
+                    // - If monster runs into player, stop and move monster.
+                    // - If ambiguous, bias toward moving monster, never player.
                     // -------------------------------------------------------------
                     const float playerCenterX  = (playerLeft + playerRight) * 0.5f;
                     const float monsterCenterX = (monsterLeft + monsterRight) * 0.5f;
-                    const float push = overlapX;
+                    const bool playerOnLeft    = playerCenterX < monsterCenterX;
                 
-                    if (playerCenterX < monsterCenterX)
-                        playerTr.x -= push;
-                    else
-                        playerTr.x += push;
+                    const float playerVx  = playerPhys  ? playerPhys->vx  : 0.0f;
+                    const float monsterVx = monsterPhys ? monsterPhys->vx : 0.0f;
                 
-                    if (playerPhys)
-                        playerPhys->vx = 0.0f;
+                    const bool playerMovingIntoMonster =
+                        (playerOnLeft  && playerVx  > 0.0f) ||
+                        (!playerOnLeft && playerVx  < 0.0f);
+                
+                    const bool monsterMovingIntoPlayer =
+                        (playerOnLeft  && monsterVx < 0.0f) ||
+                        (!playerOnLeft && monsterVx > 0.0f);
+                
+                        // Player- and monster-initiated side contact should not feel symmetric.
+                        // Player may get a tiny corrective push when THEY initiate contact.
+                        // Monster should take the full correction when IT initiates contact,
+                        // so the player is never visibly bulldozed.
+                        
+                        const float playerPush  = std::min(overlapX, 0.5f);
+                        const float monsterPush = overlapX;
+                        
+                        if (playerMovingIntoMonster)
+                        {
+                            // Player initiated contact -> stop player with a tiny correction.
+                            if (playerOnLeft)
+                                playerTr.x -= playerPush;
+                            else
+                                playerTr.x += playerPush;
+                        
+                            if (playerPhys)
+                                playerPhys->vx = 0.0f;
+                        }
+                        else if (monsterMovingIntoPlayer)
+                        {
+                            // Monster initiated contact -> fully move monster out, not player.
+                            if (playerOnLeft)
+                                monsterTr.x += monsterPush;
+                            else
+                                monsterTr.x -= monsterPush;
+                        
+                            if (monsterPhys)
+                                monsterPhys->vx = 0.0f;
+                        }
+                        else
+                        {
+                            // Ambiguous overlap: bias toward moving monster, never player.
+                            if (playerOnLeft)
+                                monsterTr.x += monsterPush;
+                            else
+                                monsterTr.x -= monsterPush;
+                        
+                            if (monsterPhys)
+                                monsterPhys->vx = 0.0f;
+                        }
                 
                     ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
                     continue;
                 }
+
+                // -------------------------------------------------------------
+                // Normal entity/entity collision resolution
+                // -------------------------------------------------------------
+                const float push = (overlapX < overlapY) ? overlapX * 0.5f
+                                                         : overlapY * 0.5f;
+
+                if (overlapX < overlapY)
+                {
+                    // Horizontal separation.
+                    if (trA.x < trB.x)
+                    {
+                        trA.x -= push;
+                        trB.x += push;
+                    }
+                    else
+                    {
+                        trA.x += push;
+                        trB.x -= push;
+                    }
+
+                    if (physA) physA->vx = 0.0f;
+                    if (physB) physB->vx = 0.0f;
+                }
+                else
+                {
+                    // Vertical separation.
+                    if (trA.y < trB.y)
+                    {
+                        trA.y -= push;
+                        trB.y += push;
+                    }
+                    else
+                    {
+                        trA.y += push;
+                        trB.y -= push;
+                    }
+
+                    if (physA) physA->vy = 0.0f;
+                    if (physB) physB->vy = 0.0f;
+                }
+
+                ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
             }
         }
     }
@@ -456,40 +557,40 @@ namespace ECS
     // AABB CONSTRUCTION (pivot-at-feet aware)
     // -------------------------------------------------------------------------
     void CollisionSystem::ComputeAABB(const TransformComponent& transform,
-                                  const CollisionComponent& col,
-                                  const SpriteComponent* /*sprite*/,
-                                  float& left, float& top,
-                                  float& right, float& bottom) const
-{
-    //
-    // FEET‑ANCHORED COLLISION MODEL
-    //
-    // transform.x = world-space feet X
-    // transform.y = world-space feet Y
-    //
-    // CollisionComponent:
-    //   width, height  = collider size in pixels
-    //   offsetX, offsetY = offset from FEET (not sprite pivot)
-    //
-    // Final AABB:
-    //   left   = feetX + offsetX
-    //   right  = left + width
-    //   bottom = feetY + offsetY
-    //   top    = bottom - height
-    //
+                                      const CollisionComponent& col,
+                                      const SpriteComponent* /*sprite*/,
+                                      float& left, float& top,
+                                      float& right, float& bottom) const
+    {
+        //
+        // FEET-ANCHORED COLLISION MODEL
+        //
+        // transform.x = world-space feet X
+        // transform.y = world-space feet Y
+        //
+        // CollisionComponent:
+        //   width, height   = collider size in pixels
+        //   offsetX, offsetY = offset from FEET (not sprite pivot)
+        //
+        // Final AABB:
+        //   left   = feetX + offsetX
+        //   right  = left + width
+        //   bottom = feetY + offsetY
+        //   top    = bottom - height
+        //
 
-    const float feetX = transform.x;
-    const float feetY = transform.y;
+        const float feetX = transform.x;
+        const float feetY = transform.y;
 
-    // Bottom-left corner of the collider
-    const float boxLeft   = feetX + col.offsetX;
-    const float boxBottom = feetY + col.offsetY;
+        // Bottom-left corner of the collider
+        const float boxLeft   = feetX + col.offsetX;
+        const float boxBottom = feetY + col.offsetY;
 
-    left   = boxLeft;
-    right  = boxLeft + col.width;
+        left   = boxLeft;
+        right  = boxLeft + col.width;
 
-    bottom = boxBottom;
-    top    = boxBottom - col.height;
-}
+        bottom = boxBottom;
+        top    = boxBottom - col.height;
+    }
 
 } // namespace ECS

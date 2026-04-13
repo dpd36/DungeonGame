@@ -46,9 +46,9 @@
     },
 
     "Collision": {
-      "width": 36.0,
+      "width": 18.0,
       "height": 40.0,
-      "offsetX": -18.0,
+      "offsetX": -9.0,
       "offsetY": -4.0,
       "isSolid": true
     },
