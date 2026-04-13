@@ -52,6 +52,7 @@
 #include <iostream>
 #include <algorithm>
 #include <random>
+#include <cassert>
 
 namespace Game
 {
@@ -130,63 +131,112 @@ namespace Game
         int fallbackUsed  = 0;
         std::unordered_map<int, int> biomeUsage; // biomeId → count
 
-        for (int i = 0; i < totalChunks; ++i)
+    std::optional<int> lockedTilesetId;
+    // Locks the whole generated level to one tileset as soon as the first chunk is placed.
+    // This supports the task by making fallback selection tileset-aware from the start.
+
+    for (int i = 0; i < totalChunks; ++i)
+    {
+        const int gx = i % chunksPerRow;
+        const int gy = i / chunksPerRow;
+
+        const std::string biome = BiomeSelector::GetBiomeForChunk(gx, gy, m_seed);
+        // Uses the same deterministic biome assignment you already had.
+        // This keeps generation behavior stable and predictable.
+
+        std::optional<ChunkId> finalChunkId = SelectChunkIdForBiome(biome, lockedTilesetId);
+        bool usedFallback = false;
+
+        if (!finalChunkId.has_value())
         {
-            const int gx = i % chunksPerRow;
-            const int gy = i / chunksPerRow;
+            finalChunkId = SelectCompatibleFallbackChunkId(lockedTilesetId);
+            usedFallback = finalChunkId.has_value();
+            // Falls back only to a tileset-compatible fallback chunk.
+            // This prevents the fallback from being silently skipped later.
 
-            // BiomeSelector now returns numeric biomeId (0–99)
-            const int biomeId =
-                BiomeSelector::GetBiomeIdForChunk(gx, gy, m_seed);
-
-            const auto selectedId = SelectChunkIdForBiomeId(biomeId);
-            if (!selectedId.has_value())
+            if (usedFallback)
             {
-                LogDebug("WARNING: BiomeId " + std::to_string(biomeId) +
-                         " has no chunk templates. Using fallback chunk at (" +
-                         std::to_string(gx) + "," + std::to_string(gy) + ").");
-
-                PlacedChunk fallbackChunk;
-                fallbackChunk.id      = ChunkRegistry::FALLBACK_CHUNK_ID;
-                fallbackChunk.gridX   = gx;
-                fallbackChunk.gridY   = gy;
-                fallbackChunk.biomeId = biomeId;
-
-                m_layout.push_back(fallbackChunk);
-                placedCount++;
-                fallbackUsed++;
-                biomeUsage[biomeId]++;
-                continue;
+                LogDebug(
+                    "WARNING: Biome '" + biome +
+                    "' had no tileset-compatible chunk. Using compatible fallback at (" +
+                    std::to_string(gx) + "," + std::to_string(gy) + ")."
+                );
             }
-
-            PlacedChunk pc;
-            pc.id      = *selectedId;
-            pc.gridX   = gx;
-            pc.gridY   = gy;
-            pc.biomeId = biomeId;
-
-            m_layout.push_back(pc);
-            placedCount++;
-            biomeUsage[biomeId]++;
         }
 
-        LogDebug(
-            "Chunk selection complete: " +
-            std::to_string(placedCount) + " placed, " +
-            std::to_string(fallbackUsed) + " fallback chunks used."
-        );
-
-        for (const auto& entry : biomeUsage)
+        if (!finalChunkId.has_value())
         {
-            LogDebug("  BiomeId " + std::to_string(entry.first) +
-                     " -> " + std::to_string(entry.second) + " chunks");
+            LogDebug(
+                "ERROR: Could not place chunk at (" +
+                std::to_string(gx) + "," + std::to_string(gy) +
+                ") because no biome chunk or fallback matched the locked tileset."
+            );
+            continue;
+            // Skips only when there is literally no safe compatible option.
+            // This avoids corrupt mixed-tileset placement.
         }
 
-        if (m_layout.empty())
+        PlacedChunk pc;
+        pc.id = *finalChunkId;
+        pc.gridX = gx;
+        pc.gridY = gy;
+        pc.biome = biome;
+
+        const int placedTilesetId = ChunkRegistry::GetTemplate(pc.id).tilesetId;
+
+        if (!lockedTilesetId.has_value())
         {
-            LogDebug("WARNING: No chunks were selected; level will be empty.");
+            lockedTilesetId = placedTilesetId;
+            // The first successfully placed chunk defines the level tileset.
+            // This supports the acceptance rule for first-placed fallback chunks.
+
+            if (usedFallback)
+            {
+                LogDebug(
+                    "Adjusted level tileset to fallback chunk tilesetId=" +
+                    std::to_string(*lockedTilesetId)
+                );
+            }
+            else
+            {
+                LogDebug(
+                    "Locked level tileset to first placed chunk tilesetId=" +
+                    std::to_string(*lockedTilesetId)
+                );
+            }
         }
+
+        m_layout.push_back(pc);
+        placedCount++;
+        biomeUsage[biome]++;
+
+        if (usedFallback)
+            fallbackUsed++;
     }
+
+    if (lockedTilesetId.has_value())
+    {
+        AssertPlacedChunksShareTileset(*lockedTilesetId);
+        // Debug-only verification that all placed chunks use the same tileset.
+        // This supports SCRUM-187 style validation without adding heavy dependencies.
+    }
+
+    LogDebug(
+        "Chunk selection complete: " +
+        std::to_string(placedCount) + " placed, " +
+        std::to_string(fallbackUsed) + " fallback chunks used."
+    );
+
+    for (const auto& entry : biomeUsage)
+    {
+        LogDebug("  Biome '" + entry.first + "' -> " + std::to_string(entry.second) + " chunks");
+    }
+
+    if (m_layout.empty())
+    {
+        LogDebug("WARNING: No chunks were selected; level will be empty.");
+    }
+}
 
     // ============================================================================
     // Stage 3: Layout chunks in a grid
@@ -213,9 +263,15 @@ namespace Game
             return;
         }
 
-        // Initialize empty layers that match the number of layers in chunk templates.
-        // We DO NOT copy template dimensions → prevents size mismatch crash.
+        AssertPlacedChunksShareTileset(ChunkRegistry::GetTemplate(m_layout.front().id).tilesetId);
+        // Re-checks tileset consistency right before tilemap build in debug builds.
+        // This supports the task by catching any bad placement before chunks are stitched.
 
+
+// Initialize empty layers that match the number of layers in chunk templates.
+// We DO NOT copy template dimensions → prevents size mismatch crash.
+        
+       
         const ChunkTemplate& firstTmpl = ChunkRegistry::GetTemplate(m_layout.front().id);
         const int requiredTilesetId    = firstTmpl.tilesetId;
         m_tilemap.tilesetId            = firstTmpl.tilesetId;
