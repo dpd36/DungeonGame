@@ -6,7 +6,7 @@
  * OVERVIEW
  * --------
  * BiomeSpawnRules is a pure in‑memory registry. It stores:
- *      biomeName → poolTag → [PMMMXX IDs]
+ *      biomeId (0–99) → poolTag → [PMMMXX IDs]
  *
  * ARCHITECTURAL INVARIANTS
  * ------------------------
@@ -16,9 +16,12 @@
  *      • Loads BiomeSpawnRules.json from disk
  *      • Passes parsed JSON to LoadFromJson()
  *
+ * - Biomes are addressed EXCLUSIVELY by numeric biomeId (0–99),
+ *   typically derived from PBBDDD via ChunkRegistry::DecodeBiomeFromChunkId().
+ *
  * RESPONSIBILITIES
  * ----------------
- * • Store biome‑specific spawn pools
+ * • Store biome‑specific spawn pools (by biomeId)
  * • Provide random PMMMXX selection for LevelGenerator / GameLoader
  *
  * NON‑RESPONSIBILITIES
@@ -30,9 +33,18 @@
  * WARNINGS
  * --------
  * GetRandomEntityId() logs warnings for:
- *   • Unknown biome names
+ *   • Unknown biome IDs
  *   • Unknown pool tags
  *   • Empty pools
+ *
+ * JSON FORMAT
+ * -----------
+ * {
+ *   "1": { "basic": [101001, 101002], "elite": [101010] },
+ *   "2": { "basic": [102001] }
+ * }
+ *
+ * Keys are STRINGIFIED biome IDs (0–99), parsed as integers.
  *
  * ============================================================================
  */
@@ -43,9 +55,9 @@
 
 namespace Game
 {
-    // biomeName → poolTag → [PMMMXX IDs]
+    // biomeId → poolTag → [PMMMXX IDs]
     std::unordered_map<
-        std::string,
+        int,
         std::unordered_map<std::string, std::vector<int>>
     > BiomeSpawnRules::s_overrides{};
 
@@ -64,13 +76,35 @@ namespace Game
 
         // Expected format:
         // {
-        //     "Dungeon": { "basic": [101001, 101002], "elite": [101010] },
-        //     "Crypt":   { "basic": [102001] }
+        //   "1": { "basic": [101001, 101002], "elite": [101010] },
+        //   "2": { "basic": [102001] }
         // }
-        for (auto& [biomeName, biomeData] : data.items())
+        for (auto& [biomeKey, biomeData] : data.items())
         {
             if (!biomeData.is_object())
                 continue;
+
+            // Parse biomeId from key
+            int biomeId = -1;
+            try
+            {
+                biomeId = std::stoi(biomeKey);
+            }
+            catch (...)
+            {
+                Log::Warning("BiomeSpawnRules",
+                             "Ignoring biome key '%s' (not a valid integer).",
+                             biomeKey.c_str());
+                continue;
+            }
+
+            if (biomeId < 0 || biomeId > 99)
+            {
+                Log::Warning("BiomeSpawnRules",
+                             "Ignoring biomeId %d (out of range 0–99).",
+                             biomeId);
+                continue;
+            }
 
             for (auto& [poolTag, arr] : biomeData.items())
             {
@@ -83,7 +117,7 @@ namespace Game
                         continue;
 
                     int value = id.get<int>(); // PMMMXX
-                    s_overrides[biomeName][poolTag].push_back(value);
+                    s_overrides[biomeId][poolTag].push_back(value);
                 }
             }
         }
@@ -99,16 +133,16 @@ namespace Game
     // GetRandomEntityId
     // -----------------------------------------------------------------------------
     std::optional<int> BiomeSpawnRules::GetRandomEntityId(
-        const std::string& biomeName,
+        int biomeId,
         const std::string& poolTag)
     {
         // 1. Unknown biome
-        auto itBiome = s_overrides.find(biomeName);
+        auto itBiome = s_overrides.find(biomeId);
         if (itBiome == s_overrides.end())
         {
             Log::Warning("BiomeSpawnRules",
-                         "Unknown biome '%s' requested for pool '%s'.",
-                         biomeName.c_str(), poolTag.c_str());
+                         "Unknown biomeId '%d' requested for pool '%s'.",
+                         biomeId, poolTag.c_str());
             return std::nullopt;
         }
 
@@ -117,8 +151,8 @@ namespace Game
         if (itPool == itBiome->second.end())
         {
             Log::Warning("BiomeSpawnRules",
-                         "Biome '%s' does not define pool '%s'.",
-                         biomeName.c_str(), poolTag.c_str());
+                         "BiomeId '%d' does not define pool '%s'.",
+                         biomeId, poolTag.c_str());
             return std::nullopt;
         }
 
@@ -128,8 +162,8 @@ namespace Game
         if (entries.empty())
         {
             Log::Warning("BiomeSpawnRules",
-                         "Biome '%s' pool '%s' is empty.",
-                         biomeName.c_str(), poolTag.c_str());
+                         "BiomeId '%d' pool '%s' is empty.",
+                         biomeId, poolTag.c_str());
             return std::nullopt;
         }
 
