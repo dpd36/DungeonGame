@@ -1,6 +1,4 @@
 {
-
-  
   "chunks": {
     "900000": {
       "name": "fallback_basic_room",
@@ -11,6 +9,7 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/test_tilesheet_01.json",
       "description": "Safe fallback chunk used when a biome has no registered templates"
     },
+
     "901001": {
       "name": "test_room_basic",
       "biome": "Dungeon",
@@ -30,7 +29,7 @@
       "description": "Wide camera scroll test room chunk"
     },
 
-    "901101": {
+    "902001": {
       "name": "forest_room_basic",
       "biome": "Forest",
       "difficulty": 1,
@@ -39,7 +38,7 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/forest_tilesheet_01.json",
       "description": "Basic forest test room chunk"
     },
-    "901104": {
+    "902004": {
       "name": "forest_room_platform",
       "biome": "Forest",
       "difficulty": 1,
@@ -48,7 +47,7 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/forest_tilesheet_01.json",
       "description": "Forest room with elevated platforms"
     },
-    "901105": {
+    "902005": {
       "name": "forest_room_staggered",
       "biome": "Forest",
       "difficulty": 1,
@@ -58,7 +57,7 @@
       "description": "Forest room with staggered platforms"
     },
 
-    "901201": {
+    "903001": {
       "name": "desert_room_basic",
       "biome": "Desert",
       "difficulty": 1,
@@ -67,7 +66,7 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
       "description": "Basic desert test room chunk"
     },
-    "901204": {
+    "903004": {
       "name": "desert_room_platform",
       "biome": "Desert",
       "difficulty": 1,
@@ -76,7 +75,7 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
       "description": "Desert room with elevated platforms"
     },
-    "901205": {
+    "903005": {
       "name": "desert_room_staggered",
       "biome": "Desert",
       "difficulty": 1,
@@ -86,7 +85,7 @@
       "description": "Desert room with staggered platforms"
     },
 
-    "901301": {
+    "904001": {
       "name": "cave_room_basic",
       "biome": "Cave",
       "difficulty": 1,
@@ -95,7 +94,7 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
       "description": "Basic cave test room chunk"
     },
-    "901304": {
+    "904004": {
       "name": "cave_room_platform",
       "biome": "Cave",
       "difficulty": 1,
@@ -104,7 +103,7 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
       "description": "Cave room with elevated platforms"
     },
-    "901305": {
+    "904005": {
       "name": "cave_room_staggered",
       "biome": "Cave",
       "difficulty": 1,
@@ -113,7 +112,5 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
       "description": "Cave room with staggered platforms"
     }
-
-    
   }
 }
