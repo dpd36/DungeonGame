@@ -111,6 +111,10 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSpriteData.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/SystemLoader.cpp
 
+    # Game/UI
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/DummyScreen.cpp
+
     # Game/World/Generation
     ${PROJECT_SOURCE_DIR}/src/Game/World/Generation/LevelGenerator.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/Generation/MultiLayerBFSValidator.cpp
