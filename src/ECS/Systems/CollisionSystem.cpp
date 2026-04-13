@@ -386,16 +386,58 @@ namespace ECS
 
                 if (IsPlayerMonsterPair(a, b, components))
                 {
-                    const float push = overlapX;
-                
                     const bool aIsPlayer = IsPlayer(a, components);
+                
                     auto& playerTr = aIsPlayer ? trA : trB;
                     PhysicsComponent* playerPhys = aIsPlayer ? physA : physB;
                 
-                    const float centerA = (leftA + rightA) * 0.5f;
-                    const float centerB = (leftB + rightB) * 0.5f;
+                    const float playerLeft   = aIsPlayer ? leftA   : leftB;
+                    const float playerTop    = aIsPlayer ? topA    : topB;
+                    const float playerRight  = aIsPlayer ? rightA  : rightB;
+                    const float playerBottom = aIsPlayer ? bottomA : bottomB;
                 
-                    if (centerA < centerB)
+                    const float monsterLeft   = aIsPlayer ? leftB   : leftA;
+                    const float monsterTop    = aIsPlayer ? topB    : topA;
+                    const float monsterRight  = aIsPlayer ? rightB  : rightA;
+                    const float monsterBottom = aIsPlayer ? bottomB : bottomA;
+                
+                    // -------------------------------------------------------------
+                    // Only treat monster collision as blocking when player is
+                    // intersecting the monster's SIDE/BODY band, not standing above it.
+                    //
+                    // Tolerance prevents jitter around exact contact.
+                    // -------------------------------------------------------------
+                    constexpr float verticalTolerance = 4.0f;
+                
+                    const bool playerAboveMonster =
+                        playerBottom <= monsterTop + verticalTolerance;
+                
+                    const bool playerBelowMonster =
+                        playerTop >= monsterBottom - verticalTolerance;
+                
+                    if (playerAboveMonster || playerBelowMonster)
+                    {
+                        if (Game::DebugOverlay::Get().GetConfig().logging.collision)
+                        {
+                            Game::DebugOverlay::Get().LogInfo(
+                                "collision",
+                                "Skipped non-horizontal player-monster collision resolution: a=" +
+                                std::to_string(a.id) + " b=" + std::to_string(b.id)
+                            );
+                        }
+                
+                        ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
+                        continue;
+                    }
+                
+                    // -------------------------------------------------------------
+                    // Side/body collision: resolve on X only
+                    // -------------------------------------------------------------
+                    const float playerCenterX  = (playerLeft + playerRight) * 0.5f;
+                    const float monsterCenterX = (monsterLeft + monsterRight) * 0.5f;
+                    const float push = overlapX;
+                
+                    if (playerCenterX < monsterCenterX)
                         playerTr.x -= push;
                     else
                         playerTr.x += push;
@@ -403,57 +445,9 @@ namespace ECS
                     if (playerPhys)
                         playerPhys->vx = 0.0f;
                 
-                    if (Game::DebugOverlay::Get().GetConfig().logging.collision)
-                    {
-                        Game::DebugOverlay::Get().LogInfo(
-                            "collision",
-                            "Skipped vertical resolution for player-monster collision: a=" +
-                            std::to_string(a.id) + " b=" + std::to_string(b.id)
-                        );
-                    }
+                    ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
+                    continue;
                 }
-                else
-                {
-                    const float push = (overlapX < overlapY) ? overlapX * 0.5f
-                                                                : overlapY * 0.5f;
-                
-                    if (overlapX < overlapY)
-                    {
-                        if (trA.x < trB.x)
-                        {
-                            trA.x -= push;
-                            trB.x += push;
-                        }
-                        else
-                        {
-                            trA.x += push;
-                            trB.x -= push;
-                        }
-                
-                        if (physA) physA->vx = 0.0f;
-                        if (physB) physB->vx = 0.0f;
-                    }
-                    else
-                    {
-                        if (trA.y < trB.y)
-                        {
-                            trA.y -= push;
-                            trB.y += push;
-                        }
-                        else
-                        {
-                            trA.y += push;
-                            trB.y -= push;
-                        }
-                
-                        if (physA) physA->vy = 0.0f;
-                        if (physB) physB->vy = 0.0f;
-                    }
-                }
-
-                // Recompute AABB for A after resolution; B will be recomputed
-                // on its own outer iteration if needed.
-                ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
             }
         }
     }
