@@ -54,6 +54,12 @@ class ChunkRegistry
 {
 public:
     using ChunkId = int;
+    // -------------------------------------------------------------------------
+    // Fallback chunk ID
+    // -------------------------------------------------------------------------
+    // Used when a biome has no available chunk templates.
+    // Prevents empty levels and keeps generation stable.
+    static constexpr ChunkId FALLBACK_CHUNK_ID = 900000;
 
     // RegistryEntry access (populated by LoadChunkRegistry)
     static void AddEntry(const ChunkRegistryEntry& entry);

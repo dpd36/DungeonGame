@@ -46,22 +46,37 @@ namespace Game
                     int chunkHeight,
                     int tileSize);
 
-        // Main entry point: generate a level for a biome with optional seed.
-        GeneratedLevel Generate(const std::string& biome,
-                                std::optional<int> seed = std::nullopt);
+        // Main entry point: generate a level with an optional seed.
+        // Each chunk gets its biome from deterministic biome-selection logic.
+        GeneratedLevel Generate(std::optional<int> seed = std::nullopt);
 
         void SetDebug(bool enabled) { m_debug = enabled; }
 
-    private:
+           private:
+        using ChunkId = ChunkRegistry::ChunkId;
+
+        struct PlacedChunk
+        {
+            ChunkId id = 0;
+            int gridX = 0;
+            int gridY = 0;
+            std::string biome;
+            // Stores the biome chosen for this chunk so later systems use the same value.
+        };
+
+   
         // Pipeline stages
         void InitializeSeed(std::optional<int> seed);
-        void SelectChunks(const std::string& biome);
+        void SelectChunks();
         void LayoutChunks();
         void BuildTilemapFromChunks();
-        void GenerateSpawns(const std::string& biome);
+        void GenerateSpawns();
 
         // Helpers
         int  GetChunksPerRow() const;
+        int GetChunkRows() const;
+        std::optional<ChunkRegistry::ChunkId> SelectChunkIdForBiome(const std::string& biome);
+       bool IsChunkTilesetCompatible(const PlacedChunk& pc, int requiredTilesetId) const;    
         void LogDebug(const std::string& msg) const;
 
     private:
@@ -76,21 +91,12 @@ namespace Game
         int m_seed = 0;
         std::mt19937 m_rng;
 
-        // Chunk layout
-        using ChunkId = ChunkRegistry::ChunkId;
 
-        struct PlacedChunk
-        {
-            ChunkId id;
-            int gridX;
-            int gridY;
-        };
-
-        std::vector<ChunkId>     m_selectedChunks; // structural choice
+       // std::vector<ChunkId>     m_selectedChunks; // structural choice
         std::vector<PlacedChunk> m_layout;         // where chunks go
 
         // Output being built
-        Tilemap                  m_tilemap;
+        Tilemap m_tilemap;
         std::vector<Game::SpawnRequest> m_spawns;
 
         bool m_debug = false;
