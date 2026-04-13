@@ -111,6 +111,34 @@
       "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
       "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
       "description": "Cave room with staggered platforms"
+    },
+
+      "900001": {
+      "name": "fallback_forest_room",
+      "biome": "Any",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/fallback_forest_room.json",
+      "tilesetPath": "src/Assets/Tilesets/Forest/forest_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/forest_tilesheet_01.json",
+      "description": "Safe forest fallback chunk used when a compatible biome chunk is unavailable"
+    },
+    "900002": {
+      "name": "fallback_desert_room",
+      "biome": "Any",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/fallback_desert_room.json",
+      "tilesetPath": "src/Assets/Tilesets/Desert/desert_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
+      "description": "Safe desert fallback chunk used when a compatible biome chunk is unavailable"
+    },
+    "900003": {
+      "name": "fallback_cave_room",
+      "biome": "Any",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/fallback_cave_room.json",
+      "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
+      "description": "Safe cave fallback chunk used when a compatible biome chunk is unavailable"
     }
   }
 }
