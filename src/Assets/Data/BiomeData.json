@@ -50,6 +50,79 @@
       }
     },
 
+  
+    "Forest": {
+      "id": "biome.forest",
+      "displayName": "Forest",
+      "tileset": "src/Assets/Tilesets/Forest/forest_tilesheet_01.png",
+    
+      "chunkPools": {
+        "rooms": [
+          "forest_room_basic",
+          "forest_room_platform",
+          "forest_room_staggered"
+        ],
+        "corridors": [],
+        "special": []
+      },
+    
+      "spawnPools": {},
+      "difficulty": {
+        "minFloor": 1,
+        "maxFloor": 5,
+        "enemyTier": 1,
+        "spawnMultiplier": 1.0
+      }
+    },
+    
+        "Desert": {
+          "id": "biome.desert",
+          "displayName": "Desert",
+          "tileset": "src/Assets/Tilesets/Desert/desert_tilesheet_01.png",
+    
+          "chunkPools": {
+            "rooms": [
+              "desert_room_basic",
+              "desert_room_platform",
+              "desert_room_staggered"
+            ],
+            "corridors": [],
+            "special": []
+          },
+    
+          "spawnPools": {},
+          "difficulty": {
+            "minFloor": 6,
+            "maxFloor": 10,
+            "enemyTier": 2,
+            "spawnMultiplier": 1.25
+          }
+        },
+    
+        "Cave": {
+          "id": "biome.cave",
+          "displayName": "Cave",
+          "tileset": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+    
+          "chunkPools": {
+            "rooms": [
+              "cave_room_basic",
+              "cave_room_platform",
+              "cave_room_staggered"
+            ],
+            "corridors": [],
+            "special": []
+          },
+    
+          "spawnPools": {},
+          "difficulty": {
+            "minFloor": 11,
+            "maxFloor": 15,
+            "enemyTier": 3,
+            "spawnMultiplier": 1.5
+          }
+        },
+
     "Crypt": {
       "id": "biome.crypt",
       "displayName": "Crypt",
