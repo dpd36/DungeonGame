@@ -187,6 +187,7 @@
 #include "ECS/Systems/PhysicsPostSystem.h"
 #include "ECS/Systems/PhysicsMovementSystem.h"
 
+#include "Game/UI/UIManager.h"
 #include "Game/World/SpawnConductor.h"
 #include "Game/World/Spawner.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
@@ -233,6 +234,9 @@ namespace Game
             renderer->GetTextureManager()
         );
 
+        // Initialize UIManager (no file I/O here - all loading is SystemLoader's responsibility)
+        uiManager = std::make_unique<UIManager>();
+        Log::Info("GameLoop", "[GameLoop] UIManager initialized");
 
         Log::Info("GameLoop","[GameLoop] Entering game loop init...");
         DebugOverlay::Get().ApplyConfig(DebugConfig::Get());
@@ -344,6 +348,12 @@ namespace Game
 
         // FUTURE: EventSystem, ScriptingSystem, AudioSystem, WeatherSystem, etc.
 
+        // UI System Update
+        if (uiManager)
+        {
+            uiManager->Update(dt);
+        }
+
         systemManager.UpdateLogicSystems(g_EntityRegistry, g_ComponentManager, dt);
     }
 
@@ -358,6 +368,12 @@ namespace Game
         
         systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
 
+        // UI System Render (renders after world, before debug overlay)
+        if (uiManager)
+        {
+            uiManager->Render(renderer->GetSDLRenderer());
+        }
+
         DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
         renderer->Present();
     }
@@ -370,7 +386,12 @@ namespace Game
             if (e.type == SDL_QUIT)
                 running = false;
 
-            // Future: route input to UI/Menu systems
+            // Route input to UI first (UI can consume)
+            if (uiManager && uiManager->HandleInput(e))
+            {
+                continue; // Input was consumed by UI
+            }
+
             // Future: route input to scripting/event systems
         }
     }

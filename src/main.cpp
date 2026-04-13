@@ -9,6 +9,8 @@
 #include "Game/World/GameLoader.h"
 #include "Game/World/EntityLoader.h"
 #include "Engine/Paths.h"
+#include "Game/UI/DummyScreen.h"
+#include "Game/UI/UIManager.h"
 
 #include "Game/World/Generation/LevelGenerator.h"
 
@@ -103,6 +105,15 @@ int main(int argc, char* argv[])
     {
         std::cerr << "Game initialization failed\n";
         return 1;
+    }
+
+    // ---------------------------------------------------------
+    // TEST: Push dummy UI screen to verify UIManager works
+    // ---------------------------------------------------------
+    if (UIManager* uiMgr = game.GetUIManager())
+    {
+        uiMgr->PushScreen(std::make_shared<DummyScreen>("TestScreen"));
+        Game::DebugOverlay::Get().LogInfo("main", "Dummy screen pushed for testing");
     }
 
     // ---------------------------------------------------------
