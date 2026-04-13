@@ -122,9 +122,6 @@ void TileRenderer::RenderTileLayer(const Tilemap& map,
 {
     auto& overlay = DebugOverlay::Get();
 
-    SDL_Rect logicalViewport = {0, 0, 800, 600};
-    SDL_RenderSetViewport(mRenderer, &logicalViewport);
-    SDL_RenderSetClipRect(mRenderer, &logicalViewport);
 
     // -------------------------------------------------------------------------
     // Resolve tileset
