@@ -1,6 +1,8 @@
 #ifndef UIScreen_h
 #define UIScreen_h
 
+#include <SDL.h>
+
 class UIScreen
 {
 protected:
