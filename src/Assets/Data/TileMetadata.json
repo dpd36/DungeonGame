@@ -7,7 +7,7 @@
 
     "03": { "label": "wall_top",    "solid": true, "uvIndex": 3 },
     "04": { "label": "wall_side",   "solid": true, "uvIndex": 4 },
-    "05": { "label": "wall_corner", "solid": true, "uvIndex": 5 },
+    "05": { "label": "wall_corner", "solid": false, "uvIndex": 5 },
 
     "06": { "label": "ladder", "solid": false, "ladder": true, "uvIndex": 6 },
 
@@ -18,16 +18,16 @@
     "10": { "label": "spawn_treasure_common", "solid": false, "randomSpawnPool": "treasure_common", "uvIndex": 10 },
     "11": { "label": "spawn_treasure_rare",   "solid": false, "randomSpawnPool": "treasure_rare",   "uvIndex": 11 },
 
-    "12": { "label": "exit_door", "solid": false, "door": true, "uvIndex": 12 },
+    "12": { "label": "exit_door", "solid": true, "door": true, "uvIndex": 12 },
 
     "13": { "label": "hazard_spikes", "solid": false, "hazard": true, "damagePerSecond": 10, "uvIndex": 13 },
 
-    "14": { "label": "slope_left",  "solid": true, "slope": true, "slopeNormalX": 0.7,  "slopeNormalY": -0.7, "slopeStrength": 1.0, "uvIndex": 14 },
-    "15": { "label": "slope_right", "solid": true, "slope": true, "slopeNormalX": -0.7, "slopeNormalY": -0.7, "slopeStrength": 1.0, "uvIndex": 15 },
+    "14": { "label": "slope_left",  "solid": false, "slope": true, "slopeNormalX": 0.7,  "slopeNormalY": -0.7, "slopeStrength": 1.0, "uvIndex": 14 },
+    "15": { "label": "slope_right", "solid": false, "slope": true, "slopeNormalX": -0.7, "slopeNormalY": -0.7, "slopeStrength": 1.0, "uvIndex": 15 },
 
     "16": { "label": "water",      "solid": false, "water": true,  "slow": 0.5, "uvIndex": 16 },
-    "17": { "label": "poison_gas", "solid": false, "hazard": true, "gas": true,  "damagePerSecond": 5, "uvIndex": 17 },
-    "18": { "label": "lava",       "solid": false, "hazard": true, "lava": true, "damagePerSecond": 20, "uvIndex": 18 },
+    "17": { "label": "poison_gas", "solid": true, "hazard": true, "gas": true,  "damagePerSecond": 5, "uvIndex": 17 },
+    "18": { "label": "lava",       "solid": true, "hazard": true, "lava": true, "damagePerSecond": 20, "uvIndex": 18 },
 
     "19": { "label": "ice", "solid": true, "friction": 0.1, "uvIndex": 19 },
     "20": { "label": "mud", "solid": true, "friction": 2.0, "uvIndex": 20 },
@@ -40,7 +40,14 @@
 
     "24": { "label": "locked_door", "solid": true, "door": true, "locked": true, "keyTag": "gold_key", "uvIndex": 24 },
 
-    "25": { "label": "floor_switch", "solid": false, "switchTile": true, "switchTag": "gold_key", "uvIndex": 25 },
+    "25": { "label": "floor_switch", "solid": true, "switchTile": true, "switchTag": "gold_key", "uvIndex": 25 },
+
+    "26": { "label": "shape",  "solid": true, "uvIndex": 26 },
+    "27": { "label": "shape_0",  "solid": false, "uvIndex": 27 },
+    "28": { "label": "shape_1",  "solid": true, "uvIndex": 28 },
+    "29": { "label": "shape_2",  "solid": true, "uvIndex": 29 },
+    "30": { "label": "shape_3",  "solid": true, "uvIndex": 30 },
+
 
     "31": { "label": "bg_ground_basic",  "solid": false, "uvIndex": 1 },
     "32": { "label": "bg_ground_alt",    "solid": false, "uvIndex": 2 },
