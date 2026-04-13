@@ -8,6 +8,33 @@
       "tileHeight": 32,
       "columns": 8,
       "rows": 8
+    },
+    {
+      "id": 2,
+      "file": "Forest/forest_tilesheet_01.png",
+      "description": "Forest biome tiles",
+      "tileWidth": 32,
+      "tileHeight": 32,
+      "columns": 8,
+      "rows": 4
+    },
+    {
+      "id": 3,
+      "file": "Desert/desert_tilesheet_01.png",
+      "description": "Desert biome tiles",
+      "tileWidth": 32,
+      "tileHeight": 32,
+      "columns": 8,
+      "rows": 4
+    },
+    {
+      "id": 4,
+      "file": "Cave/cave_tilesheet_01.png",
+      "description": "Cave biome tileset",
+      "tileWidth": 32,
+      "tileHeight": 32,
+      "columns": 8,
+      "rows": 4
     }
   ]
 }
