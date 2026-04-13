@@ -43,7 +43,7 @@
     "25": { "label": "floor_switch", "solid": true, "switchTile": true, "switchTag": "gold_key", "uvIndex": 25 },
 
     "26": { "label": "shape",  "solid": true, "uvIndex": 26 },
-    "27": { "label": "shape_0",  "solid": false, "uvIndex": 27 },
+    "27": { "label": "shape_0",  "solid": true, "uvIndex": 27 },
     "28": { "label": "shape_1",  "solid": true, "uvIndex": 28 },
     "29": { "label": "shape_2",  "solid": true, "uvIndex": 29 },
     "30": { "label": "shape_3",  "solid": true, "uvIndex": 30 },
