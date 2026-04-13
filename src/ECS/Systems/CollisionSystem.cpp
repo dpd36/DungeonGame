@@ -1,9 +1,11 @@
-#include "ECS/Systems/CollisionSystem.h"
+#include "CollisionSystem.h"
 #include "ECS/Components/SpriteComponent.h"
 #include "Game/World/Tilemap.h"
 #include "Engine/Resources/TilesetRegistry.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "Engine/Core/Logging/Log.h"
+#include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/EnemyTag.h"
 
 #include <algorithm>
 #include <cmath>
@@ -70,6 +72,25 @@
 
 namespace ECS
 {
+    namespace
+    {
+        bool IsPlayer(Entity e, ComponentManager& components)
+        {
+            return components.Has<PlayerTag>(e);
+        }
+
+        bool IsMonster(Entity e, ComponentManager& components)
+        {
+            return components.Has<EnemyTag>(e);
+        }
+
+        bool IsPlayerMonsterPair(Entity a, Entity b, ComponentManager& components)
+        {
+            return (IsPlayer(a, components) && IsMonster(b, components)) ||
+                (IsMonster(a, components) && IsPlayer(b, components));
+        }
+    }
+
     void CollisionSystem::Update(EntityRegistry& registry,
                                  ComponentManager& components,
                                  float /*dt*/)
@@ -363,42 +384,71 @@ namespace ECS
                 if (overlapX <= 0.0f || overlapY <= 0.0f)
                     continue;
 
-                float push = (overlapX < overlapY) ? overlapX * 0.5f
-                                                   : overlapY * 0.5f;
-
-                if (overlapX < overlapY)
+                if (IsPlayerMonsterPair(a, b, components))
                 {
-                    // Horizontal separation.
-                    if (trA.x < trB.x)
-                    {
-                        trA.x -= push;
-                        trB.x += push;
-                    }
+                    const float push = overlapX;
+                
+                    const bool aIsPlayer = IsPlayer(a, components);
+                    auto& playerTr = aIsPlayer ? trA : trB;
+                    PhysicsComponent* playerPhys = aIsPlayer ? physA : physB;
+                
+                    const float centerA = (leftA + rightA) * 0.5f;
+                    const float centerB = (leftB + rightB) * 0.5f;
+                
+                    if (centerA < centerB)
+                        playerTr.x -= push;
                     else
+                        playerTr.x += push;
+                
+                    if (playerPhys)
+                        playerPhys->vx = 0.0f;
+                
+                    if (Game::DebugOverlay::Get().GetConfig().logging.collision)
                     {
-                        trA.x += push;
-                        trB.x -= push;
+                        Game::DebugOverlay::Get().LogInfo(
+                            "collision",
+                            "Skipped vertical resolution for player-monster collision: a=" +
+                            std::to_string(a.id) + " b=" + std::to_string(b.id)
+                        );
                     }
-
-                    if (physA) physA->vx = 0.0f;
-                    if (physB) physB->vx = 0.0f;
                 }
                 else
                 {
-                    // Vertical separation.
-                    if (trA.y < trB.y)
+                    const float push = (overlapX < overlapY) ? overlapX * 0.5f
+                                                                : overlapY * 0.5f;
+                
+                    if (overlapX < overlapY)
                     {
-                        trA.y -= push;
-                        trB.y += push;
+                        if (trA.x < trB.x)
+                        {
+                            trA.x -= push;
+                            trB.x += push;
+                        }
+                        else
+                        {
+                            trA.x += push;
+                            trB.x -= push;
+                        }
+                
+                        if (physA) physA->vx = 0.0f;
+                        if (physB) physB->vx = 0.0f;
                     }
                     else
                     {
-                        trA.y += push;
-                        trB.y -= push;
+                        if (trA.y < trB.y)
+                        {
+                            trA.y -= push;
+                            trB.y += push;
+                        }
+                        else
+                        {
+                            trA.y += push;
+                            trB.y -= push;
+                        }
+                
+                        if (physA) physA->vy = 0.0f;
+                        if (physB) physB->vy = 0.0f;
                     }
-
-                    if (physA) physA->vy = 0.0f;
-                    if (physB) physB->vy = 0.0f;
                 }
 
                 // Recompute AABB for A after resolution; B will be recomputed
