@@ -1,4 +1,4 @@
-#include "ECS/Systems/CombatSystem.h"
+#include "CombatSystem.h"
 #include <cmath>
 
 #include "ECS/Components/PlayerTag.h"
@@ -66,10 +66,10 @@ namespace ECS
         // Collect hurtboxes (damageable entities)
         // ------------------------------------------------------------
         std::vector<Entity> hurtboxEntities;
-        components.ForEach<CollisionComponent>(
-            [&](Entity e, CollisionComponent& col)
+        components.ForEach<HurtboxComponent>(
+            [&](Entity e, HurtboxComponent& hurtbox)
             {
-                (void)col;
+                (void)hurtbox;
 
                 if (!components.Has<TransformComponent>(e))
                     return;
@@ -115,11 +115,14 @@ namespace ECS
                 if (stats.hurtCooldown > 0.0f)
                     continue;
 
-                auto& col = components.Get<CollisionComponent>(target);
-                auto& tr  = components.Get<TransformComponent>(target);
-
+                auto& hurtbox = components.Get<HurtboxComponent>(target);
+                auto& tr      = components.Get<TransformComponent>(target);
+                
+                if (!hurtbox.active)
+                    continue;
+                
                 float htLeft, htTop, htRight, htBottom;
-                ComputeHurtboxAABB(tr, col, htLeft, htTop, htRight, htBottom);
+                ComputeHurtboxAABB(tr, hurtbox, htLeft, htTop, htRight, htBottom);
 
                 // AABB overlap
                 float overlapX = std::min(hbRight, htRight) - std::max(hbLeft, htLeft);
@@ -235,15 +238,15 @@ namespace ECS
     }
 
     void CombatSystem::ComputeHurtboxAABB(const TransformComponent& transform,
-                                          const CollisionComponent& col,
-                                          float& left, float& top,
-                                          float& right, float& bottom) const
+                                            const HurtboxComponent& hurtbox,
+                                            float& left, float& top,
+                                            float& right, float& bottom) const
     {
-        float boxX = transform.x + col.offsetX;
-        float boxY = transform.y + col.offsetY;
+        float boxX = transform.x + hurtbox.offsetX;
+        float boxY = transform.y + hurtbox.offsetY;
 
-        float boxW = (col.width  > 0.0f) ? col.width  : transform.x;
-        float boxH = (col.height > 0.0f) ? col.height : transform.y;
+        float boxW = (hurtbox.width  > 0.0f) ? hurtbox.width  : transform.x;
+        float boxH = (hurtbox.height > 0.0f) ? hurtbox.height : transform.y;
 
         left   = boxX;
         top    = boxY;
