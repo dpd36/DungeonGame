@@ -92,45 +92,75 @@ namespace ECS
     }
 
     void CollisionSystem::Update(EntityRegistry& registry,
-                                 ComponentManager& components,
-                                 float /*dt*/)
-    {
-        if (!m_collision)
-            return;
+                             ComponentManager& components,
+                             float /*dt*/)
+{
+    if (!m_collision)
+        return;
 
-        // 1) Reset grounded for this fixed step.
-        components.ForEach<PhysicsComponent>(
-            [&](Entity, PhysicsComponent& phys)
+    // 1) Reset grounded for this fixed step.
+    components.ForEach<PhysicsComponent>(
+        [&](Entity, PhysicsComponent& phys)
+        {
+            phys.isGrounded = false;
+        }
+    );
+
+    // 2) Tile collisions.
+    components.ForEach<CollisionComponent>(
+        [&](Entity e, CollisionComponent& col)
+        {
+            if (!components.Has<TransformComponent>(e))
+                return;
+
+            auto& transform = components.Get<TransformComponent>(e);
+            PhysicsComponent* phys =
+                components.Has<PhysicsComponent>(e)
+                ? &components.Get<PhysicsComponent>(e)
+                : nullptr;
+
+            SpriteComponent* sprite =
+                components.Has<SpriteComponent>(e)
+                ? &components.Get<SpriteComponent>(e)
+                : nullptr;
+
+            ResolveTileCollisions(e, transform, phys, col, sprite);
+        }
+    );
+
+    // 3) Entity–entity collisions.
+    ResolveEntityCollisions(registry, components);
+
+    // 4) Reviewer-requested final tile-only grounding reconciliation for players.
+    components.ForEach<PlayerTag>(
+        [&](Entity e, PlayerTag&)
+        {
+            if (!components.Has<PhysicsComponent>(e) ||
+                !components.Has<TransformComponent>(e))
             {
-                phys.isGrounded = false;
+                return;
             }
-        );
 
-        // 2) Tile collisions.
-        components.ForEach<CollisionComponent>(
-            [&](Entity e, CollisionComponent& col)
+            auto& phys = components.Get<PhysicsComponent>(e);
+            auto& transform = components.Get<TransformComponent>(e);
+
+            const int playerFeetX = static_cast<int>(transform.x);
+            const int playerFeetY = static_cast<int>(transform.y + 1.0f);
+
+            bool groundedOnTile = false;
+            for (std::size_t layer = 0; layer < 3; ++layer)
             {
-                if (!components.Has<TransformComponent>(e))
-                    return;
-
-                auto& transform = components.Get<TransformComponent>(e);
-                PhysicsComponent* phys =
-                    components.Has<PhysicsComponent>(e)
-                    ? &components.Get<PhysicsComponent>(e)
-                    : nullptr;
-
-                SpriteComponent* sprite =
-                    components.Has<SpriteComponent>(e)
-                    ? &components.Get<SpriteComponent>(e)
-                    : nullptr;
-
-                ResolveTileCollisions(e, transform, phys, col, sprite);
+                if (m_collision->IsSolidAtWorld(layer, playerFeetX, playerFeetY))
+                {
+                    groundedOnTile = true;
+                    break;
+                }
             }
-        );
 
-        // 3) Entity–entity collisions.
-        ResolveEntityCollisions(registry, components);
-    }
+            phys.isGrounded = groundedOnTile;
+        }
+    );
+}
 
     // -------------------------------------------------------------------------
     // TILE COLLISION (world-space sampling, pivot-at-feet model)
