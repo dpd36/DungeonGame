@@ -82,6 +82,7 @@ namespace ECS
         // Grounded flag (set ONLY by CollisionSystem)
         // ---------------------------------------------------------------------
         bool isGrounded = false;
+        bool ignoreTileGroundingThisFrame = false;
 
         // ---------------------------------------------------------------------
         // Mass (used for knockback, impulses, physics interactions)
