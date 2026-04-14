@@ -8,6 +8,7 @@
 
   "layers": [
     {
+      "layer": 1,
       "name": "background",
       "layer": 1,
       "tiles": [
@@ -27,6 +28,7 @@
     },
 
     {
+      "layer": 2,
       "name": "terrain",
       "layer": 2,
       "tiles": [
