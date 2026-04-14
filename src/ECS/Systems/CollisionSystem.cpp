@@ -407,7 +407,7 @@ namespace ECS
                     const float monsterTop   = aIsPlayer ? topB    : topA;
                     const float monsterBottom= aIsPlayer ? bottomB : bottomA;
 
-                    constexpr float verticalTolerance = 0.0f;
+                    constexpr float verticalTolerance = 2.0f;
 
                     const bool playerAboveMonster =
                         playerBottom <= monsterTop + verticalTolerance;

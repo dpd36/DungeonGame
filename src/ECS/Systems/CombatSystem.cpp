@@ -92,8 +92,13 @@ namespace ECS
             auto& hitbox     = components.Get<HitboxComponent>(attacker);
             auto& attackerTr = components.Get<TransformComponent>(attacker);
 
+            FacingComponent* facing =
+                components.Has<FacingComponent>(attacker)
+                ? &components.Get<FacingComponent>(attacker)
+                : nullptr;
+
             float hbLeft, hbTop, hbRight, hbBottom;
-            ComputeHitboxAABB(attackerTr, hitbox, hbLeft, hbTop, hbRight, hbBottom);
+            ComputeHitboxAABB(attackerTr, hitbox, facing, hbLeft, hbTop, hbRight, hbBottom);
 
             for (Entity target : hurtboxEntities)
             {
@@ -225,13 +230,33 @@ namespace ECS
 
     void CombatSystem::ComputeHitboxAABB(const TransformComponent& ownerTransform,
                                          const HitboxComponent& hitbox,
+                                         const FacingComponent* facing,
                                          float& left, float& top,
                                          float& right, float& bottom) const
     {
         const float feetX = ownerTransform.x;
         const float feetY = ownerTransform.y;
 
-        const float boxLeft   = feetX + hitbox.offsetX;
+        // Default: use authored offset as-is (east/right-facing)
+        float offsetX = hitbox.offsetX;
+
+        // Mirror horizontally for west-facing directions.
+        if (facing)
+        {
+            switch (facing->dir)
+            {
+                case Game::Direction::West:
+                case Game::Direction::NorthWest:
+                case Game::Direction::SouthWest:
+                    offsetX = -(hitbox.offsetX + hitbox.width);
+                    break;
+
+                default:
+                    break;
+            }
+        }
+
+        const float boxLeft   = feetX + offsetX;
         const float boxBottom = feetY + hitbox.offsetY;
 
         left   = boxLeft;
