@@ -19,12 +19,12 @@ namespace Game
 
             //==playback Methods====================================================================
             void PlaySFX(const std::string& id);
-            void playMusic(const std::string& id);
+            void PlayMusic(const std::string& id);
             void StopMusic();
             
             //==Volume Methods==================================================================
-            void setSFXVolume(int volume);
-            void setMusicVolume(int volume);
+            void SetSFXVolume(int volume);
+            void SetMusicVolume(int volume);
             void Mute();
             void Unmute();
             bool IsMuted() const;
