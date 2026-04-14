@@ -94,15 +94,25 @@ namespace Game
             throw std::out_of_range("WorldGrid::SetChunk - chunk coordinates out of range.");
         }
 
+        const std::size_t index =
+            static_cast<std::size_t>(chunkY) * m_chunksX + chunkX;
+
+        if (m_chunks[index].map.has_value())
+        {
+            DebugOverlay::Get().LogError(
+                "world",
+                "WorldGrid::SetChunk - Duplicate chunk placement at (" +
+                std::to_string(chunkX) + ", " + std::to_string(chunkY) + ")"
+            );
+            throw std::runtime_error("WorldGrid: Duplicate chunk placement.");
+        }
+
         // Compute world‑space origin for this chunk
         const int worldX = chunkX * m_chunkWidthPx;
         const int worldY = chunkY * m_chunkHeightPx;
 
         map.worldX = worldX;
         map.worldY = worldY;
-
-        const std::size_t index =
-            static_cast<std::size_t>(chunkY) * m_chunksX + chunkX;
 
         // Store chunk into optional
         m_chunks[index].map = std::move(map);
@@ -188,8 +198,14 @@ namespace Game
         if (!chunk)
             return -1;
 
-        const int localX = (worldX - chunk->worldX) / chunk->GetTileWidth();
-        const int localY = (worldY - chunk->worldY) / chunk->GetTileHeight();
+        const int tileWidth  = chunk->GetTileWidth();
+        const int tileHeight = chunk->GetTileHeight();
+
+        if (tileWidth <= 0 || tileHeight <= 0)
+            return -1;
+
+        const int localX = (worldX - chunk->worldX) / tileWidth;
+        const int localY = (worldY - chunk->worldY) / tileHeight;
 
         if (!chunk->IsInBounds(localX, localY))
             return -1;
@@ -200,9 +216,9 @@ namespace Game
     // -----------------------------------------------------------------------------
     // LoadFromTilemaps (STRICT ALIGNMENT)
     // -----------------------------------------------------------------------------
-    void WorldGrid::LoadFromTilemaps(const std::vector<Tilemap>& maps)
+    void WorldGrid::LoadFromTilemaps(std::vector<Tilemap>&& maps)
     {
-        for (const Tilemap& map : maps)
+        for (Tilemap& map : maps)
         {
             // Strict alignment check
             if (map.worldX % m_chunkWidthPx != 0 ||
@@ -232,8 +248,7 @@ namespace Game
                 throw std::runtime_error("WorldGrid: Tilemap out of bounds.");
             }
 
-            // Insert chunk
-            SetChunk(cx, cy, Tilemap(map));
+            SetChunk(cx, cy, std::move(map));
         }
     }
 

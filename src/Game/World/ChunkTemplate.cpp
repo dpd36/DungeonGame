@@ -19,11 +19,24 @@
  *   • Tileset loading (handled by LoadChunkTemplates + TilesetRegistry)
  *   • Entity instantiation
  *
+ * ARCHITECTURAL INVARIANTS
+ * ------------------------
+ *   • Chunk ID is numeric PBBDDD and authoritative.
+ *   • Biome MUST be decoded from the numeric ID (PBBDDD → BB).
+ *   • ChunkTemplate MUST NOT read biome from JSON.
+ *   • Layer IDs are canonical:
+ *       1 = background
+ *       2 = collidable
+ *       3 = entities (direct spawns)
+ *   • Human-readable fields (names, descriptions) are optional and ignored
+ *     by engine logic.
+ *
  * ============================================================================
  */
 
 #include "Game/World/ChunkTemplate.h"
 #include "Game/World/Tilemap.h"
+#include "Game/World/ChunkRegistry.h"
 #include "Engine/Core/Logging/Log.h"
 
 #include <sstream>
@@ -44,6 +57,9 @@ ChunkTemplate ChunkTemplate::FromJson(const json& j)
     // Identification (numeric PBBDDD)
     ct.id = j.value("id", 0);
 
+    // Biome is derived from PBBDDD (BB)
+    ct.biomeId = ChunkRegistry::DecodeBiomeFromChunkId(ct.id);
+
     // Dimensions
     ct.width  = j.value("width", 0);
     ct.height = j.value("height", 0);
@@ -51,8 +67,7 @@ ChunkTemplate ChunkTemplate::FromJson(const json& j)
     // Tileset reference (ID-based)
     ct.tilesetId = j.value("tilesetId", 0);
 
-    // Biome + difficulty
-    ct.biome      = j.value("biome", "");
+    // Difficulty (biome is derived from ID, not JSON)
     ct.difficulty = j.value("difficulty", 1);
 
     // Tags
@@ -68,13 +83,14 @@ ChunkTemplate ChunkTemplate::FromJson(const json& j)
     ct.entranceTop    = j.value("entranceTop",    false);
     ct.entranceBottom = j.value("entranceBottom", false);
 
-    // Layers
+    // Layers (canonical layer IDs)
     if (j.contains("layers") && j["layers"].is_array())
     {
         for (const auto& layerJson : j["layers"])
         {
             Layer layer;
-            layer.name = layerJson.value("name", "");
+            layer.name  = layerJson.value("name", "");
+            layer.layer = layerJson.value("layer", -1); // REQUIRED
 
             if (layerJson.contains("tiles") && layerJson["tiles"].is_array())
             {
@@ -86,7 +102,7 @@ ChunkTemplate ChunkTemplate::FromJson(const json& j)
         }
     }
 
-    // Direct spawns (explicit PMMMXX)
+    // Direct spawns (explicit PMMMXX, layer must be 3)
     if (j.contains("directSpawns") && j["directSpawns"].is_array())
     {
         for (const auto& s : j["directSpawns"])
@@ -95,6 +111,7 @@ ChunkTemplate ChunkTemplate::FromJson(const json& j)
             ds.entityId = s.value("entityId", 0);
             ds.x        = s.value("x", 0);
             ds.y        = s.value("y", 0);
+            ds.layer    = s.value("layer", 3); // default to entities layer
             ct.directSpawns.push_back(ds);
         }
     }
@@ -149,18 +166,18 @@ std::string ChunkTemplate::Validate() const
     if (tilesetId <= 0)
         return "Invalid or missing tilesetId";
 
-    // Biome
-    if (biome.empty())
-        return "Missing biome";
-
     // Layers
     if (layers.empty())
         return "No layers defined";
 
     for (const auto& layer : layers)
     {
-        if (layer.name.empty())
-            return "Layer with empty name";
+        // Canonical layer IDs: 1=background, 2=collidable
+        if (layer.layer < 1 || layer.layer > 2)
+        {
+            return "Layer '" + layer.name + "' has invalid layer ID " +
+                   std::to_string(layer.layer) + " (expected 1 or 2)";
+        }
 
         if (static_cast<int>(layer.tiles.size()) != height)
         {
@@ -190,6 +207,13 @@ std::string ChunkTemplate::Validate() const
                    std::to_string(s.x) + ", " +
                    std::to_string(s.y) + ")";
         }
+
+        // Entities must live on canonical entities layer (3)
+        if (s.layer != 3)
+        {
+            return "Direct spawn has invalid layer " +
+                   std::to_string(s.layer) + " (expected 3)";
+        }
     }
 
     return ""; // valid
@@ -214,7 +238,7 @@ std::string ChunkTemplate::ToDebugString() const
         << " B=" << entranceBottom << "\n";
 
     out << "Difficulty: " << difficulty
-        << ", Biome: " << biome << "\n";
+        << ", BiomeId: " << biomeId << "\n";
 
     if (!tags.empty())
     {
@@ -226,7 +250,8 @@ std::string ChunkTemplate::ToDebugString() const
 
     for (const auto& layer : layers)
     {
-        out << "Layer: " << layer.name << "\n";
+        out << "Layer: " << layer.name
+            << " (id=" << layer.layer << ")\n";
         for (const auto& row : layer.tiles)
         {
             out << "  ";
@@ -242,7 +267,8 @@ std::string ChunkTemplate::ToDebugString() const
         for (const auto& s : directSpawns)
         {
             out << "  ID=" << s.entityId
-                << " at (" << s.x << ", " << s.y << ")\n";
+                << " at (" << s.x << ", " << s.y << ")"
+                << " layer=" << s.layer << "\n";
         }
     }
 

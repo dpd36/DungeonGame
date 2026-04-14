@@ -5,6 +5,7 @@
 #include <unordered_map>
 #include <optional>
 #include <functional>
+#include <random>
 
 #include "Game/World/ChunkTemplate.h"
 
@@ -12,28 +13,32 @@ namespace Game
 {
 
 // -----------------------------------------------------------------------------
-// ChunkRegistryEntry
+// ChunkRegistryEntry  (MACHINE-ONLY VERSION)
 // -----------------------------------------------------------------------------
-// Mirrors the structure of ChunkRegistry.json.
+// ⚠️  ARCHITECTURAL WARNING — DO NOT REMOVE ⚠️
 //
-// Populated EXCLUSIVELY by LoadChunkRegistry:
-//   • LoadChunkRegistry loads ChunkRegistry.json
-//   • Resolves ALL paths to absolute
-//   • Populates ChunkRegistry::registryEntries
+//   PBBDDD IS THE AUTHORITATIVE CHUNK ID ENCODING.
+//   ------------------------------------------------
+//   P  = 9 (chunk namespace)
+//   BB = biome ID (00–99)
+//   DDD = chunk index within biome
 //
-// LoadChunkTemplates then uses these entries to:
-//   • Load chunk JSON
-//   • Load tileset metadata (TilesetRegistry)
-//   • Construct and register ChunkTemplate objects
+//   • The biome MUST be decoded from the numeric ID.
+//   • The registry MUST NOT contain human-readable biome or name fields.
+//   • The engine MUST NOT read biome or name from JSON.
+//   • Any human-readable metadata belongs in comments or external docs.
 //
+//   This invariant prevents drift, ensures deterministic biome selection,
+//   and avoids Hyrum’s Law where arbitrary JSON fields become de facto API.
+//
+// -----------------------------------------------------------------------------
 struct ChunkRegistryEntry
 {
-    int id;                         // PBBDDD numeric ID
+    int id;                         // PBBDDD numeric ID (authoritative)
     std::string path;               // ABSOLUTE path to chunk JSON
-    std::string name;               // Human-readable name
-    std::string biome;              // Biome tag
-    int difficulty = 1;             // Difficulty rating
-    std::string description;        // Optional description
+
+    int difficulty = 1;             // Difficulty rating (machine-used)
+    std::string description;        // Optional human description (ignored by engine)
 
     // Tileset metadata (ABSOLUTE paths)
     std::string tilesetPath;        // PNG tilesheet
@@ -43,22 +48,11 @@ struct ChunkRegistryEntry
 // -----------------------------------------------------------------------------
 // ChunkRegistry
 // -----------------------------------------------------------------------------
-// Stores:
-//   • Raw registry entries (ChunkRegistryEntry)
-//   • Fully-loaded ChunkTemplate objects
-//
-// Registry entries are populated by LoadChunkRegistry.
-// Templates are loaded and registered by LoadChunkTemplates.
-//
 class ChunkRegistry
 {
 public:
     using ChunkId = int;
-    // -------------------------------------------------------------------------
-    // Fallback chunk ID
-    // -------------------------------------------------------------------------
-    // Used when a biome has no available chunk templates.
-    // Prevents empty levels and keeps generation stable.
+
     static constexpr ChunkId FALLBACK_CHUNK_ID = 900000;
 
     // RegistryEntry access (populated by LoadChunkRegistry)
@@ -77,21 +71,15 @@ public:
     // Bulk access
     static std::vector<const ChunkTemplate*> GetAll();
 
-    // Filtering
-    static std::vector<const ChunkTemplate*> FilterByBiome(const std::string& biome);
-    static std::vector<const ChunkTemplate*> FilterByDifficulty(int min, int max);
-    static std::vector<const ChunkTemplate*> FilterByEntrances(
-        bool left, bool right, bool top, bool bottom);
+    // -------------------------------------------------------------------------
+    // Filtering (NOW USES BIOME ID DECODED FROM PBBDDD)
+    // -------------------------------------------------------------------------
+    static std::vector<ChunkId> GetChunksForBiomeId(int biomeId);
+    static std::optional<ChunkId> GetRandomChunkForBiomeId(int biomeId, std::mt19937& rng);
 
-    // Biome utilities
-    static std::vector<std::string> GetBiomeList();
-    static std::vector<ChunkId> GetChunksForBiome(const std::string& biome);
-
-    // Random selection
-    static std::optional<ChunkId> GetRandomChunkForBiome(
-        const std::string& biome,
-        std::mt19937& rng);
-
+    // -------------------------------------------------------------------------
+    // Random selection from a list (used by LevelGenerator)
+    // -------------------------------------------------------------------------
     static std::optional<const ChunkTemplate*> GetRandomFromList(
         const std::vector<const ChunkTemplate*>& list,
         std::mt19937& rng);
@@ -104,6 +92,14 @@ public:
 
     // Iteration
     static void ForEachChunk(const std::function<void(const ChunkTemplate&)>& fn);
+
+    // -------------------------------------------------------------------------
+    // Biome decoding utility (PBBDDD → BB)
+    // -------------------------------------------------------------------------
+    static int DecodeBiomeFromChunkId(ChunkId id)
+    {
+        return (id / 1000) % 100;
+    }
 
 private:
     static std::vector<ChunkTemplate> chunks;               // Loaded templates

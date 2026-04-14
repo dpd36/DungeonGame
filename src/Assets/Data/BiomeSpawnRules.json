@@ -1,17 +1,19 @@
 {
-  "spawnRules": {
-    "enemy": {
-      "defaultPool": "common",
-      "eliteChance": 0.10,
-      "elitePool": "elite"
-    },
+  "1": {
+    "common":  [101001, 101002, 101003],
+    "elite":   [101010, 101011],
+    "boss":    [101099]
+  },
 
-    "treasure": {
-      "defaultPool": "treasure"
-    },
+  "2": {
+    "common":  [102001, 102002],
+    "treasure": [102050],
+    "elite":   [102010]
+  },
 
-    "boss": {
-      "defaultPool": "boss"
-    }
+  "3": {
+    "common":  [103001],
+    "caveOnly": [103020, 103021],
+    "boss":    [103099]
   }
 }
