@@ -68,20 +68,38 @@ namespace ECS
                 auto& hitbox = components.Get<HitboxComponent>(e);
                 auto& state  = components.Get<PlayerStateComponent>(e);
 
-                const bool attackActive = (state.state == PlayerState::Attack);
-                const bool attackJustStarted = attackActive && (state.stateTimer <= dt);
+                const bool inAttack = (state.state == PlayerState::Attack);
 
-                // Arm the hitbox exactly once when the attack state begins.
-                if (attackJustStarted)
-                {
-                    hitbox.active = true;
-                    hitbox.hitCooldown = 0.0f;
-                }
-                // Once the attack state ends, force the hitbox off so it cannot persist.
-                else if (!attackActive)
+                // Narrow active window inside the attack animation/state.
+                // Tune these values to match the real strike frames.
+                constexpr float ATTACK_ACTIVE_START = 0.08f;
+                constexpr float ATTACK_ACTIVE_END   = 0.16f;
+
+                if (!inAttack)
                 {
                     hitbox.active = false;
                     hitbox.hitCooldown = 0.0f;
+                }
+                else
+                {
+                    const bool inActiveWindow =
+                        state.stateTimer >= ATTACK_ACTIVE_START &&
+                        state.stateTimer <= ATTACK_ACTIVE_END;
+
+                    // Only active during the strike window.
+                    if (inActiveWindow)
+                    {
+                        // If the window just opened, clear the cooldown so the swing
+                        // can register immediately.
+                        if (!hitbox.active)
+                            hitbox.hitCooldown = 0.0f;
+
+                        hitbox.active = true;
+                    }
+                    else
+                    {
+                        hitbox.active = false;
+                    }
                 }
             }
         );
