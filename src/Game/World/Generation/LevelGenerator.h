@@ -3,35 +3,40 @@
 /**
  * ============================================================================
  * @file LevelGenerator.h
- * @brief Hybrid biomeId + chunk + grid layout level generator.
+ * @brief Procedural level generator using chunk templates and biome-aware spawns.
  *
  * OVERVIEW
  * --------
  * LevelGenerator builds a level by:
- *   • Initializing a deterministic RNG seed
- *   • Selecting chunks per grid cell based on biomeId
- *   • Laying out chunks in a grid
- *   • Stitching chunk tiles into a single Tilemap
- *   • Generating entity spawns (direct + biome pool)
- *
- * RESPONSIBILITIES
- * ----------------
- * • Given a seed, generate a tilemap and spawn requests.
- * • Use ChunkRegistry for structural layout (chunks).
- * • Use BiomeSelector to assign biomeId per chunk.
- * • Use BiomeSpawnRules to decide what spawns where.
- *
- * NON-RESPONSIBILITIES
- * --------------------
- * • ECS entity creation (SpawnConductor + MonsterFactory).
- * • World loading / saving (GameLoader / SystemLoader).
- * • File I/O, path resolution, or tileset loading.
+ *   1) Initializing a deterministic RNG seed
+ *   2) Selecting chunks per grid cell based on biomeId
+ *   3) Laying out chunks in a grid
+ *   4) Stitching chunk tiles into a single Tilemap
+ *   5) Generating entity spawns (direct + biome pool)
  *
  * ARCHITECTURAL INVARIANTS
  * ------------------------
  * • Biomes are addressed EXCLUSIVELY by numeric biomeId (0–99).
+ * • BiomeId for a chunk is chosen by BiomeSelector and/or derivable from PBBDDD.
+ * • Chunk selection uses ChunkRegistry::GetChunksForBiomeId / GetRandomChunkForBiomeId.
  * • BiomeSpawnRules is called with biomeId, NOT biome name.
- * • LevelGenerator performs ZERO file I/O.
+ * • LevelGenerator performs ZERO file I/O and ZERO path resolution.
+ *
+ * RESPONSIBILITIES
+ * ----------------
+ * • Orchestrate the multi-stage generation pipeline
+ * • Select chunk IDs per grid cell
+ * • Build a unified Tilemap from chunk templates
+ * • Generate SpawnRequest entries from:
+ *      – Direct spawns in ChunkTemplate
+ *      – BiomeSpawnRules + TileMetadata randomSpawnPool
+ *
+ * NON-RESPONSIBILITIES
+ * --------------------
+ * • Does NOT load JSON
+ * • Does NOT resolve paths
+ * • Does NOT load textures or tilesets
+ * • Does NOT own ChunkTemplate or tileset lifetimes
  *
  * ============================================================================
  */
@@ -70,9 +75,9 @@ namespace Game
         struct PlacedChunk
         {
             ChunkId id   = 0;
-            int gridX    = 0;
-            int gridY    = 0;
-            int biomeId  = -1; // Numeric biomeId (0–99) assigned to this chunk
+            int     gridX   = 0;
+            int     gridY   = 0;
+            int     biomeId = -1; // Numeric biomeId (0–99) assigned to this chunk
         };
 
         // Pipeline stages
@@ -86,9 +91,10 @@ namespace Game
         int GetChunksPerRow() const;
         int GetChunkRows() const;
 
+        // BiomeId-based chunk selection
         std::optional<ChunkId>
-        SelectChunkIdForBiome(const std::string& biome,
-                              std::optional<int> requiredTilesetId = std::nullopt);
+        SelectChunkIdForBiomeId(int biomeId,
+                                std::optional<int> requiredTilesetId = std::nullopt);
 
         std::optional<ChunkId>
         SelectCompatibleFallbackChunkId(std::optional<int> requiredTilesetId) const;
@@ -110,7 +116,7 @@ namespace Game
         int m_seed = 0;
         std::mt19937 m_rng;
 
-        // Layout
+        // Layout of placed chunks (grid + biomeId)
         std::vector<PlacedChunk> m_layout;
 
         // Output being built
