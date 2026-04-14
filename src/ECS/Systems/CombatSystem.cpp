@@ -273,11 +273,18 @@ namespace ECS
                 // ------------------------------------------------------------
                 // SPAWN DAMAGE EVENT (consumed by DamageSystem)
                 // ------------------------------------------------------------
+                int attackDamage = hitbox.damage;
+
+                if (attackDamage <= 0 && components.Has<CombatStatsComponent>(attacker))
+                {
+                    attackDamage = components.Get<CombatStatsComponent>(attacker).attackDamage;
+                }
+
                 if (!components.Has<DamageEventComponent>(target))
                 {
                     DamageEventComponent evt;
                     evt.source     = attacker;
-                    evt.damage     = hitbox.damage;
+                    evt.damage     = attackDamage;
                     evt.knockbackX = knockbackX;
                     evt.knockbackY = knockbackY;
 
@@ -285,9 +292,8 @@ namespace ECS
                 }
                 else
                 {
-                    // Accumulate multi-hit events in the same frame
                     auto& evt = components.Get<DamageEventComponent>(target);
-                    evt.damage     += hitbox.damage;
+                    evt.damage     += attackDamage;
                     evt.knockbackX += knockbackX;
                     evt.knockbackY += knockbackY;
                 }
