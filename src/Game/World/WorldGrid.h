@@ -26,6 +26,7 @@
 
 #include <vector>
 #include <cstddef>
+#include <optional>
 #include "Game/World/Tilemap.h"
 
 namespace Game
@@ -49,7 +50,6 @@ public:
     int GetChunkCountX() const noexcept { return m_chunksX; }
     int GetChunkCountY() const noexcept { return m_chunksY; }
 
-
     /**
      * @brief Retrieve the Tilemap at a world coordinate.
      *
@@ -63,7 +63,7 @@ public:
                          int worldX, int worldY) const noexcept;
 
     // Bulk load (strict alignment)
-    void LoadFromTilemaps(const std::vector<Tilemap>& maps);
+    void LoadFromTilemaps(std::vector<Tilemap>&& maps);
 
     // Dimensions
     int GetWorldWidthPx()  const noexcept { return m_worldWidthPx; }
@@ -75,11 +75,10 @@ private:
 private:
     struct ChunkSlot
     {
-        bool occupied = false;
-        std::optional<Tilemap> map;  // MUST be optional
+        std::optional<Tilemap> map;  // empty = no chunk
 
         ChunkSlot() = default;
-        ChunkSlot(Tilemap&& m) : occupied(true), map(std::move(m)) {}
+        ChunkSlot(Tilemap&& m) : map(std::move(m)) {}
     };
 
     int m_chunksX       = 0;
