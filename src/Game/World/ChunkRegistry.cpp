@@ -14,9 +14,6 @@ std::vector<ChunkRegistryEntry> ChunkRegistry::registryEntries;
 // -----------------------------------------------------------------------------
 // AddEntry
 // -----------------------------------------------------------------------------
-// Populated EXCLUSIVELY by LoadChunkRegistry.
-// Paths are already resolved to absolute before insertion.
-//
 void ChunkRegistry::AddEntry(const ChunkRegistryEntry& entry)
 {
     registryEntries.push_back(entry);
@@ -33,8 +30,6 @@ const std::vector<ChunkRegistryEntry>& ChunkRegistry::GetEntries()
 // -----------------------------------------------------------------------------
 // Register
 // -----------------------------------------------------------------------------
-// Called EXCLUSIVELY by LoadChunkTemplates after a ChunkTemplate is fully loaded.
-//
 bool ChunkRegistry::Register(ChunkId id, const ChunkTemplate& ct)
 {
     if (id <= 0)
@@ -120,108 +115,34 @@ std::vector<const ChunkTemplate*> ChunkRegistry::GetAll()
 }
 
 // -----------------------------------------------------------------------------
-// Filtering
+// Filtering by BIOME ID (decoded from PBBDDD)
 // -----------------------------------------------------------------------------
-std::vector<const ChunkTemplate*> ChunkRegistry::FilterByBiome(const std::string& biome)
-{
-    std::vector<const ChunkTemplate*> result;
-
-    for (const auto& c : chunks)
-        if (c.biome == biome)
-            result.push_back(&c);
-
-    if (result.empty())
-    {
-        Log::Warning("ChunkRegistry",
-                     "FilterByBiome: No chunks found for biome '%s'",
-                     biome.c_str());
-    }
-
-    return result;
-}
-
-std::vector<const ChunkTemplate*> ChunkRegistry::FilterByDifficulty(int min, int max)
-{
-    std::vector<const ChunkTemplate*> result;
-
-    for (const auto& c : chunks)
-        if (c.difficulty >= min && c.difficulty <= max)
-            result.push_back(&c);
-
-    return result;
-}
-
-std::vector<const ChunkTemplate*> ChunkRegistry::FilterByEntrances(
-    bool left, bool right, bool top, bool bottom)
-{
-    std::vector<const ChunkTemplate*> result;
-
-    for (const auto& c : chunks)
-    {
-        if (c.entranceLeft   == left   &&
-            c.entranceRight  == right  &&
-            c.entranceTop    == top    &&
-            c.entranceBottom == bottom)
-        {
-            result.push_back(&c);
-        }
-    }
-
-    return result;
-}
-
-// -----------------------------------------------------------------------------
-// Biome utilities
-// -----------------------------------------------------------------------------
-std::vector<std::string> ChunkRegistry::GetBiomeList()
-{
-    std::unordered_map<std::string, bool> seen;
-    std::vector<std::string> result;
-
-    for (const auto& c : chunks)
-    {
-        if (!seen[c.biome])
-        {
-            seen[c.biome] = true;
-            result.push_back(c.biome);
-        }
-    }
-
-    if (result.empty())
-    {
-        Log::Warning("ChunkRegistry",
-                     "GetBiomeList: No biomes registered.");
-    }
-
-    return result;
-}
-
-std::vector<ChunkRegistry::ChunkId> ChunkRegistry::GetChunksForBiome(const std::string& biome)
+std::vector<ChunkRegistry::ChunkId> ChunkRegistry::GetChunksForBiomeId(int biomeId)
 {
     std::vector<ChunkId> result;
 
     for (const auto& c : chunks)
-        if (c.biome == biome)
+    {
+        int idBiome = DecodeBiomeFromChunkId(c.id);
+        if (idBiome == biomeId)
             result.push_back(c.id);
+    }
 
     if (result.empty())
     {
         Log::Warning("ChunkRegistry",
-                     "GetChunksForBiome: No chunks found for biome '%s'",
-                     biome.c_str());
+                     "GetChunksForBiomeId: No chunks found for biome ID %d",
+                     biomeId);
     }
 
     return result;
 }
 
-// -----------------------------------------------------------------------------
-// Random selection
-// -----------------------------------------------------------------------------
-std::optional<ChunkRegistry::ChunkId> ChunkRegistry::GetRandomChunkForBiome(
-    const std::string& biome,
+std::optional<ChunkRegistry::ChunkId> ChunkRegistry::GetRandomChunkForBiomeId(
+    int biomeId,
     std::mt19937& rng)
 {
-    auto list = GetChunksForBiome(biome);
+    auto list = GetChunksForBiomeId(biomeId);
     if (list.empty())
         return std::nullopt;
 
@@ -229,6 +150,9 @@ std::optional<ChunkRegistry::ChunkId> ChunkRegistry::GetRandomChunkForBiome(
     return list[dist(rng)];
 }
 
+// -----------------------------------------------------------------------------
+// Random selection from list
+// -----------------------------------------------------------------------------
 std::optional<const ChunkTemplate*> ChunkRegistry::GetRandomFromList(
     const std::vector<const ChunkTemplate*>& list,
     std::mt19937& rng)
