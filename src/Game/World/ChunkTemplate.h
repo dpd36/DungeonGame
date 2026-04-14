@@ -12,7 +12,6 @@
  *
  *   • Tile layers (2D tile indices)
  *   • Entrances (connectivity flags)
- *   • Biome metadata
  *   • Difficulty metadata
  *   • Explicit entity spawn points (PMMMXX)
  *   • Optional tags for advanced filtering
@@ -29,31 +28,16 @@
  *      – Parse them into JSON objects
  *      – Call ChunkTemplate::FromJson()
  *
- * RESPONSIBILITIES
- * ----------------
- * • Parse a single chunk definition from JSON (FromJson)
- * • Validate internal consistency (Validate)
- *      – Valid ID
- *      – Valid dimensions
- *      – Valid tilesetId
- *      – Non-empty biome
- *      – Layer dimensions match width/height
- *      – Direct spawns are in bounds
- * • Provide debug introspection (ToDebugString)
- * • Construct a Tilemap instance for runtime use (BuildTilemap)
+ * • Biome MUST be decoded from PBBDDD numeric ID.
+ * • ChunkTemplate MUST NOT read biome from JSON.
  *
- * NON‑RESPONSIBILITIES
- * --------------------
- * • Does NOT load textures
- * • Does NOT perform rendering
- * • Does NOT perform procedural generation
- * • Does NOT interact with TextureManager
- * • Does NOT store or resolve file paths
+ * • Canonical layer IDs:
+ *      1 = background
+ *      2 = collidable
+ *      3 = entities (direct spawns)
  *
- * LIFETIME
- * --------
- * ChunkTemplate is a pure data container. All instances are owned by
- * ChunkRegistry for the duration of the program.
+ * • Human-readable fields (layer.name, description) are optional and ignored
+ *   by engine logic.
  *
  * ============================================================================
  */
@@ -79,6 +63,7 @@ namespace Game
         int entityId = 0;   ///< PMMMXX (6 digits)
         int x        = 0;   ///< Tile coordinate
         int y        = 0;   ///< Tile coordinate
+        int layer    = 3;   ///< Canonical entity layer (must be 3)
     };
 
     /**
@@ -86,74 +71,77 @@ namespace Game
      */
     struct ChunkTemplate
     {
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Identification (PBBDDD numeric ID)
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         int id = 0;          ///< Numeric chunk ID (PBBDDD)
-        std::string biome;   ///< Biome name (must be non-empty)
+
+        int biomeId = 0;   // derived from PBBDDD
+
         int difficulty = 1;  ///< Difficulty rating
 
         // Optional tags (e.g., "treasure", "boss", "connector")
         std::vector<std::string> tags;
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Dimensions (in tiles)
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         int width  = 0;
         int height = 0;
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Tileset reference (numeric ID loaded by TilesetRegistry)
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         int tilesetId = 0;   ///< Must be > 0 and correspond to a loaded tileset
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Multi‑layer tile data
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         struct Layer
         {
-            std::string name;
+            std::string name;                 ///< Human-readable (ignored by engine)
+            int layer = -1;                   ///< Canonical layer ID (1 or 2)
             std::vector<std::vector<int>> tiles; ///< 2D tile indices
         };
-        std::vector<Layer> layers; ///< layers[0] is the primary tile layer
+        std::vector<Layer> layers;
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Entrances (for connectivity)
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         bool entranceLeft   = false;
         bool entranceRight  = false;
         bool entranceTop    = false;
         bool entranceBottom = false;
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Explicit PMMMXX spawns
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         std::vector<DirectSpawn> directSpawns;
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Tile Access
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         int GetTileId(int x, int y) const;
         int GetVariantTileId(int x, int y, std::mt19937& rng) const;
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Validation
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         std::string Validate() const;
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Debug dump
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         std::string ToDebugString() const;
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Build runtime Tilemap
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         Tilemap BuildTilemap(int tileWidth, int tileHeight) const;
 
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         // Construct from JSON (called by loader modules)
-        // -------------------------------------------------------------------------
+        // ---------------------------------------------------------------------
         static ChunkTemplate FromJson(const nlohmann::json& j);
     };
 
