@@ -1,9 +1,11 @@
-#include "ECS/Systems/CollisionSystem.h"
+#include "CollisionSystem.h"
 #include "ECS/Components/SpriteComponent.h"
 #include "Game/World/Tilemap.h"
 #include "Engine/Resources/TilesetRegistry.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "Engine/Core/Logging/Log.h"
+#include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/EnemyTag.h"
 
 #include <algorithm>
 #include <cmath>
@@ -70,46 +72,95 @@
 
 namespace ECS
 {
-    void CollisionSystem::Update(EntityRegistry& registry,
-                                 ComponentManager& components,
-                                 float /*dt*/)
+    namespace
     {
-        if (!m_collision)
-            return;
+        bool IsPlayer(Entity e, ComponentManager& components)
+        {
+            return components.Has<PlayerTag>(e);
+        }
 
-        // 1) Reset grounded for this fixed step.
-        components.ForEach<PhysicsComponent>(
-            [&](Entity, PhysicsComponent& phys)
-            {
-                phys.isGrounded = false;
-            }
-        );
+        bool IsMonster(Entity e, ComponentManager& components)
+        {
+            return components.Has<EnemyTag>(e);
+        }
 
-        // 2) Tile collisions.
-        components.ForEach<CollisionComponent>(
-            [&](Entity e, CollisionComponent& col)
-            {
-                if (!components.Has<TransformComponent>(e))
-                    return;
-
-                auto& transform = components.Get<TransformComponent>(e);
-                PhysicsComponent* phys =
-                    components.Has<PhysicsComponent>(e)
-                    ? &components.Get<PhysicsComponent>(e)
-                    : nullptr;
-
-                SpriteComponent* sprite =
-                    components.Has<SpriteComponent>(e)
-                    ? &components.Get<SpriteComponent>(e)
-                    : nullptr;
-
-                ResolveTileCollisions(e, transform, phys, col, sprite);
-            }
-        );
-
-        // 3) Entity–entity collisions.
-        ResolveEntityCollisions(registry, components);
+        bool IsPlayerMonsterPair(Entity a, Entity b, ComponentManager& components)
+        {
+            return (IsPlayer(a, components) && IsMonster(b, components)) ||
+                   (IsMonster(a, components) && IsPlayer(b, components));
+        }
     }
+
+    void CollisionSystem::Update(EntityRegistry& registry,
+                             ComponentManager& components,
+                             float /*dt*/)
+{
+    if (!m_collision)
+        return;
+
+    // 1) Reset grounded for this fixed step.
+    components.ForEach<PhysicsComponent>(
+        [&](Entity, PhysicsComponent& phys)
+        {
+            phys.isGrounded = false;
+        }
+    );
+
+    // 2) Tile collisions.
+    components.ForEach<CollisionComponent>(
+        [&](Entity e, CollisionComponent& col)
+        {
+            if (!components.Has<TransformComponent>(e))
+                return;
+
+            auto& transform = components.Get<TransformComponent>(e);
+            PhysicsComponent* phys =
+                components.Has<PhysicsComponent>(e)
+                ? &components.Get<PhysicsComponent>(e)
+                : nullptr;
+
+            SpriteComponent* sprite =
+                components.Has<SpriteComponent>(e)
+                ? &components.Get<SpriteComponent>(e)
+                : nullptr;
+
+            ResolveTileCollisions(e, transform, phys, col, sprite);
+        }
+    );
+
+    // 3) Entity–entity collisions.
+    ResolveEntityCollisions(registry, components);
+
+    // 4) Reviewer-requested final tile-only grounding reconciliation for players.
+    components.ForEach<PlayerTag>(
+        [&](Entity e, PlayerTag&)
+        {
+            if (!components.Has<PhysicsComponent>(e) ||
+                !components.Has<TransformComponent>(e))
+            {
+                return;
+            }
+
+            auto& phys = components.Get<PhysicsComponent>(e);
+            auto& transform = components.Get<TransformComponent>(e);
+
+            const int playerFeetX = static_cast<int>(transform.x);
+            const int playerFeetY = static_cast<int>(transform.y + 1.0f);
+
+            bool groundedOnTile = false;
+            for (std::size_t layer = 0; layer < 3; ++layer)
+            {
+                if (m_collision->IsSolidAtWorld(layer, playerFeetX, playerFeetY))
+                {
+                    groundedOnTile = true;
+                    break;
+                }
+            }
+
+            phys.isGrounded = groundedOnTile;
+        }
+    );
+}
 
     // -------------------------------------------------------------------------
     // TILE COLLISION (world-space sampling, pivot-at-feet model)
@@ -120,13 +171,9 @@ namespace ECS
                                                 const CollisionComponent& col,
                                                 const SpriteComponent* sprite)
     {
-        // Build collider AABB in world space.
         float left, top, right, bottom;
         ComputeAABB(transform, col, sprite, left, top, right, bottom);
 
-        // In the current rendering model, Transform.x/y is the sprite pivot,
-        // and pivotY = 1.0 corresponds to the FEET. So we sample the tilemap
-        // at the pivot (feet), not at the AABB bottom.
         const float feetX = transform.x;
         const float feetY = transform.y;
 
@@ -141,7 +188,6 @@ namespace ECS
             );
         }
 
-        // If the entity is not over any tilemap, skip tile collision.
         if (!map)
         {
             Log::Error("collision",
@@ -149,7 +195,6 @@ namespace ECS
             return;
         }
 
-        // Get tileset metadata from TilesetRegistry (for tile dimensions).
         const Game::Tileset& ts = Game::TilesetRegistry::GetMetadata(map->tilesetId);
 
         const int tileW = ts.tileWidth;
@@ -160,8 +205,6 @@ namespace ECS
         int minTileY = static_cast<int>(std::floor(top    / tileH));
         int maxTileY = static_cast<int>(std::floor(bottom / tileH));
 
-        // Clamp vertical sampling to non-negative rows to avoid sampling
-        // outside the world in the negative Y direction.
         minTileY = std::max(0, minTileY);
 
         bool groundedThisFrame = false;
@@ -176,7 +219,6 @@ namespace ECS
                 const int worldX = tx * tileW;
                 const int worldY = ty * tileH;
 
-                // Check solidity across relevant layers.
                 bool solid = false;
                 for (std::size_t layer = 0; layer < 3; ++layer)
                 {
@@ -189,33 +231,30 @@ namespace ECS
                 if (!solid)
                     continue;
 
-                float tileLeft   = static_cast<float>(worldX);
-                float tileRight  = tileLeft + tileW;
-                float tileTop    = static_cast<float>(worldY);
-                float tileBottom = tileTop + tileH;
+                const float tileLeft   = static_cast<float>(worldX);
+                const float tileRight  = tileLeft + tileW;
+                const float tileTop    = static_cast<float>(worldY);
+                const float tileBottom = tileTop + tileH;
 
-                float overlapX = std::min(right,  tileRight)  - std::max(left,  tileLeft);
-                float overlapY = std::min(bottom, tileBottom) - std::max(top,   tileTop);
+                const float overlapX = std::min(right,  tileRight)  - std::max(left,  tileLeft);
+                const float overlapY = std::min(bottom, tileBottom) - std::max(top,   tileTop);
 
                 if (overlapX <= 0.0f || overlapY <= 0.0f)
                     continue;
 
                 if (phys && phys->vy > 0.0f)
                 {
-                    // Falling down: resolve as landing on top of the tile.
                     transform.y -= overlapY;
                     phys->vy = 0.0f;
                     groundedThisFrame = true;
                 }
                 else if (phys && phys->vy < 0.0f)
                 {
-                    // Moving up: resolve as hitting the tile from below (ceiling).
                     transform.y += overlapY;
                     phys->vy = 0.0f;
                 }
                 else
                 {
-                    // No reliable velocity info: fall back to positional heuristic.
                     if (top < tileTop)
                     {
                         transform.y -= overlapY;
@@ -233,20 +272,7 @@ namespace ECS
                     }
                 }
 
-                // Recompute AABB after adjustment so subsequent tiles use updated bounds.
                 ComputeAABB(transform, col, sprite, left, top, right, bottom);
-
-                // temp debug code
-                Game::DebugOverlay::Get().LogInfo(
-                    "ground",
-                    "AABB: left=" + std::to_string(left) +
-                    " top=" + std::to_string(top) +
-                    " right=" + std::to_string(right) +
-                    " bottom=" + std::to_string(bottom)
-                );
-
-                // end temp debug code
-
             }
         }
 
@@ -260,7 +286,6 @@ namespace ECS
                 const int worldX = tx * tileW;
                 const int worldY = ty * tileH;
 
-                // Check solidity across relevant layers (same as vertical pass).
                 bool solid = false;
                 for (std::size_t layer = 0; layer < 3; ++layer)
                 {
@@ -273,13 +298,13 @@ namespace ECS
                 if (!solid)
                     continue;
 
-                float tileLeft   = static_cast<float>(worldX);
-                float tileRight  = tileLeft + tileW;
-                float tileTop    = static_cast<float>(worldY);
-                float tileBottom = tileTop + tileH;
+                const float tileLeft   = static_cast<float>(worldX);
+                const float tileRight  = tileLeft + tileW;
+                const float tileTop    = static_cast<float>(worldY);
+                const float tileBottom = tileTop + tileH;
 
-                float overlapX = std::min(right,  tileRight)  - std::max(left,  tileLeft);
-                float overlapY = std::min(bottom, tileBottom) - std::max(top,   tileTop);
+                const float overlapX = std::min(right,  tileRight)  - std::max(left,  tileLeft);
+                const float overlapY = std::min(bottom, tileBottom) - std::max(top,   tileTop);
 
                 if (overlapX <= 0.0f || overlapY <= 0.0f)
                     continue;
@@ -292,7 +317,6 @@ namespace ECS
                 if (phys)
                     phys->vx = 0.0f;
 
-                // Recompute AABB after horizontal adjustment.
                 ComputeAABB(transform, col, sprite, left, top, right, bottom);
             }
         }
@@ -357,18 +381,97 @@ namespace ECS
                 float leftB, topB, rightB, bottomB;
                 ComputeAABB(trB, colB, spriteB, leftB, topB, rightB, bottomB);
 
-                float overlapX = std::min(rightA,  rightB)  - std::max(leftA,  leftB);
-                float overlapY = std::min(bottomA, bottomB) - std::max(topA,   topB);
+                const float overlapX = std::min(rightA,  rightB)  - std::max(leftA,  leftB);
+                const float overlapY = std::min(bottomA, bottomB) - std::max(topA,   topB);
 
                 if (overlapX <= 0.0f || overlapY <= 0.0f)
                     continue;
 
-                float push = (overlapX < overlapY) ? overlapX * 0.5f
-                                                   : overlapY * 0.5f;
+                // -------------------------------------------------------------
+                // SPECIAL CASE: player vs monster
+                //
+                // - Skip vertical resolution.
+                // - Explicitly prevent player grounding from monster contact.
+                // - If player is above monster, force player to keep falling.
+                // - Otherwise, resolve on X axis only.
+                // -------------------------------------------------------------
+                if (IsPlayerMonsterPair(a, b, components))
+                {
+                    const bool aIsPlayer = IsPlayer(a, components);
+
+                    auto& playerTr = aIsPlayer ? trA : trB;
+                    PhysicsComponent* playerPhys = aIsPlayer ? physA : physB;
+
+                    const float playerTop    = aIsPlayer ? topA    : topB;
+                    const float playerBottom = aIsPlayer ? bottomA : bottomB;
+                    const float monsterTop   = aIsPlayer ? topB    : topA;
+                    const float monsterBottom= aIsPlayer ? bottomB : bottomA;
+
+                    constexpr float verticalTolerance = 0.0f;
+
+                    const bool playerAboveMonster =
+                        playerBottom <= monsterTop + verticalTolerance;
+
+                    const bool playerBelowMonster =
+                        playerTop >= monsterBottom - verticalTolerance;
+
+                    if (playerAboveMonster || playerBelowMonster)
+                    {
+                        if (Game::DebugOverlay::Get().GetConfig().logging.collision)
+                        {
+                            Game::DebugOverlay::Get().LogInfo(
+                                "collision",
+                                "Skipped vertical player-monster collision resolution: a=" +
+                                std::to_string(a.id) + " b=" + std::to_string(b.id)
+                            );
+                        }
+
+                        if (playerAboveMonster)
+                        {
+                            playerTr.y += 1.0f;
+
+                            if (playerPhys && playerPhys->vy < 1.0f)
+                                playerPhys->vy = 1.0f;
+                        }
+
+                        if (playerPhys)
+                            playerPhys->isGrounded = false;
+
+                        ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
+                        continue;
+                    }
+
+                    const float push = overlapX * 0.5f;
+
+                    if (trA.x < trB.x)
+                    {
+                        trA.x -= push;
+                        trB.x += push;
+                    }
+                    else
+                    {
+                        trA.x += push;
+                        trB.x -= push;
+                    }
+
+                    if (physA) physA->vx = 0.0f;
+                    if (physB) physB->vx = 0.0f;
+
+                    if (playerPhys)
+                        playerPhys->isGrounded = false;
+
+                    ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
+                    continue;
+                }
+
+                // -------------------------------------------------------------
+                // Normal entity/entity collision resolution
+                // -------------------------------------------------------------
+                const float push = (overlapX < overlapY) ? overlapX * 0.5f
+                                                         : overlapY * 0.5f;
 
                 if (overlapX < overlapY)
                 {
-                    // Horizontal separation.
                     if (trA.x < trB.x)
                     {
                         trA.x -= push;
@@ -385,7 +488,6 @@ namespace ECS
                 }
                 else
                 {
-                    // Vertical separation.
                     if (trA.y < trB.y)
                     {
                         trA.y -= push;
@@ -401,8 +503,6 @@ namespace ECS
                     if (physB) physB->vy = 0.0f;
                 }
 
-                // Recompute AABB for A after resolution; B will be recomputed
-                // on its own outer iteration if needed.
                 ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
             }
         }
@@ -412,40 +512,22 @@ namespace ECS
     // AABB CONSTRUCTION (pivot-at-feet aware)
     // -------------------------------------------------------------------------
     void CollisionSystem::ComputeAABB(const TransformComponent& transform,
-                                  const CollisionComponent& col,
-                                  const SpriteComponent* /*sprite*/,
-                                  float& left, float& top,
-                                  float& right, float& bottom) const
-{
-    //
-    // FEET‑ANCHORED COLLISION MODEL
-    //
-    // transform.x = world-space feet X
-    // transform.y = world-space feet Y
-    //
-    // CollisionComponent:
-    //   width, height  = collider size in pixels
-    //   offsetX, offsetY = offset from FEET (not sprite pivot)
-    //
-    // Final AABB:
-    //   left   = feetX + offsetX
-    //   right  = left + width
-    //   bottom = feetY + offsetY
-    //   top    = bottom - height
-    //
+                                      const CollisionComponent& col,
+                                      const SpriteComponent* /*sprite*/,
+                                      float& left, float& top,
+                                      float& right, float& bottom) const
+    {
+        const float feetX = transform.x;
+        const float feetY = transform.y;
 
-    const float feetX = transform.x;
-    const float feetY = transform.y;
+        const float boxLeft   = feetX + col.offsetX;
+        const float boxBottom = feetY + col.offsetY;
 
-    // Bottom-left corner of the collider
-    const float boxLeft   = feetX + col.offsetX;
-    const float boxBottom = feetY + col.offsetY;
+        left   = boxLeft;
+        right  = boxLeft + col.width;
 
-    left   = boxLeft;
-    right  = boxLeft + col.width;
-
-    bottom = boxBottom;
-    top    = boxBottom - col.height;
-}
+        bottom = boxBottom;
+        top    = boxBottom - col.height;
+    }
 
 } // namespace ECS
