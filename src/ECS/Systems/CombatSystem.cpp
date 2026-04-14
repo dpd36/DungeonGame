@@ -10,6 +10,7 @@
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/DamageEventComponent.h"
+#include "ECS/Components/PlayerStateComponent.h"
 #include "Engine/Rendering/Direction.h"
 
 namespace ECS
@@ -48,6 +49,39 @@ namespace ECS
                         hurtbox.disableTimer = 0.0f;
                         hurtbox.active = true;
                     }
+                }
+            }
+        );
+
+        // ------------------------------------------------------------
+        // Sync player attack hitboxes with PlayerStateComponent
+        // ------------------------------------------------------------
+        components.ForEach<PlayerTag>(
+            [&](Entity e, PlayerTag&)
+            {
+                if (!components.Has<HitboxComponent>(e))
+                    return;
+
+                if (!components.Has<PlayerStateComponent>(e))
+                    return;
+
+                auto& hitbox = components.Get<HitboxComponent>(e);
+                auto& state  = components.Get<PlayerStateComponent>(e);
+
+                const bool attackActive = (state.state == PlayerState::Attack);
+                const bool attackJustStarted = attackActive && (state.stateTimer <= dt);
+
+                // Arm the hitbox exactly once when the attack state begins.
+                if (attackJustStarted)
+                {
+                    hitbox.active = true;
+                    hitbox.hitCooldown = 0.0f;
+                }
+                // Once the attack state ends, force the hitbox off so it cannot persist.
+                else if (!attackActive)
+                {
+                    hitbox.active = false;
+                    hitbox.hitCooldown = 0.0f;
                 }
             }
         );
