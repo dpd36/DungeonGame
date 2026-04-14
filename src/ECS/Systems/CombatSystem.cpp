@@ -228,29 +228,34 @@ namespace ECS
                                          float& left, float& top,
                                          float& right, float& bottom) const
     {
-        float boxX = ownerTransform.x + hitbox.offsetX;
-        float boxY = ownerTransform.y + hitbox.offsetY;
+        const float feetX = ownerTransform.x;
+        const float feetY = ownerTransform.y;
 
-        left   = boxX;
-        top    = boxY;
-        right  = boxX + hitbox.width;
-        bottom = boxY + hitbox.height;
+        const float boxLeft   = feetX + hitbox.offsetX;
+        const float boxBottom = feetY + hitbox.offsetY;
+
+        left   = boxLeft;
+        right  = boxLeft + hitbox.width;
+
+        bottom = boxBottom;
+        top    = boxBottom - hitbox.height;
     }
 
     void CombatSystem::ComputeHurtboxAABB(const TransformComponent& transform,
-                                            const HurtboxComponent& hurtbox,
-                                            float& left, float& top,
-                                            float& right, float& bottom) const
+                                          const HurtboxComponent& hurtbox,
+                                          float& left, float& top,
+                                          float& right, float& bottom) const
     {
-        float boxX = transform.x + hurtbox.offsetX;
-        float boxY = transform.y + hurtbox.offsetY;
+        const float feetX = transform.x;
+        const float feetY = transform.y;
 
-        float boxW = (hurtbox.width  > 0.0f) ? hurtbox.width  : transform.x;
-        float boxH = (hurtbox.height > 0.0f) ? hurtbox.height : transform.y;
+        const float boxLeft   = feetX + hurtbox.offsetX;
+        const float boxBottom = feetY + hurtbox.offsetY;
 
-        left   = boxX;
-        top    = boxY;
-        right  = boxX + boxW;
-        bottom = boxY + boxH;
+        left   = boxLeft;
+        right  = boxLeft + hurtbox.width;
+
+        bottom = boxBottom;
+        top    = boxBottom - hurtbox.height;
     }
 }
