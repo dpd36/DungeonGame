@@ -35,6 +35,24 @@ namespace ECS
         );
 
         // ------------------------------------------------------------
+        // Tick hurtbox disable timers
+        // ------------------------------------------------------------
+        components.ForEach<HurtboxComponent>(
+            [&](Entity, HurtboxComponent& hurtbox)
+            {
+                if (hurtbox.disableTimer > 0.0f)
+                {
+                    hurtbox.disableTimer -= dt;
+                    if (hurtbox.disableTimer <= 0.0f)
+                    {
+                        hurtbox.disableTimer = 0.0f;
+                        hurtbox.active = true;
+                    }
+                }
+            }
+        );
+
+        // ------------------------------------------------------------
         // Collect active hitboxes
         // ------------------------------------------------------------
         std::vector<Entity> hitboxEntities;
@@ -43,21 +61,30 @@ namespace ECS
             {
                 if (!hb.active)
                     return;
-
+        
                 if (!components.Has<TransformComponent>(e))
                     return;
-
+        
                 // Lifetime countdown
                 if (hb.lifetime > 0.0f)
                 {
                     hb.lifetime -= dt;
                     if (hb.lifetime <= 0.0f)
                     {
+                        hb.lifetime = 0.0f;
                         hb.active = false;
                         return;
                     }
                 }
-
+        
+                // Multi-hit cooldown countdown
+                if (hb.hitCooldown > 0.0f)
+                {
+                    hb.hitCooldown -= dt;
+                    if (hb.hitCooldown < 0.0f)
+                        hb.hitCooldown = 0.0f;
+                }
+        
                 hitboxEntities.push_back(e);
             }
         );
@@ -122,10 +149,13 @@ namespace ECS
 
                 auto& hurtbox = components.Get<HurtboxComponent>(target);
                 auto& tr      = components.Get<TransformComponent>(target);
-                
+
                 if (!hurtbox.active)
                     continue;
-                
+
+                if (hurtbox.disableTimer > 0.0f)
+                    continue;
+
                 float htLeft, htTop, htRight, htBottom;
                 ComputeHurtboxAABB(tr, hurtbox, htLeft, htTop, htRight, htBottom);
 
@@ -140,20 +170,16 @@ namespace ECS
                 // TEAM FILTERING
                 // ------------------------------------------------------------
 
-                // Determine target team
-                int targetTeam = 0;
-                if (components.Has<PlayerTag>(target))
-                    targetTeam = 0;   // player team
-                else
-                    targetTeam = 1;   // enemy team (default for now)
-
-                // Skip if same team
-                if (hitbox.team == targetTeam)
+                // Team filtering uses HurtboxComponent directly
+                if (hitbox.team == hurtbox.team)
                     continue;
 
+                // Prevent repeated frame-by-frame hits for multi-hit hitboxes
+                if (!hitbox.singleHit && hitbox.hitCooldown > 0.0f)
+                    continue;
 
                 // ------------------------------------------------------------
-                // COMPUTE KNOCKBACK VECTOR (8‑direction aware)
+                // COMPUTE KNOCKBACK VECTOR (8-direction aware)
                 // ------------------------------------------------------------
                 float knockbackX = 0.0f;
                 float knockbackY = 0.0f;
@@ -212,6 +238,13 @@ namespace ECS
                     evt.damage     += hitbox.damage;
                     evt.knockbackX += knockbackX;
                     evt.knockbackY += knockbackY;
+                }
+
+                if (!hitbox.singleHit && hitbox.hitCooldown <= 0.0f)
+                {
+                    // Re-arm cooldown after a successful hit.
+                    // Use a small default gate to prevent same-overlap phantom hits.
+                    hitbox.hitCooldown = 0.10f;
                 }
 
                 // Single-hit behavior
