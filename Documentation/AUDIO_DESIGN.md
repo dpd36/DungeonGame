@@ -559,3 +559,4 @@ namespace Game
 - **AudioSystem** is registered at `SystemOrder::Audio` (505).
 - **GameControlLoop** may trigger background music at level start.
 - No file I/O, no SDL calls, no JSON parsing inside GameControlLoop.
+
