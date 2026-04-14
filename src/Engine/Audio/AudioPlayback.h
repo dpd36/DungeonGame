@@ -1,6 +1,14 @@
 #pragma once
 #include <string>
 
+/* OVERVIEW
+* ============================================================================
+* AudioPlayback is the ONLY subsystem permitted to make SDL_mixer calls.
+* It takes an AudioManager pointer, retrieves handles, and performs
+* all actual audio playback, volume, and mute operations.
+* It does NOT load files, parse JSON, or store audio handles.
+* ============================================================================
+*/
 namespace Game
 {
     class AudioManager;
