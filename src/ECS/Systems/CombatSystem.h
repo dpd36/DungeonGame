@@ -36,8 +36,9 @@
 
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
-#include "ECS/Components/CollisionComponent.h"
+#include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/HitboxComponent.h"
+#include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/CombatStatsComponent.h"
 #include "ECS/Components/PlayerTag.h"
@@ -70,6 +71,7 @@ namespace ECS
          */
         void ComputeHitboxAABB(const TransformComponent& ownerTransform,
                                const HitboxComponent& hitbox,
+                               const FacingComponent* facing,
                                float& left, float& top,
                                float& right, float& bottom) const;
 
@@ -77,7 +79,7 @@ namespace ECS
          * @brief Compute world‑space AABB for a hurtbox.
          */
         void ComputeHurtboxAABB(const TransformComponent& transform,
-                                const CollisionComponent& col,
+                                const HurtboxComponent& hurtbox,
                                 float& left, float& top,
                                 float& right, float& bottom) const;
     };

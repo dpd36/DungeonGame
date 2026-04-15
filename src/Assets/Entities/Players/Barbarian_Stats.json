@@ -59,7 +59,7 @@
     "Hurtbox": {
       "width": 18.0,
       "height": 55.0,
-      "offsetX": 0.0,
+      "offsetX": -9.0,
       "offsetY": -4.0,
       "active": true,
       "team": 0,

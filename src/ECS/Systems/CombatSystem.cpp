@@ -1,4 +1,4 @@
-#include "ECS/Systems/CombatSystem.h"
+#include "CombatSystem.h"
 #include <cmath>
 
 #include "ECS/Components/PlayerTag.h"
@@ -10,6 +10,7 @@
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/DamageEventComponent.h"
+#include "ECS/Components/PlayerStateComponent.h"
 #include "Engine/Rendering/Direction.h"
 
 namespace ECS
@@ -35,6 +36,75 @@ namespace ECS
         );
 
         // ------------------------------------------------------------
+        // Tick hurtbox disable timers
+        // ------------------------------------------------------------
+        components.ForEach<HurtboxComponent>(
+            [&](Entity, HurtboxComponent& hurtbox)
+            {
+                if (hurtbox.disableTimer > 0.0f)
+                {
+                    hurtbox.disableTimer -= dt;
+                    if (hurtbox.disableTimer <= 0.0f)
+                    {
+                        hurtbox.disableTimer = 0.0f;
+                        hurtbox.active = true;
+                    }
+                }
+            }
+        );
+
+        // ------------------------------------------------------------
+        // Sync player attack hitboxes with PlayerStateComponent
+        // ------------------------------------------------------------
+        components.ForEach<PlayerTag>(
+            [&](Entity e, PlayerTag&)
+            {
+                if (!components.Has<HitboxComponent>(e))
+                    return;
+
+                if (!components.Has<PlayerStateComponent>(e))
+                    return;
+
+                auto& hitbox = components.Get<HitboxComponent>(e);
+                auto& state  = components.Get<PlayerStateComponent>(e);
+
+                const bool inAttack = (state.state == PlayerState::Attack);
+
+                // Narrow active window inside the attack animation/state.
+                // Tune these values to match the real strike frames.
+                constexpr float ATTACK_ACTIVE_START = 0.08f;
+                constexpr float ATTACK_ACTIVE_END   = 0.16f;
+
+                if (!inAttack)
+                {
+                    hitbox.active = false;
+                    hitbox.hitCooldown = 0.0f;
+                }
+                else
+                {
+                    const bool inActiveWindow =
+                        state.stateTimer >= ATTACK_ACTIVE_START &&
+                        state.stateTimer <= ATTACK_ACTIVE_END;
+
+                    // Only active during the strike window.
+                    if (inActiveWindow)
+                    {
+                        // If the window just opened, clear the cooldown so the swing
+                        // can register immediately.
+                        if (!hitbox.active)
+                            hitbox.hitCooldown = 0.0f;
+
+                        hitbox.active = true;
+                    }
+                    else
+                    {
+                        hitbox.active = false;
+                    }
+                }
+            }
+        );
+
+        // ------------------------------------------------------------
         // Collect active hitboxes
         // ------------------------------------------------------------
         std::vector<Entity> hitboxEntities;
@@ -43,21 +113,40 @@ namespace ECS
             {
                 if (!hb.active)
                     return;
-
+        
                 if (!components.Has<TransformComponent>(e))
                     return;
-
+        
+                if (components.Has<HealthComponent>(e))
+                {
+                    auto& health = components.Get<HealthComponent>(e);
+                    if (!health.alive)
+                    {
+                        hb.active = false;
+                        return;
+                    }
+                }
+                    
                 // Lifetime countdown
                 if (hb.lifetime > 0.0f)
                 {
                     hb.lifetime -= dt;
                     if (hb.lifetime <= 0.0f)
                     {
+                        hb.lifetime = 0.0f;
                         hb.active = false;
                         return;
                     }
                 }
-
+        
+                // Multi-hit cooldown countdown
+                if (hb.hitCooldown > 0.0f)
+                {
+                    hb.hitCooldown -= dt;
+                    if (hb.hitCooldown < 0.0f)
+                        hb.hitCooldown = 0.0f;
+                }
+        
                 hitboxEntities.push_back(e);
             }
         );
@@ -66,10 +155,10 @@ namespace ECS
         // Collect hurtboxes (damageable entities)
         // ------------------------------------------------------------
         std::vector<Entity> hurtboxEntities;
-        components.ForEach<CollisionComponent>(
-            [&](Entity e, CollisionComponent& col)
+        components.ForEach<HurtboxComponent>(
+            [&](Entity e, HurtboxComponent& hurtbox)
             {
-                (void)col;
+                (void)hurtbox;
 
                 if (!components.Has<TransformComponent>(e))
                     return;
@@ -92,8 +181,13 @@ namespace ECS
             auto& hitbox     = components.Get<HitboxComponent>(attacker);
             auto& attackerTr = components.Get<TransformComponent>(attacker);
 
+            FacingComponent* facing =
+                components.Has<FacingComponent>(attacker)
+                ? &components.Get<FacingComponent>(attacker)
+                : nullptr;
+
             float hbLeft, hbTop, hbRight, hbBottom;
-            ComputeHitboxAABB(attackerTr, hitbox, hbLeft, hbTop, hbRight, hbBottom);
+            ComputeHitboxAABB(attackerTr, hitbox, facing, hbLeft, hbTop, hbRight, hbBottom);
 
             for (Entity target : hurtboxEntities)
             {
@@ -115,11 +209,17 @@ namespace ECS
                 if (stats.hurtCooldown > 0.0f)
                     continue;
 
-                auto& col = components.Get<CollisionComponent>(target);
-                auto& tr  = components.Get<TransformComponent>(target);
+                auto& hurtbox = components.Get<HurtboxComponent>(target);
+                auto& tr      = components.Get<TransformComponent>(target);
+
+                if (!hurtbox.active)
+                    continue;
+
+                if (hurtbox.disableTimer > 0.0f)
+                    continue;
 
                 float htLeft, htTop, htRight, htBottom;
-                ComputeHurtboxAABB(tr, col, htLeft, htTop, htRight, htBottom);
+                ComputeHurtboxAABB(tr, hurtbox, htLeft, htTop, htRight, htBottom);
 
                 // AABB overlap
                 float overlapX = std::min(hbRight, htRight) - std::max(hbLeft, htLeft);
@@ -132,20 +232,16 @@ namespace ECS
                 // TEAM FILTERING
                 // ------------------------------------------------------------
 
-                // Determine target team
-                int targetTeam = 0;
-                if (components.Has<PlayerTag>(target))
-                    targetTeam = 0;   // player team
-                else
-                    targetTeam = 1;   // enemy team (default for now)
-
-                // Skip if same team
-                if (hitbox.team == targetTeam)
+                // Team filtering uses HurtboxComponent directly
+                if (hitbox.team == hurtbox.team)
                     continue;
 
+                // Prevent repeated frame-by-frame hits for multi-hit hitboxes
+                if (!hitbox.singleHit && hitbox.hitCooldown > 0.0f)
+                    continue;
 
                 // ------------------------------------------------------------
-                // COMPUTE KNOCKBACK VECTOR (8‑direction aware)
+                // COMPUTE KNOCKBACK VECTOR (8-direction aware)
                 // ------------------------------------------------------------
                 float knockbackX = 0.0f;
                 float knockbackY = 0.0f;
@@ -187,11 +283,18 @@ namespace ECS
                 // ------------------------------------------------------------
                 // SPAWN DAMAGE EVENT (consumed by DamageSystem)
                 // ------------------------------------------------------------
+                int attackDamage = hitbox.damage;
+
+                if (attackDamage <= 0 && components.Has<CombatStatsComponent>(attacker))
+                {
+                    attackDamage = components.Get<CombatStatsComponent>(attacker).attackDamage;
+                }
+
                 if (!components.Has<DamageEventComponent>(target))
                 {
                     DamageEventComponent evt;
                     evt.source     = attacker;
-                    evt.damage     = hitbox.damage;
+                    evt.damage     = attackDamage;
                     evt.knockbackX = knockbackX;
                     evt.knockbackY = knockbackY;
 
@@ -199,11 +302,17 @@ namespace ECS
                 }
                 else
                 {
-                    // Accumulate multi-hit events in the same frame
                     auto& evt = components.Get<DamageEventComponent>(target);
-                    evt.damage     += hitbox.damage;
+                    evt.damage     += attackDamage;
                     evt.knockbackX += knockbackX;
                     evt.knockbackY += knockbackY;
+                }
+
+                if (!hitbox.singleHit && hitbox.hitCooldown <= 0.0f)
+                {
+                    // Re-arm cooldown after a successful hit.
+                    // Use a small default gate to prevent same-overlap phantom hits.
+                    hitbox.hitCooldown = 0.10f;
                 }
 
                 // Single-hit behavior
@@ -222,32 +331,57 @@ namespace ECS
 
     void CombatSystem::ComputeHitboxAABB(const TransformComponent& ownerTransform,
                                          const HitboxComponent& hitbox,
+                                         const FacingComponent* facing,
                                          float& left, float& top,
                                          float& right, float& bottom) const
     {
-        float boxX = ownerTransform.x + hitbox.offsetX;
-        float boxY = ownerTransform.y + hitbox.offsetY;
+        const float feetX = ownerTransform.x;
+        const float feetY = ownerTransform.y;
 
-        left   = boxX;
-        top    = boxY;
-        right  = boxX + hitbox.width;
-        bottom = boxY + hitbox.height;
+        // Default: use authored offset as-is (east/right-facing)
+        float offsetX = hitbox.offsetX;
+
+        // Mirror horizontally for west-facing directions.
+        if (facing)
+        {
+            switch (facing->dir)
+            {
+                case Game::Direction::West:
+                case Game::Direction::NorthWest:
+                case Game::Direction::SouthWest:
+                    offsetX = -(hitbox.offsetX + hitbox.width);
+                    break;
+
+                default:
+                    break;
+            }
+        }
+
+        const float boxLeft   = feetX + offsetX;
+        const float boxBottom = feetY + hitbox.offsetY;
+
+        left   = boxLeft;
+        right  = boxLeft + hitbox.width;
+
+        bottom = boxBottom;
+        top    = boxBottom - hitbox.height;
     }
 
     void CombatSystem::ComputeHurtboxAABB(const TransformComponent& transform,
-                                          const CollisionComponent& col,
+                                          const HurtboxComponent& hurtbox,
                                           float& left, float& top,
                                           float& right, float& bottom) const
     {
-        float boxX = transform.x + col.offsetX;
-        float boxY = transform.y + col.offsetY;
+        const float feetX = transform.x;
+        const float feetY = transform.y;
 
-        float boxW = (col.width  > 0.0f) ? col.width  : transform.x;
-        float boxH = (col.height > 0.0f) ? col.height : transform.y;
+        const float boxLeft   = feetX + hurtbox.offsetX;
+        const float boxBottom = feetY + hurtbox.offsetY;
 
-        left   = boxX;
-        top    = boxY;
-        right  = boxX + boxW;
-        bottom = boxY + boxH;
+        left   = boxLeft;
+        right  = boxLeft + hurtbox.width;
+
+        bottom = boxBottom;
+        top    = boxBottom - hurtbox.height;
     }
 }

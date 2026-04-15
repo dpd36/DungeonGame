@@ -31,6 +31,7 @@
 #include "ECS/Components/PhysicsComponent.h"
 #include "Engine/Rendering/Direction.h"
 #include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/PlayerTag.h"
 
 namespace ECS
 {
@@ -67,7 +68,9 @@ namespace ECS
                 // ------------------------------------------------------------
                 // 2. IF NO INPUT, USE VELOCITY (sliding, knockback, dash)
                 // ------------------------------------------------------------
-                if (phys && input && std::abs(input->moveX) < 0.1f)
+                const bool isPlayer = components.Has<PlayerTag>(e);
+
+                if (!isPlayer && phys && input && std::abs(input->moveX) < 0.1f)
                 {
                     if (phys->vx > 0.1f)
                         newDir = Game::Direction::East;
