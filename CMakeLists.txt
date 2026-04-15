@@ -49,7 +49,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/EntityRegistry.cpp
 
     # UI
-    ${PROJECT_SOURCE_DIR}/src/Engine/UI/UIManager.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
     
 
     # ------------------------------------------------------------
