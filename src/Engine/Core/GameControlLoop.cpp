@@ -389,6 +389,24 @@ namespace Game
             if (e.type == SDL_QUIT)
                 running = false;
 
+                 // TEST: Toggle UI mode with ESC
+        if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE)
+        {
+            if (m_mode == GameMode::Gameplay)
+                EnterUIMode();
+            else
+                ExitUIMode();
+        }
+                    // Route input based on current mode
+    if (m_mode == GameMode::UI)
+    {
+        // Future: UIManager.HandleEvent(e);
+    }
+    else
+    {
+        // Gameplay input handled by InputSystem (already ECS-based)
+    }
+
             // Future: route input to UI/Menu systems
             // Future: route input to scripting/event systems
         }
