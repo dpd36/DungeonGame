@@ -97,17 +97,49 @@ namespace ECS
                 if (health.current <= 0)
                 {
                     health.current = 0;
-                    health.alive   = false;
-
-                    // Mark state as Dead (AnimationSelectionSystem will handle visuals)
-                    if (components.Has<PlayerStateComponent>(e))
+                
+                    if (health.alive)
                     {
-                        auto& state = components.Get<PlayerStateComponent>(e);
-                        state.previousState = state.state;
-                        state.state = PlayerState::Dead;
-                        state.stateTimer = 0.0f;
+                        health.alive = false;
+                
+                        if (components.Has<PlayerStateComponent>(e))
+                        {
+                            auto& state = components.Get<PlayerStateComponent>(e);
+                            state.previousState = state.state;
+                            state.state = PlayerState::Dead;
+                            state.stateTimer = 0.0f;
+                        }
+                
+                        if (components.Has<FacingComponent>(e))
+                        {
+                            auto& face = components.Get<FacingComponent>(e);
+                
+                            using D = Game::Direction::Type;
+                            switch (face.dir)
+                            {
+                                case D::NorthEast:
+                                case D::East:
+                                case D::SouthEast:
+                                    face.dir = D::East;
+                                    break;
+                
+                                case D::NorthWest:
+                                case D::West:
+                                case D::SouthWest:
+                                    face.dir = D::West;
+                                    break;
+                
+                                default:
+                                    face.dir = D::East;
+                                    break;
+                            }
+                
+                            face.previousDir = face.dir;
+                            face.justChangedDirection = false;
+                            face.turnTimer = 0.0f;
+                        }
                     }
-
+                
                     components.Remove<DamageEventComponent>(e);
                     return;
                 }
