@@ -117,6 +117,16 @@ namespace ECS
                 if (!components.Has<TransformComponent>(e))
                     return;
         
+                if (components.Has<HealthComponent>(e))
+                {
+                    auto& health = components.Get<HealthComponent>(e);
+                    if (!health.alive)
+                    {
+                        hb.active = false;
+                        return;
+                    }
+                }
+                    
                 // Lifetime countdown
                 if (hb.lifetime > 0.0f)
                 {

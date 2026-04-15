@@ -16,6 +16,7 @@
 #include "ECS/Components/AITargetComponent.h"
 #include "ECS/Components/CombatStatsComponent.h"
 #include "ECS/Components/HitboxComponent.h"
+#include "ECS/Components/HealthComponent.h"
 
 #include "Engine/Rendering/Direction.h"
 
@@ -139,6 +140,22 @@ namespace ECS
                         vision->loseSightTimer += dt;
                         if (vision->loseSightTimer > vision->loseSightTime)
                             seesPlayer = false;
+                    }
+                }
+
+                if (components.Has<HealthComponent>(e))
+                {
+                    auto& health = components.Get<HealthComponent>(e);
+                    if (!health.alive)
+                    {
+                        phys.vx = 0.0f;
+                        phys.ax = 0.0f;
+                        phys.ay = 0.0f;
+
+                        if (hitbox)
+                            hitbox->active = false;
+
+                        return;
                     }
                 }
 
