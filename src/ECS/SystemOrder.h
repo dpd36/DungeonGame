@@ -66,5 +66,6 @@ namespace SystemOrder
     // CAMERA + RENDER
     // ---------------------------------------------------------------------
     static constexpr int Camera           = 600;
+    static constexpr int UI               = 650;  // Render UI after world, before final render
     static constexpr int Renderer         = 700;
 }
