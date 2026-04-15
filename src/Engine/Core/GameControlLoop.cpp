@@ -380,7 +380,14 @@ namespace Game
         renderer->Clear();
         
         systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
-
+         // UI is drawn on top of the world only when UI mode is active.
+        // This supports the task by keeping rendering active while gameplay is frozen.
+        if (m_mode == GameMode::UI && uiManager)
+        {
+            uiManager->Render(renderer,
+                              renderer->GetLogicalWidth(),
+                              renderer->GetLogicalHeight());
+        }
         DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
         renderer->Present();
     }
@@ -429,7 +436,9 @@ namespace Game
     }
     void GameControlLoop::EnterUIMode()
 {
+    // Switches into UI mode and clears leftover physics time.
     m_mode = GameMode::UI;
+    accumulator = 0.0f;
 }
 
 // Switches the game into UI mode.
@@ -437,7 +446,9 @@ namespace Game
 
 void GameControlLoop::ExitUIMode()
 {
+    // Returns to gameplay mode and clears leftover physics time.
     m_mode = GameMode::Gameplay;
+    accumulator = 0.0f;
 }
 
 // Returns the game back to normal gameplay mode.
