@@ -292,6 +292,8 @@ namespace Game
                                     *g_SystemLoader,
                                     tilemap);
         }
+//EnterUIMode(); 
+
 
         return true;
     }
@@ -312,11 +314,17 @@ namespace Game
 
             ProcessInput();
 
+            // Only run physics in gameplay mode
+            // Skips physics when in UI mode to freeze gameplay state.
+            // Rendering still runs so UI + world remain visible.
+         if (m_mode == GameMode::Gameplay)
+        {
             while (accumulator >= PHYSICS_STEP)
             {
                 FixedUpdate(PHYSICS_STEP);
                 accumulator -= PHYSICS_STEP;
             }
+        }
 
             Update(dt);
             Render();
@@ -343,8 +351,19 @@ namespace Game
         }
 
         // FUTURE: EventSystem, ScriptingSystem, AudioSystem, WeatherSystem, etc.
+        // Only run gameplay logic in Gameplay mode
+        // Prevents AI, combat, movement, etc. from updating in UI mode.
+        // ensures gameplay is completely frozen.
+        if (m_mode == GameMode::Gameplay)
+        {
+            systemManager.UpdateLogicSystems(g_EntityRegistry, g_ComponentManager, dt);
+        }
+        else {}
 
-        systemManager.UpdateLogicSystems(g_EntityRegistry, g_ComponentManager, dt);
+        g_ComponentManager.CleanupDestroyedEntities(g_EntityRegistry);
+
+// Removes components belonging to destroyed entities.
+// Prevents renderer from accessing invalid memory.
     }
 
     void GameControlLoop::FixedUpdate(float fixedDt)
