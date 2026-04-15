@@ -1,0 +1,97 @@
+#ifndef UIScreen_h
+#define UIScreen_h
+
+// Forward declarations to avoid heavy includes.
+// UIScreen interacts with these systems but does not own them.
+namespace Game
+{
+    class RendererSystem;   // Game-level renderer (not ECS)
+}
+
+namespace ECS
+{
+    class InputSystem;      // Input routing (not owned)
+}
+
+// ============================================================================
+//  UIScreen
+// ----------------------------------------------------------------------------
+//  Abstract base class for all UI screens in the game.
+//
+//  A UIScreen represents a single UI layer such as:
+//    - Pause menu
+//    - Inventory screen
+//    - Dialogue window
+//    - Settings menu
+//    - HUD overlays (if implemented as screens)
+//
+//  UIManager maintains a stack of UIScreens. Only the top screen is active.
+//  UIScreen defines the lifecycle and behavior that UIManager drives:
+//
+//    OnEnter()   - Called when the screen becomes active.
+//    OnExit()    - Called when the screen is removed.
+//    OnUpdate()  - Per-frame logic.
+//    OnInput()   - Input handling via InputSystem.
+//    OnRender()  - Rendering via RendererSystem.
+//
+//  Architectural Notes:
+//  - UIScreen is GAME-LEVEL UI, not engine-level.
+//  - UIScreen does NOT know about SDL directly.
+//  - UIScreen does NOT own InputSystem or RendererSystem.
+//  - UIScreen is intentionally minimal; concrete screens implement behavior.
+// ============================================================================
+class UIScreen
+{
+protected:
+    UIScreen() = default;
+
+public:
+    virtual ~UIScreen() = default;
+
+    // ------------------------------------------------------------------------
+    // Lifecycle: Enter
+    // ------------------------------------------------------------------------
+    // Called when the screen is pushed onto the UIManager stack.
+    // Use this to initialize UI state, load resources, or reset timers.
+    virtual void OnEnter() {}
+
+    // ------------------------------------------------------------------------
+    // Lifecycle: Exit
+    // ------------------------------------------------------------------------
+    // Called when the screen is popped from the UIManager stack.
+    // Use this to clean up UI state or release temporary resources.
+    virtual void OnExit() {}
+
+    // ------------------------------------------------------------------------
+    // Update
+    // ------------------------------------------------------------------------
+    // Pure virtual: every screen must implement its update logic.
+    //
+    // dT = delta time in seconds.
+    //
+    // Typical uses:
+    // - Animating UI elements
+    // - Updating timers
+    // - Driving transitions
+    virtual void OnUpdate(float dT) = 0;
+
+    // ------------------------------------------------------------------------
+    // Input Handling
+    // ------------------------------------------------------------------------
+    // Called once per frame with the injected InputSystem.
+    //
+    // Default implementation does nothing.
+    // Override this to handle UI-specific input (buttons, navigation, etc.).
+    virtual void OnInput(ECS::InputSystem* inputSystem) {}
+
+    // ------------------------------------------------------------------------
+    // Rendering
+    // ------------------------------------------------------------------------
+    // Pure virtual: every screen must implement its rendering logic.
+    //
+    // RendererSystem is the game-level renderer that wraps Engine::Renderer.
+    // Screens should use RendererSystem to draw UI elements.
+    virtual void OnRender(Game::RendererSystem* rendererSystem) = 0;
+};
+
+#endif // UIScreen_h

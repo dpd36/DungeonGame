@@ -12,9 +12,9 @@
  *   • Variable-step logic loop
  *   • Rendering pipeline
  *   • Runtime entity spawning (SpawnConductor)
+ *   • UI runtime system (UIManager + UIScreens)
  *   • Future: event-driven systems (triggers, timers, scripts)
  *   • Future: audio system
- *   • Future: UI system + game menus
  *
  * GameLoader performs static world construction and produces a LoadedGame.
  * GameControlLoop consumes that LoadedGame and becomes the authoritative
@@ -54,13 +54,18 @@
  * AudioSystem will run in Update() before rendering.
  *
  * ---------------------------------------------------------------------------
- * 3. UI SYSTEM (FUTURE — RENDERING PHASE)
+ * 3. UI SYSTEM (CURRENT + FUTURE — RENDERING PHASE)
  * ---------------------------------------------------------------------------
  * UI is a runtime overlay system:
- *   • HUD (health, mana, stamina)
- *   • Inventory UI
- *   • Dialogue boxes
- *   • Quest log
+ *   • CURRENT:
+ *       - UIManager + UIScreen stack
+ *       - UI mode that freezes gameplay logic/physics
+ *       - UI overlay rendering after world, before DebugOverlay
+ *   • FUTURE:
+ *       - HUD (health, mana, stamina)
+ *       - Inventory UI
+ *       - Dialogue boxes
+ *       - Quest log
  *
  * Runs AFTER world rendering, BEFORE DebugOverlay.
  *
@@ -187,6 +192,7 @@
 #include "ECS/Systems/PhysicsPostSystem.h"
 #include "ECS/Systems/PhysicsMovementSystem.h"
 
+#include "Game/UI/UIManager.h"
 #include "Game/World/SpawnConductor.h"
 #include "Game/World/Spawner.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
@@ -215,13 +221,23 @@ namespace Game
     GameControlLoop::GameControlLoop(Engine::Renderer* renderer)
         : renderer(renderer)
         , tilemap()
+        , uiManager(nullptr)
+        , m_mode(GameMode::Gameplay)
+        , running(false)
+        , accumulator(0.0f)
     {
         prevCounter = SDL_GetPerformanceCounter();
         freq        = static_cast<double>(SDL_GetPerformanceFrequency());
     }
 
     // ============================================================================
-    // INITIALIZATION -  Game Control Loop 
+    // Init
+    // ----------------------------------------------------------------------------
+    // Registers all ECS systems, wires renderer and camera, constructs the
+    // UIManager, and processes static spawns from the LoadedGame.
+    //
+    // UIManager is a GAME-LEVEL runtime system, not an ECS system. It is owned
+    // directly by GameControlLoop and updated/rendered explicitly.
     // ============================================================================
     bool GameControlLoop::Init(LoadedGame game,
                                SystemLoader* systemLoader)
@@ -232,11 +248,6 @@ namespace Game
             g_ComponentManager,
             renderer->GetTextureManager()
         );
-                uiManager = std::make_unique<Game::UIManager>();
-
-        // Starts the UI system used only for UI mode.
-
-
 
         Log::Info("GameLoop","[GameLoop] Entering game loop init...");
         DebugOverlay::Get().ApplyConfig(DebugConfig::Get());
@@ -248,7 +259,8 @@ namespace Game
         int screenW = renderer->GetLogicalWidth();
         int screenH = renderer->GetLogicalHeight();
 
-        systemManager.AddSystem<InputSystem>(SystemOrder::Input);
+        auto& inputSystem =
+            systemManager.AddSystem<InputSystem>(SystemOrder::Input);
         systemManager.AddSystem<NetworkSystem>(SystemOrder::Network);
         systemManager.AddSystem<AISystem>(SystemOrder::AI);
         systemManager.AddSystem<PhysicsMovementSystem>(SystemOrder::PhysicsMovement);
@@ -273,7 +285,6 @@ namespace Game
                 static_cast<float>(screenW),
                 static_cast<float>(screenH));
         cameraSystem.SetCamera(&camera);
-
         cameraSystem.SetViewportSource(renderer);
 
         auto& rendererSystem =
@@ -283,7 +294,16 @@ namespace Game
         rendererSystem.SetWorld(&worldGrid);
         rendererSystem.SetTileRenderer(renderer->GetTileRenderer());
 
+        // ------------------------------------------------------------------------
+        // UIManager wiring (GAME-LEVEL, not an ECS system)
+        // ------------------------------------------------------------------------
+        uiManagerInstance = std::make_unique<Game::UIManager>();
+        uiManagerInstance->SetInputSystem(&inputSystem);
+        uiManagerInstance->SetRendererSystem(&rendererSystem);
+        uiManager = uiManagerInstance.get();
+
         Log::Debug("GameControlLoop::Init - ECS systems registered with pre-loaded world");
+        Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
 
         // STATIC SPAWNS
         Log::Info("GameLoop", "Processing static spawns from LoadedGame...");
@@ -296,12 +316,19 @@ namespace Game
                                     *g_SystemLoader,
                                     tilemap);
         }
-//EnterUIMode(); 
-
 
         return true;
     }
 
+    // ============================================================================
+    // Run
+    // ----------------------------------------------------------------------------
+    // Main runtime loop:
+    //   - Processes input
+    //   - Runs fixed-step physics in Gameplay mode
+    //   - Runs logic or UI depending on GameMode
+    //   - Renders world + UI + debug overlay
+    // ============================================================================
     void GameControlLoop::Run()
     {
         running     = true;
@@ -318,17 +345,15 @@ namespace Game
 
             ProcessInput();
 
-            // Only run physics in gameplay mode
-            // Skips physics when in UI mode to freeze gameplay state.
-            // Rendering still runs so UI + world remain visible.
-         if (m_mode == GameMode::Gameplay)
-        {
-            while (accumulator >= PHYSICS_STEP)
+            // Physics only runs in Gameplay mode.
+            if (m_mode == GameMode::Gameplay)
             {
-                FixedUpdate(PHYSICS_STEP);
-                accumulator -= PHYSICS_STEP;
+                while (accumulator >= PHYSICS_STEP)
+                {
+                    FixedUpdate(PHYSICS_STEP);
+                    accumulator -= PHYSICS_STEP;
+                }
             }
-        }
 
             Update(dt);
             Render();
@@ -337,86 +362,141 @@ namespace Game
         Shutdown();
     }
 
+    // ============================================================================
+    // Update
+    // ----------------------------------------------------------------------------
+    // Gameplay mode:
+    //   - Processes dynamic spawns
+    //   - Runs ECS logic systems
+    //
+    // UI mode:
+    //   - Skips gameplay logic
+    //   - Runs UIManager::Update() to drive UIScreens
+    //
+    // In both modes:
+    //   - Cleans up destroyed entities
+    // ============================================================================
     void GameControlLoop::Update(float dt)
     {
-        // Only process runtime spawns during gameplay.
         if (m_mode == GameMode::Gameplay)
         {
-        // DYNAMIC SPAWNS
-        if (g_Spawner.HasPending())
-        {
-            auto pending = g_Spawner.Consume();
-            for (const auto& req : pending)
+            // DYNAMIC SPAWNS
+            if (g_Spawner.HasPending())
             {
-                SpawnConductor::Execute(req,
-                                        g_EntityRegistry,
-                                        g_ComponentManager,
-                                        *entityLoader,
-                                        *g_SystemLoader,
-                                        tilemap);
+                auto pending = g_Spawner.Consume();
+                for (const auto& req : pending)
+                {
+                    SpawnConductor::Execute(req,
+                                            g_EntityRegistry,
+                                            g_ComponentManager,
+                                            *entityLoader,
+                                            *g_SystemLoader,
+                                            tilemap);
+                }
             }
-        }
 
-        // FUTURE: EventSystem, ScriptingSystem, AudioSystem, WeatherSystem, etc.
-        // Only run gameplay logic in Gameplay mode
-        // Prevents AI, combat, movement, etc. from updating in UI mode.
-        // ensures gameplay is completely frozen.
-        // This supports the task by freezing AI, combat, movement, and similar systems in UI mode.
+            // FUTURE: EventSystem, ScriptingSystem, AudioSystem, WeatherSystem, etc.
             systemManager.UpdateLogicSystems(g_EntityRegistry, g_ComponentManager, dt);
         }
+        else if (m_mode == GameMode::UI && uiManager)
+        {
+            // Only UI logic runs in UI mode; gameplay is frozen.
+            uiManager->Update(dt);
+        }
 
-        //only removes entities already marked for destruction.
-        // This helps keep ECS storage valid and avoids stale component data.
+        // Cleanup destroyed entities in both modes.
         g_ComponentManager.CleanupDestroyedEntities(g_EntityRegistry);
     }
 
+    // ============================================================================
+    // FixedUpdate
+    // ----------------------------------------------------------------------------
+    // Runs fixed-step systems (physics, etc.). Only called while in Gameplay
+    // mode from Run(), never in UI mode.
+    // ============================================================================
     void GameControlLoop::FixedUpdate(float fixedDt)
     {
         systemManager.UpdateAll(g_EntityRegistry, g_ComponentManager, fixedDt);
     }
 
+    // ============================================================================
+    // Render
+    // ----------------------------------------------------------------------------
+    // Render order:
+    //   1. World (RendererSystem via ECS)
+    //   2. UI overlay + UI screens (UI mode only)
+    //   3. DebugOverlay
+    //   4. Present
+    //
+    // UI overlay is drawn using Engine::Renderer directly, while UIScreens
+    // render via RendererSystem inside UIManager::Update().
+    // ============================================================================
     void GameControlLoop::Render() const
     {
         renderer->Clear();
-        
+
+        // World rendering (always runs)
         systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
-         // UI is drawn on top of the world only when UI mode is active.
-        // This supports the task by keeping rendering active while gameplay is frozen.
+
+        // UI overlay on top of world when in UI mode
         if (m_mode == GameMode::UI && uiManager)
         {
-            uiManager->Render(renderer,
-                              renderer->GetLogicalWidth(),
-                              renderer->GetLogicalHeight());
+            uiManager->RenderOverlay(renderer,
+                                     renderer->GetLogicalWidth(),
+                                     renderer->GetLogicalHeight());
         }
+
         DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
         renderer->Present();
     }
 
+    // ============================================================================
+    // ProcessInput
+    // ----------------------------------------------------------------------------
+    // Input routing:
+    //   - SDL_QUIT: exits the game loop.
+    //   - UI mode:
+    //       • Events are routed to UIManager::HandleEvent().
+    //       • If UI consumes the event, gameplay does NOT see it.
+    //       • UI mode exits only when UIManager has no active screens.
+    //   - Gameplay mode:
+    //       • ESC enters UI mode.
+    //       • All other input is handled by InputSystem in ECS.
+    // ============================================================================
     void GameControlLoop::ProcessInput()
     {
         SDL_Event e;
         while (SDL_PollEvent(&e))
         {
-            if (e.type == SDL_QUIT){
+            if (e.type == SDL_QUIT)
+            {
                 running = false;
                 continue;
             }
 
-            // While in UI mode, input is routed to the UI manager first.
-            // This supports the task by giving UI mode its own input path.
-            if (m_mode == GameMode::UI)
+            // While in UI mode, route input to UIManager first.
+            if (m_mode == GameMode::UI && uiManager)
             {
-                if (uiManager && uiManager->HandleEvent(e))
+                const bool consumed = uiManager->HandleEvent(e);
+
+                if (consumed)
                 {
-                    ExitUIMode();
+                    // Exit UI mode only when no screens remain.
+                    if (!uiManager->HasActiveScreen())
+                    {
+                        ExitUIMode();
+                    }
+                    continue;
                 }
 
+                // If not consumed, we currently do not forward to gameplay.
+                // (Hybrid UI/gameplay input can be added later if needed.)
                 continue;
             }
 
-            // Enter UI mode from gameplay using ESC.
-            // repeat == 0 prevents accidental rapid toggling if the key is held down.
-            if (e.type == SDL_KEYDOWN &&
+            // Gameplay mode: ESC enters UI mode.
+            if (m_mode == GameMode::Gameplay &&
+                e.type == SDL_KEYDOWN &&
                 e.key.repeat == 0 &&
                 e.key.keysym.sym == SDLK_ESCAPE)
             {
@@ -424,8 +504,8 @@ namespace Game
                 continue;
             }
 
-            // Gameplay input still flows normally outside UI mode.
-            // ECS gameplay systems remain responsible for actual gameplay behavior.
+            // All other gameplay input is handled by InputSystem in ECS
+            // during systemManager.UpdateLogicSystems().
         }
     }
 
@@ -440,31 +520,37 @@ namespace Game
         //
         // The overlay will be drawn AFTER world rendering and BEFORE UI.
     }
+
+    // ============================================================================
+    // EnterUIMode / ExitUIMode
+    // ----------------------------------------------------------------------------
+    // EnterUIMode:
+    //   - Switches to UI mode.
+    //   - Clears physics accumulator to avoid time drift.
+    //   - FUTURE: Pushes an initial UIScreen (e.g., PauseMenuScreen).
+    //
+    // ExitUIMode:
+    //   - Returns to Gameplay mode.
+    //   - Clears physics accumulator.
+    //   - Gameplay logic and physics resume.
+    // ============================================================================
     void GameControlLoop::EnterUIMode()
-{
-    // Switches into UI mode and clears leftover physics time.
-    m_mode = GameMode::UI;
-    accumulator = 0.0f;
-}
+    {
+        m_mode = GameMode::UI;
+        accumulator = 0.0f;
 
-// Switches the game into UI mode.
-// Freezes gameplay systems but keeps rendering active.
+        // FUTURE: Push a default UI screen here, e.g.:
+        // uiManager->PushScreen(std::make_shared<PauseMenuScreen>());
+    }
 
-void GameControlLoop::ExitUIMode()
-{
-    // Returns to gameplay mode and clears leftover physics time.
-    m_mode = GameMode::Gameplay;
-    accumulator = 0.0f;
-}
-
-// Returns the game back to normal gameplay mode.
-// Re-enables physics and logic updates.
-
+    void GameControlLoop::ExitUIMode()
+    {
+        m_mode = GameMode::Gameplay;
+        accumulator = 0.0f;
+    }
 
     void GameControlLoop::Shutdown()
     {
         running = false;
     }
-
 }
-
