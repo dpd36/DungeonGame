@@ -161,6 +161,9 @@
 
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/Rendering/Camera.h"
+#include "Engine/UI/UIManager.h"
+
+
 
 #include "Game/System/SystemLoader/SystemLoader.h"
 #include "Game/World/EntityLoader.h"
@@ -193,7 +196,7 @@ namespace Game
     };
 
     // Current mode (default = gameplay)
-    GameMode m_mode = GameMode::Gameplay;
+    GameMode GetMode() const { return m_mode; }
 
     private:
         void ProcessInput();
@@ -213,8 +216,12 @@ namespace Game
         Game::WorldGrid worldGrid;
         std::unique_ptr<Game::TilemapCollision> collisionOracle;
         std::unique_ptr<Game::EntityLoader> entityLoader;
+         std::unique_ptr<Game::UIManager> uiManager;
 
         Engine::Camera camera;
+
+        // prevent random systems from changing runtime state directly.
+         GameMode m_mode = GameMode::Gameplay;
 
         bool   running      = false;
         float  accumulator  = 0.0f;
