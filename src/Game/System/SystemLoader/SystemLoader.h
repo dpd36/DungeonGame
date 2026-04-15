@@ -83,6 +83,8 @@ namespace Game
         // Access to preloaded entity templates
         const json* GetEntityTemplate(int id) const;
 
+        const EntityDataIndex& GetEntityDataIndex() const { return entityIndex; }
+
         static const LayerRegistry& GetLayerRegistry();
 
     private:

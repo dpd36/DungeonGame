@@ -53,12 +53,14 @@
 #include "ECS/System.h"
 #include "ECS/EntityRegistry.h"
 #include "ECS/ComponentManager.h"
+#include "ECS/SystemOrder.h"
 
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/CorpseComponent.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/FacingComponent.h"
+#include "Game/System/SystemLoader/LoadEntityDataIndex.h"
 
 #include "Engine/Rendering/TextureManager.h"
 
@@ -67,20 +69,20 @@ namespace ECS
     class CorpseSystem : public System
     {
     public:
-        CorpseSystem(ECS::ComponentManager& components,
-                     Game::TextureManager& textureManager)
-            : ECS::System(ECS::SystemPhase::Logic)
-            , m_components(components)
-            , m_textureManager(textureManager) {}
+        CorpseSystem(Game::TextureManager& textureManager,
+                     const Game::EntityDataIndex& entityIndex)
+            : System(SystemPhase::Logic)
+            , m_textureManager(textureManager)
+            , m_entityIndex(entityIndex)
+        {
+        }
 
         void Update(EntityRegistry& registry,
                     ComponentManager& components,
                     float dt) override;
 
-        void FixedUpdate(EntityRegistry&, ComponentManager&, float) override {}
-
     private:
-        ECS::ComponentManager& m_components;
-        Game::TextureManager&  m_textureManager;
+        Game::TextureManager& m_textureManager;
+        const Game::EntityDataIndex& m_entityIndex;
     };
 }

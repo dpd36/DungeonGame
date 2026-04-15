@@ -17,103 +17,170 @@
 
 #include "ECS/Systems/CorpseSystem.h"
 
+#include <vector>
+
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/CorpseComponent.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/FacingComponent.h"
 
-#include "Engine/Resources/SpriteDataLoader.h"
 #include "Engine/Rendering/Direction.h"
+#include "Engine/Rendering/SpriteSheetCache.h"
 #include "Engine/Core/Logging/Log.h"
+
+#include "Game/System/SystemLoader/LoadSpriteData.h"
 
 namespace ECS
 {
+    static Game::Direction::Type ToHorizontal(Game::Direction::Type dir)
+    {
+        using D = Game::Direction::Type;
 
-void CorpseSystem::Update(EntityRegistry& registry,
-                          ComponentManager& components,
-                          float dt)
-{
-    components.ForEach<PlayerStateComponent>(
-        [&](Entity e, PlayerStateComponent& state)
+        switch (dir)
         {
-            // Only process entities whose death animation has finished
-            if (state.state != PlayerState::DeadFinished)
-                return;
+            case D::NorthEast:
+            case D::East:
+            case D::SouthEast:
+                return D::East;
 
-            // Must have corpse metadata + transform
-            if (!components.Has<CorpseComponent>(e) ||
-                !components.Has<TransformComponent>(e))
-                return;
+            case D::NorthWest:
+            case D::West:
+            case D::SouthWest:
+                return D::West;
 
-            auto& corpseData = components.Get<CorpseComponent>(e);
-            auto& tr         = components.Get<TransformComponent>(e);
+            default:
+                return D::East;
+        }
+    }
 
-            // ------------------------------------------------------------
-            // Spawn corpse entity
-            // ------------------------------------------------------------
-            Entity corpse = registry.Create();
+    void CorpseSystem::Update(EntityRegistry& registry,
+                            ComponentManager& components,
+                            float dt)
+    {
+        (void)dt;
 
-            // Copy transform
-            components.Add<TransformComponent>(corpse, tr);
+        std::vector<Entity> toDestroy;
 
-            // ------------------------------------------------------------
-            // Create corpse sprite
-            // ------------------------------------------------------------
-            SpriteComponent sprite{};
-
-            // SpriteDataLoader requires a root path; corpseData.spriteData
-            // is already parsed JSON, so we pass empty root.
-            Game::SpriteDataLoader loader(&m_textureManager, "");
-
-            auto animations = loader.LoadSpriteData(corpseData.spriteData);
-
-            sprite.animations       = animations;
-            sprite.currentAnimation = corpseData.animation;
-
-            if (sprite.animations.count(sprite.currentAnimation))
-                sprite.sheet = &sprite.animations[sprite.currentAnimation];
-            else
-                sprite.sheet = nullptr;
-
-            sprite.currentFrame = 0;
-            sprite.frameTimer   = 0.0f;
-
-            components.Add<SpriteComponent>(corpse, sprite);
-
-            // ------------------------------------------------------------
-            // Apply directional corpse animation
-            // ------------------------------------------------------------
-            if (components.Has<FacingComponent>(e))
+        components.ForEach<PlayerStateComponent>(
+            [&](Entity e, PlayerStateComponent& state)
             {
-                auto& face = components.Get<FacingComponent>(e);
-                components.Add<FacingComponent>(corpse, face);
+                if (state.state != PlayerState::DeadFinished)
+                    return;
 
-                auto& corpseSprite = components.Get<SpriteComponent>(corpse);
+                if (!components.Has<CorpseComponent>(e) ||
+                    !components.Has<TransformComponent>(e))
+                {
+                    return;
+                }
 
-                std::string anim =
-                    (face.dir == Game::Direction::East)
+                auto& corpseData = components.Get<CorpseComponent>(e);
+
+                if (corpseData.spawned)
+                    return;
+                
+                auto& tr         = components.Get<TransformComponent>(e);
+
+                const Game::EntityDataEntry* entry =
+                    m_entityIndex.Get(corpseData.spriteID);
+
+                if (!entry)
+                {
+                    Log::Error("CorpseSystem",
+                            "No EntityDataEntry found for corpse spriteID '%s'",
+                            corpseData.spriteID.c_str());
+                    return;
+                }
+
+                const auto& sheetMap = Game::GetSheetsForEntity(entry->id);
+                if (sheetMap.empty())
+                {
+                    Log::Error("CorpseSystem",
+                            "No cached sprite sheets found for corpse spriteID '%s' (entity id %d)",
+                            corpseData.spriteID.c_str(),
+                            entry->id);
+                    return;
+                }
+
+                Entity corpse = registry.Create();
+
+                // Copy transform
+                components.Add<TransformComponent>(corpse, tr);
+
+                Game::Direction::Type corpseDir = Game::Direction::East;
+
+                if (components.Has<FacingComponent>(e))
+                {
+                    auto& face = components.Get<FacingComponent>(e);
+                    components.Add<FacingComponent>(corpse, face);
+                    corpseDir = ToHorizontal(face.dir);
+                }
+
+                SpriteComponent sprite{};
+
+                if (components.Has<SpriteComponent>(e))
+                {
+                    const auto& sourceSprite = components.Get<SpriteComponent>(e);
+
+                    sprite.scaleX = sourceSprite.scaleX;
+                    sprite.scaleY = sourceSprite.scaleY;
+                    sprite.rotation = sourceSprite.rotation;
+                    sprite.pivotX = sourceSprite.pivotX;
+                    sprite.pivotY = sourceSprite.pivotY;
+                    sprite.feetOffsetFromBottom = sourceSprite.feetOffsetFromBottom;
+                }
+
+                // Bind cached animations exactly like EntityLoader does
+                for (const auto& [animName, sheetName] : sheetMap)
+                {
+                    const Game::SpriteSheet* sheet =
+                        Game::SpriteSheetCache::Get(sheetName);
+
+                    if (sheet)
+                        sprite.animations[animName] = *sheet;
+                }
+
+                const std::string directionalAnim =
+                    (corpseDir == Game::Direction::East)
                     ? corpseData.animation + "_east"
                     : corpseData.animation + "_west";
 
-                if (corpseSprite.animations.count(anim))
+                if (sprite.animations.count(directionalAnim))
                 {
-                    corpseSprite.currentAnimation = anim;
-                    corpseSprite.sheet = &corpseSprite.animations[anim];
+                    sprite.currentAnimation = directionalAnim;
+                    sprite.sheet = &sprite.animations[directionalAnim];
                 }
+                else if (sprite.animations.count(corpseData.animation))
+                {
+                    sprite.currentAnimation = corpseData.animation;
+                    sprite.sheet = &sprite.animations[corpseData.animation];
+                }
+                else
+                {
+                    Log::Error("CorpseSystem",
+                            "Corpse animation '%s' not found for spriteID '%s'",
+                            directionalAnim.c_str(),
+                            corpseData.spriteID.c_str());
+                    return;
+                }
+
+                sprite.lastAnimation = "";
+                sprite.currentFrame  = 0;
+                sprite.frameTimer    = 0.0f;
+
+                components.Add<SpriteComponent>(corpse, sprite);
+
+                Log::Debug("CorpseSystem: Spawned corpse entity " +
+                        std::to_string(corpse.id) +
+                        " from dead entity " +
+                        std::to_string(e.id));
+
+                corpseData.spawned = true;
+                toDestroy.push_back(e);
             }
-
-            Log::Debug("CorpseSystem: Spawned corpse entity " +
-                       std::to_string(corpse.id) +
-                       " from dead entity " +
-                       std::to_string(e.id));
-
-            // ------------------------------------------------------------
-            // Destroy original entity
-            // ------------------------------------------------------------
+        );
+ 
+        for (Entity e : toDestroy)
             registry.Destroy(e);
-        }
-    );
+    }
 }
-
-} // namespace ECS
