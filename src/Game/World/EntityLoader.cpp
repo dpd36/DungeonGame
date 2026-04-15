@@ -396,6 +396,19 @@ namespace Game
         }
 
         m_components.Add(e, c);
+ // Now that the SpriteComponent lives inside ECS storage, it is safe to point
+// to its own internal animations map.
+auto& storedSprite = m_components.Get<ECS::SpriteComponent>(e);
+
+if (!storedSprite.currentAnimation.empty())
+{
+    auto it = storedSprite.animations.find(storedSprite.currentAnimation);
+    storedSprite.sheet = (it != storedSprite.animations.end()) ? &it->second : nullptr;
+}
+else
+{
+    storedSprite.sheet = nullptr;
+}
     }
 
     // ============================================================================
