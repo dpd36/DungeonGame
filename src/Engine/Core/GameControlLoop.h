@@ -185,12 +185,23 @@ namespace Game
 
         void Run();
         void Shutdown();
+        
+    enum class GameMode
+    {
+    Gameplay,
+    UI
+    };
+
+    // Current mode (default = gameplay)
+    GameMode m_mode = GameMode::Gameplay;
 
     private:
         void ProcessInput();
         void Update(float dt);
         void FixedUpdate(float fixedDt);
         void Render() const;
+        void EnterUIMode();
+        void ExitUIMode();
 
         // Currently a no-op; kept for future spawn debug overlays
         void DrawSpawnDebugOverlay(SDL_Renderer* sdlRenderer) const;
