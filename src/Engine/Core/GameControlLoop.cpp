@@ -232,6 +232,10 @@ namespace Game
             g_ComponentManager,
             renderer->GetTextureManager()
         );
+                uiManager = std::make_unique<Game::UIManager>();
+
+        // Starts the UI system used only for UI mode.
+
 
 
         Log::Info("GameLoop","[GameLoop] Entering game loop init...");
@@ -335,6 +339,9 @@ namespace Game
 
     void GameControlLoop::Update(float dt)
     {
+        // Only process runtime spawns during gameplay.
+        if (m_mode == GameMode::Gameplay)
+        {
         // DYNAMIC SPAWNS
         if (g_Spawner.HasPending())
         {
@@ -354,16 +361,13 @@ namespace Game
         // Only run gameplay logic in Gameplay mode
         // Prevents AI, combat, movement, etc. from updating in UI mode.
         // ensures gameplay is completely frozen.
-        if (m_mode == GameMode::Gameplay)
-        {
+        // This supports the task by freezing AI, combat, movement, and similar systems in UI mode.
             systemManager.UpdateLogicSystems(g_EntityRegistry, g_ComponentManager, dt);
         }
-        else {}
 
+        //only removes entities already marked for destruction.
+        // This helps keep ECS storage valid and avoids stale component data.
         g_ComponentManager.CleanupDestroyedEntities(g_EntityRegistry);
-
-// Removes components belonging to destroyed entities.
-// Prevents renderer from accessing invalid memory.
     }
 
     void GameControlLoop::FixedUpdate(float fixedDt)
