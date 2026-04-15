@@ -1,7 +1,15 @@
 #ifndef UIScreen_h
 #define UIScreen_h
 
-#include <SDL.h>
+namespace Game
+{
+    class RendererSystem;
+}
+
+namespace ECS
+{
+    class InputSystem;
+}
 
 class UIScreen
 {
