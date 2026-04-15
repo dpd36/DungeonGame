@@ -1,7 +1,6 @@
 #include "Game/UI/DummyScreen.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include <string>
-#include <iostream>
 
 DummyScreen::DummyScreen(const char* screenName)
     : name(screenName)
@@ -16,21 +15,32 @@ DummyScreen::~DummyScreen()
     Game::DebugOverlay::Get().LogInfo("DummyScreen", msg.c_str());
 }
 
-void DummyScreen::Update(float dT)
+void DummyScreen::OnEnter()
 {
-    std::string msg = "DummyScreen[" + std::string(name) + "] Update(dT=" + std::to_string(dT) + ")";
+    std::string msg = "DummyScreen[" + std::string(name) + "] OnEnter()";
+    Game::DebugOverlay::Get().LogInfo("DummyScreen", msg.c_str());
+}
+
+void DummyScreen::OnExit()
+{
+    std::string msg = "DummyScreen[" + std::string(name) + "] OnExit()";
+    Game::DebugOverlay::Get().LogInfo("DummyScreen", msg.c_str());
+}
+
+void DummyScreen::OnUpdate(float dT)
+{
+    std::string msg = "DummyScreen[" + std::string(name) + "] OnUpdate(dT=" + std::to_string(dT) + ")";
     Game::DebugOverlay::Get().LogInfo("DummyScreen", msg);
 }
 
-void DummyScreen::Render(SDL_Renderer* renderer)
+void DummyScreen::OnInput(ECS::InputSystem* inputSystem)
 {
-    std::string msg = "DummyScreen[" + std::string(name) + "] Render()";
+    std::string msg = "DummyScreen[" + std::string(name) + "] OnInput()";
     Game::DebugOverlay::Get().LogInfo("DummyScreen", msg);
 }
 
-bool DummyScreen::HandleInput(const SDL_Event& event)
+void DummyScreen::OnRender(Game::RendererSystem* rendererSystem)
 {
-    std::string msg = "DummyScreen[" + std::string(name) + "] HandleInput(type=" + std::to_string(event.type) + ")";
+    std::string msg = "DummyScreen[" + std::string(name) + "] OnRender()";
     Game::DebugOverlay::Get().LogInfo("DummyScreen", msg);
-    return false; // Not consuming input
 }
