@@ -234,10 +234,6 @@ namespace Game
             renderer->GetTextureManager()
         );
 
-        // Initialize UIManager (no file I/O here - all loading is SystemLoader's responsibility)
-        uiManager = std::make_unique<UIManager>();
-        Log::Info("GameLoop", "[GameLoop] UIManager initialized");
-
         Log::Info("GameLoop","[GameLoop] Entering game loop init...");
         DebugOverlay::Get().ApplyConfig(DebugConfig::Get());
 
@@ -248,7 +244,8 @@ namespace Game
         int screenW = renderer->GetLogicalWidth();
         int screenH = renderer->GetLogicalHeight();
 
-        systemManager.AddSystem<InputSystem>(SystemOrder::Input);
+        auto& inputSystem =
+            systemManager.AddSystem<InputSystem>(SystemOrder::Input);
         systemManager.AddSystem<NetworkSystem>(SystemOrder::Network);
         systemManager.AddSystem<AISystem>(SystemOrder::AI);
         systemManager.AddSystem<PhysicsMovementSystem>(SystemOrder::PhysicsMovement);
@@ -283,7 +280,17 @@ namespace Game
         rendererSystem.SetWorld(&worldGrid);
         rendererSystem.SetTileRenderer(renderer->GetTileRenderer());
 
+        // Register UIManager as a runtime system
+        auto& uiManager_sys =
+            systemManager.AddSystem<UIManager>(SystemOrder::UI);
+        uiManager_sys.SetInputSystem(&inputSystem);
+        uiManager_sys.SetRendererSystem(&rendererSystem);
+        
+        // Keep reference for temporary testing (main.cpp should not use this)
+        uiManager = &uiManager_sys;
+
         Log::Debug("GameControlLoop::Init - ECS systems registered with pre-loaded world");
+        Log::Info("GameLoop", "[GameLoop] UIManager systems injected");
 
         // STATIC SPAWNS
         Log::Info("GameLoop", "Processing static spawns from LoadedGame...");
@@ -348,12 +355,6 @@ namespace Game
 
         // FUTURE: EventSystem, ScriptingSystem, AudioSystem, WeatherSystem, etc.
 
-        // UI System Update
-        if (uiManager)
-        {
-            uiManager->Update(dt);
-        }
-
         systemManager.UpdateLogicSystems(g_EntityRegistry, g_ComponentManager, dt);
     }
 
@@ -368,12 +369,6 @@ namespace Game
         
         systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
 
-        // UI System Render (renders after world, before debug overlay)
-        if (uiManager)
-        {
-            uiManager->Render(renderer->GetSDLRenderer());
-        }
-
         DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
         renderer->Present();
     }
@@ -386,13 +381,7 @@ namespace Game
             if (e.type == SDL_QUIT)
                 running = false;
 
-            // Route input to UI first (UI can consume)
-            if (uiManager && uiManager->HandleInput(e))
-            {
-                continue; // Input was consumed by UI
-            }
-
-            // Future: route input to scripting/event systems
+            // Input processing handled by InputSystem in the ECS update loop
         }
     }
 

@@ -188,9 +188,6 @@ namespace Game
         void Run();
         void Shutdown();
 
-        /// Get UIManager for pushing/popping screens
-        UIManager* GetUIManager() const { return uiManager.get(); }
-
     private:
         void ProcessInput();
         void Update(float dt);
@@ -207,7 +204,7 @@ namespace Game
         Game::WorldGrid worldGrid;
         std::unique_ptr<Game::TilemapCollision> collisionOracle;
         std::unique_ptr<Game::EntityLoader> entityLoader;
-        std::unique_ptr<UIManager> uiManager;
+        UIManager* uiManager = nullptr;  // Owned by systemManager
 
         Engine::Camera camera;
 
