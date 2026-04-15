@@ -3,7 +3,7 @@
 /**
  * ============================================================================
  * @file GameControlLoop.h
- * @brief Pure runtime loop: ECS, physics, rendering, input.
+ * @brief Pure runtime loop: ECS, physics, rendering, input, UI.
  *
  * OVERVIEW
  * --------
@@ -20,6 +20,7 @@
  *   • Rendering pipeline
  *   • Runtime entity spawning (SpawnConductor)
  *   • Input processing
+ *   • UI runtime system (UIManager + UIScreens)
  *
  * ============================================================================
  * RUNTIME SYSTEM ARCHITECTURE — FUTURE EXPANSION MAP
@@ -49,13 +50,18 @@
  *   • UI sound effects
  *
  * ---------------------------------------------------------------------------
- * 3. UI SYSTEM (FUTURE — RENDERING PHASE)
+ * 3. UI SYSTEM (CURRENT + FUTURE — RENDERING PHASE)
  * ---------------------------------------------------------------------------
  * HUD + interface rendering:
- *   • Health bars, mana, stamina
- *   • Inventory UI
- *   • Dialogue windows
- *   • Quest log
+ *   • CURRENT:
+ *       - UIManager + UIScreen stack
+ *       - UI mode that freezes gameplay logic/physics
+ *       - UI overlay rendering after world, before DebugOverlay
+ *   • FUTURE:
+ *       - Health bars, mana, stamina
+ *       - Inventory UI
+ *       - Dialogue windows
+ *       - Quest log
  *
  * Renders AFTER world, BEFORE DebugOverlay.
  *
@@ -161,6 +167,7 @@
 
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/Rendering/Camera.h"
+#include "Game/UI/UIManager.h"
 
 #include "Game/System/SystemLoader/SystemLoader.h"
 #include "Game/World/EntityLoader.h"
@@ -179,18 +186,29 @@ namespace Game
     public:
         explicit GameControlLoop(Engine::Renderer* renderer);
 
-        // Init now receives a fully loaded world from GameLoader (by value for ownership transfer)
+        // Init receives a fully loaded world from GameLoader (by value for ownership transfer)
         bool Init(Game::LoadedGame game,
-          SystemLoader* systemLoader);
+                  SystemLoader* systemLoader);
 
         void Run();
         void Shutdown();
+
+        enum class GameMode
+        {
+            Gameplay,
+            UI
+        };
+
+        // Current mode (default = Gameplay)
+        GameMode GetMode() const { return m_mode; }
 
     private:
         void ProcessInput();
         void Update(float dt);
         void FixedUpdate(float fixedDt);
         void Render() const;
+        void EnterUIMode();
+        void ExitUIMode();
 
         // Currently a no-op; kept for future spawn debug overlays
         void DrawSpawnDebugOverlay(SDL_Renderer* sdlRenderer) const;
@@ -203,7 +221,15 @@ namespace Game
         std::unique_ptr<Game::TilemapCollision> collisionOracle;
         std::unique_ptr<Game::EntityLoader> entityLoader;
 
+        // UIManager is a GAME-LEVEL runtime system owned by GameControlLoop.
+        // It is injected with InputSystem and RendererSystem during Init().
+        std::unique_ptr<Game::UIManager> uiManagerInstance;
+        Game::UIManager* uiManager = nullptr;
+
         Engine::Camera camera;
+
+        // Prevent random systems from changing runtime state directly.
+        GameMode m_mode = GameMode::Gameplay;
 
         bool   running      = false;
         float  accumulator  = 0.0f;

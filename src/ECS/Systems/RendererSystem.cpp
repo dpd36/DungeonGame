@@ -71,7 +71,8 @@ namespace Game
          * @param parallaxX  parallax factor X for this layer
          * @param parallaxY  parallax factor Y for this layer
          */
-        void RenderEntitiesForLayer(ECS::ComponentManager& components,
+        void RenderEntitiesForLayer(ECS::EntityRegistry& registry,
+                                    ECS::ComponentManager& components,
                                     DebugOverlay& overlay,
                                     SDL_Renderer* sdl,
                                     const std::string& layerId,
@@ -81,10 +82,11 @@ namespace Game
                                     float parallaxY)
         {
             const auto& logCfg = overlay.GetConfig().logging;
-
             components.ForEach<ECS::SpriteComponent>(
                 [&](ECS::Entity e, ECS::SpriteComponent& sprite)
                 {
+                     if (!registry.IsAlive(e))
+                 return;
                     if (sprite.layerName != layerId)
                         return;
 
@@ -179,7 +181,7 @@ namespace Game
         }
     } // anonymous namespace
 
-    void RendererSystem::Update(ECS::EntityRegistry& /*registry*/,
+    void RendererSystem::Update(ECS::EntityRegistry& registry,
                                 ECS::ComponentManager& components,
                                 float /*dt*/)
     {
@@ -208,8 +210,8 @@ namespace Game
         // ---------------------------------------------------------------------
         // LAYER‑DRIVEN RENDER PIPELINE (single source of truth: LayerRegistry)
         // ---------------------------------------------------------------------
-        const LayerRegistry& registry = SystemLoader::GetLayerRegistry();
-        const auto& ordered = registry.GetOrderedLayers();
+        const LayerRegistry& layerRegistry = SystemLoader::GetLayerRegistry();
+        const auto& ordered = layerRegistry.GetOrderedLayers();
 
         for (const auto& layerInfo : ordered)
         {
@@ -242,6 +244,7 @@ namespace Game
             if (layerInfo.type == "Entity")
             {
                 RenderEntitiesForLayer(
+                    registry,
                     components,
                     overlay,
                     sdl,
