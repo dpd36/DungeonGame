@@ -441,24 +441,31 @@ namespace ECS
                         continue;
                     }
 
-                    const float push = overlapX * 0.5f;
+                    auto& monsterTr = aIsPlayer ? trB : trA;
+                    PhysicsComponent* monsterPhys = aIsPlayer ? physB : physA;
 
-                    if (trA.x < trB.x)
+                    // Resolve on X only, but never move the player.
+                    // Monster body collision must not bulldoze the player.
+                    const float push = overlapX;
+
+                    if (playerTr.x < monsterTr.x)
                     {
-                        trA.x -= push;
-                        trB.x += push;
+                        monsterTr.x += push;
                     }
                     else
                     {
-                        trA.x += push;
-                        trB.x -= push;
+                        monsterTr.x -= push;
                     }
 
-                    if (physA) physA->vx = 0.0f;
-                    if (physB) physB->vx = 0.0f;
+                    if (monsterPhys)
+                        monsterPhys->vx = 0.0f;
 
+                    // Defensive: player-monster body contact should never ground the player.
                     if (playerPhys)
+                    {
+                        playerPhys->vx = 0.0f;
                         playerPhys->isGrounded = false;
+                    }
 
                     ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
                     continue;

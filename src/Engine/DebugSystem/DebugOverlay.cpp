@@ -82,7 +82,7 @@ namespace Game
         if (!config.overlay.enabled)
             return;
 
-        if (config.overlay.animationPanel.enabled)
+        /* if (config.overlay.animationPanel.enabled)
         {
             std::cout << "\n=== Animation Panel ===\n";
 
@@ -97,7 +97,7 @@ namespace Game
 
             if (config.overlay.animationPanel.targetEntity)
                 std::cout << "Target Entity: " << config.logging.targetEntity << "\n";
-        }
+        } */
     }
 
     // -----------------------------------------------------------------------------

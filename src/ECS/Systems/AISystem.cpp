@@ -161,6 +161,19 @@ namespace ECS
                     }
                 }
 
+                // If the enemy is in hurt cooldown / invulnerability, do not let AI
+                // overwrite knockback movement this frame.
+                if (combat && (combat->hurtCooldown > 0.0f || combat->invincibilityTimer > 0.0f))
+                {
+                    phys.ax = 0.0f;
+                    phys.ay = 0.0f;
+
+                    if (hitbox)
+                        hitbox->active = false;
+
+                    return;
+                }
+
                 // ------------------------------------------------------------
                 // STATE MACHINE
                 // ------------------------------------------------------------
@@ -299,12 +312,6 @@ namespace ECS
 
                         phys.ax = 0.0f;
                         phys.ay = 0.0f;
-
-                        if (dist < 40.0f)
-                        {
-                            ai.state = AIState::Attack;
-                            ai.stateTimer = 0.0f;
-                        }
 
                         if (!seesPlayer)
                         {

@@ -29,6 +29,7 @@
 #include "ECS/Components/CombatStatsComponent.h"
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
+#include "ECS/Components/HitboxComponent.h"
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/FacingComponent.h"
 
@@ -74,6 +75,21 @@ namespace ECS
                 // APPLY DAMAGE
                 // -----------------------------------------------------------------
                 health.current -= evt.damage;
+
+                
+                if (health.current > 0)
+                {
+                    Log::Info("damage", "Entity %d took %.1f damage (HP: %d/%d)",
+                              e.id, evt.damage, health.current, health.maxHP);
+                }
+                else
+                {
+                    Log::Info("damage", "Entity %d took %.1f damage and died",
+                              e.id, evt.damage);
+                }
+                
+               
+
                
                 // -----------------------------------------------------------------
                 // DEATH CHECK (DamageSystem does NOT destroy or animate)
