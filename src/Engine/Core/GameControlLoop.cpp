@@ -191,6 +191,7 @@
 #include "ECS/Systems/MovementSystem.h"
 #include "ECS/Systems/PhysicsPostSystem.h"
 #include "ECS/Systems/PhysicsMovementSystem.h"
+#include "ECS/Systems/CorpseSystem.h"
 
 #include "Game/UI/UIManager.h"
 #include "Game/World/SpawnConductor.h"
@@ -277,6 +278,11 @@ namespace Game
         systemManager.AddSystem<EntityStateSystem>(SystemOrder::EntityState);
         systemManager.AddSystem<AnimationSelectionSystem>(SystemOrder::AnimationSelect);
         systemManager.AddSystem<AnimationSystem>(SystemOrder::Animation);
+        systemManager.AddSystem<CorpseSystem>(
+            SystemOrder::Corpse,
+            renderer->GetTextureManager(),
+            g_SystemLoader->GetEntityDataIndex()
+        );
 
         auto& cameraSystem =
             systemManager.AddSystem<CameraSystem>(
