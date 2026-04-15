@@ -4,7 +4,7 @@
 #include "Game/UI/UIScreen.h"
 
 /**
- * @brief A test screen that logs all Update/Render/Input calls.
+ * @brief A test screen that logs all lifecycle calls.
  * Used for validating UIManager push/pop functionality.
  */
 class DummyScreen : public UIScreen
