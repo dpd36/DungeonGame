@@ -17,6 +17,8 @@
 #include "ECS/Components/CombatStatsComponent.h"
 #include "ECS/Components/HitboxComponent.h"
 #include "ECS/Components/HealthComponent.h"
+#include "ECS/Components/HurtboxComponent.h"
+#include "ECS/Components/CollisionComponent.h"
 
 #include "Engine/Rendering/Direction.h"
 
@@ -247,9 +249,38 @@ namespace ECS
                         float dist = std::hypot(dx, dy);
 
                         constexpr float X_TOLERANCE = 10.0f;
-                        constexpr float CHASE_ACCEL = 90.0f;
-
                         constexpr float CHASE_SPEED = 110.0f;
+
+                        // Compute a stop distance based on the monster's hitbox reach
+                        // plus the player's hurtbox half-width.
+                        float playerHalfWidth = 10.0f;
+                        if (components.Has<HurtboxComponent>(player))
+                        {
+                            const auto& playerHurt = components.Get<HurtboxComponent>(player);
+                            playerHalfWidth = playerHurt.width * 0.5f;
+                        }
+
+                        float attackReach = 40.0f; // safe fallback
+                        if (hitbox)
+                        {
+                            attackReach = std::max(std::abs(hitbox->offsetX),
+                                                std::abs(hitbox->offsetX + hitbox->width));
+                        }
+
+                        const float stopDistance = attackReach + playerHalfWidth + 1.0f;
+                        const float absDx = std::abs(dx);
+
+                        // Stop before colliding with the player and enter Attack.
+                        if (absDx <= stopDistance)
+                        {
+                            phys.vx = 0.0f;
+                            phys.ax = 0.0f;
+                            phys.ay = 0.0f;
+
+                            ai.state = AIState::Attack;
+                            ai.stateTimer = 0.0f;
+                            break;
+                        }
 
                         if (dx > X_TOLERANCE)
                         {
@@ -289,28 +320,76 @@ namespace ECS
                     // --------------------------------------------------------
                     case AIState::Attack:
                     {
-                        // Drive attack timing + hitbox activation
-                        if (combat)
+                        // Attack state should never keep moving into the player.
+                        phys.vx = 0.0f;
+                        phys.ax = 0.0f;
+                        phys.ay = 0.0f;
+
+                        // Arm the hitbox once at the start of the attack.
+                        if (ai.stateTimer <= dt)
                         {
-                            if (combat->attackTimer <= 0.0f)
-                            {
-                                if (hitbox)
-                                    hitbox->active = true; // CombatSystem will consume this
-
-                                combat->attackTimer = combat->attackCooldown;
-                            }
-
-                            combat->attackTimer -= dt;
-                            if (combat->attackTimer < 0.0f)
-                                combat->attackTimer = 0.0f;
+                            if (hitbox)
+                                hitbox->active = true;
                         }
 
-                        // Simple attack window → back to chase
+                        // End the active window early so the hitbox does not linger.
+                        if (hitbox && ai.stateTimer > 0.15f)
+                        {
+                            hitbox->active = false;
+                        }
+
+                        if (combat)
+                        {
+                            if (combat->attackTimer > 0.0f)
+                            {
+                                combat->attackTimer -= dt;
+                                if (combat->attackTimer < 0.0f)
+                                    combat->attackTimer = 0.0f;
+                            }
+                        }
+
+                        // If player moved back out of range, resume chase.
+                        float dx = playerTr.x - tr.x;
+
+                        float playerHalfWidth = 10.0f;
+                        if (components.Has<HurtboxComponent>(player))
+                        {
+                            const auto& playerHurt = components.Get<HurtboxComponent>(player);
+                            playerHalfWidth = playerHurt.width * 0.5f;
+                        }
+
+                        float attackReach = 40.0f;
+                        if (hitbox)
+                        {
+                            attackReach = std::max(std::abs(hitbox->offsetX),
+                                                std::abs(hitbox->offsetX + hitbox->width));
+                        }
+
+                        const float stopDistance = attackReach + playerHalfWidth + 1.0f;
+
+                        if (std::abs(dx) > stopDistance + 4.0f)
+                        {
+                            if (hitbox)
+                                hitbox->active = false;
+
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
+                            break;
+                        }
+
+                        // Simple attack window -> attack cooldown / repeat handled by AI state timing.
                         if (ai.stateTimer > 0.5f)
                         {
+                            if (hitbox)
+                                hitbox->active = false;
+
+                            if (combat)
+                                combat->attackTimer = combat->attackCooldown;
+
                             ai.state = AIState::Chase;
                             ai.stateTimer = 0.0f;
                         }
+
                         break;
                     }
 
