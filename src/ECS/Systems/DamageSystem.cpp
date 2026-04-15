@@ -74,18 +74,6 @@ namespace ECS
                 // APPLY DAMAGE
                 // -----------------------------------------------------------------
                 health.current -= evt.damage;
-
-                if (health.current > 0)
-                {
-                    Log::Info("damage", "Entity %d took %.1f damage (HP: %d/%d)",
-                              e.id, evt.damage, health.current, health.maxHP);
-                }
-                else
-                {
-                    Log::Info("damage", "Entity %d took %.1f damage and died",
-                              e.id, evt.damage);
-                }
-                
                
                 // -----------------------------------------------------------------
                 // DEATH CHECK (DamageSystem does NOT destroy or animate)
@@ -94,8 +82,6 @@ namespace ECS
                 {
                     health.current = 0;
                     health.alive   = false;
-
-                    Log::Info("damage", "Entity %d died", e.id);
 
                     // Mark state as Dead (AnimationSelectionSystem will handle visuals)
                     if (components.Has<PlayerStateComponent>(e))
