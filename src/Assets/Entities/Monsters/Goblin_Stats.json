@@ -5,8 +5,8 @@
   "components": {
 
     "Corpse": {
-      "spriteData": "src/Assets/Data/SpriteData/Monsters/Goblin/Goblin_Sprites.json",
-      "animation": "death"
+      "spriteID": "Goblin",
+      "animation": "dead"
     },
 
     "Transform": {

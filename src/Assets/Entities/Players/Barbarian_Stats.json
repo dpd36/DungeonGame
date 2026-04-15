@@ -6,8 +6,8 @@
   "components": {
 
     "Corpse": {
-      "spriteData": "src/Assets/Data/SpriteData/Players/Barbarian_Sprites.json",
-      "animation": "death"
+      "spriteID": "Barbarian",
+      "animation": "dead"
     },
 
     "Transform": {

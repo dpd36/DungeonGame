@@ -29,7 +29,7 @@
  * ============================================================================
  */
 
-#include "Game/World/EntityLoader.h"
+#include "EntityLoader.h"
 #include "Engine/Core/Logging/Log.h"
 #include "Engine/Rendering/SpriteSheetCache.h"
 #include "Game/System/SystemLoader/LoadEntityDataIndex.h"
@@ -487,10 +487,10 @@ else
     void EntityLoader::LoadCorpseComponent(ECS::Entity e, const json& j)
     {
         using namespace ECS;
-
+    
         CorpseComponent comp{};
-        comp.spriteData = j.value("spriteData", "");
-        comp.animation  = j.value("animation", "");
+        comp.spriteID   = j.value("spriteID", "");
+        comp.animation  = j.value("animation", "dead");
         m_components.Add<CorpseComponent>(e, comp);
     }
 

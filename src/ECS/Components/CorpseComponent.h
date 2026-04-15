@@ -6,15 +6,17 @@
 
 /**
  * Stores data needed to spawn a corpse for this entity.
- * spriteData: path to the SpriteData JSON (same as living entity)
- * animation: base death animation name (e.g., "death")
+ * spriteID: logical sprite identifier used by the loaded sprite registry/cache
+ * animation: base corpse animation name (usually "dead")
+ * spawned: flag indicating whether the corpse has been spawned
  */
 namespace ECS
 {
     struct CorpseComponent
     {
-        std::string spriteData;  // e.g. "Assets/Sprites/Monsters/Goblin/goblin_sprites.json"
-        std::string animation;   // e.g. "death"
+        std::string spriteID;    // e.g. "Goblin", "Barbarian", "Skeleton"
+        std::string animation;   // e.g. "dead"
+        bool spawned = false;
     };
 }
 
