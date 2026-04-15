@@ -86,13 +86,14 @@ namespace ECS
                 {
                     if (playerState->state == PlayerState::Dead)
                     {
-                        ApplyAnimation(sprite, "death_" + std::string(suffix));
+                        Game::Direction::Type deathDir = ToHorizontal(playerState->deathFacing);
+                        const char* deathSuffix = Game::Direction::ToAnimationSuffix(deathDir);
+                        ApplyAnimation(sprite, "death_" + std::string(deathSuffix));
                         return;
                     }
 
                     if (playerState->state == PlayerState::DeadFinished)
                     {
-                        // Hold last frame; CorpseSystem will remove entity.
                         return;
                     }
                 }

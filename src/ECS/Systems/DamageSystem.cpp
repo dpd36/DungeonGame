@@ -108,35 +108,42 @@ namespace ECS
                             state.previousState = state.state;
                             state.state = PlayerState::Dead;
                             state.stateTimer = 0.0f;
-                        }
-                
-                        if (components.Has<FacingComponent>(e))
-                        {
-                            auto& face = components.Get<FacingComponent>(e);
-                
-                            using D = Game::Direction::Type;
-                            switch (face.dir)
+
+                            if (components.Has<FacingComponent>(e))
                             {
-                                case D::NorthEast:
-                                case D::East:
-                                case D::SouthEast:
-                                    face.dir = D::East;
-                                    break;
-                
-                                case D::NorthWest:
-                                case D::West:
-                                case D::SouthWest:
-                                    face.dir = D::West;
-                                    break;
-                
-                                default:
-                                    face.dir = D::East;
-                                    break;
+                                auto& face = components.Get<FacingComponent>(e);
+
+                                using D = Game::Direction::Type;
+                                switch (face.dir)
+                                {
+                                    case D::NorthEast:
+                                    case D::East:
+                                    case D::SouthEast:
+                                        face.dir = D::East;
+                                        break;
+
+                                    case D::NorthWest:
+                                    case D::West:
+                                    case D::SouthWest:
+                                        face.dir = D::West;
+                                        break;
+
+                                    default:
+                                        face.dir = D::East;
+                                        break;
+                                }
+
+                                face.previousDir = face.dir;
+                                face.justChangedDirection = false;
+                                face.turnTimer = 0.0f;
+
+                                // Freeze death-facing exactly once
+                                state.deathFacing = face.dir;
                             }
-                
-                            face.previousDir = face.dir;
-                            face.justChangedDirection = false;
-                            face.turnTimer = 0.0f;
+                            else
+                            {
+                                state.deathFacing = Game::Direction::East;
+                            }
                         }
                     }
                 

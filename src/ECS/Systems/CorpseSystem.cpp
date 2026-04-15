@@ -109,11 +109,20 @@ namespace ECS
 
                 Game::Direction::Type corpseDir = Game::Direction::East;
 
+                if (components.Has<PlayerStateComponent>(e))
+                {
+                    const auto& state = components.Get<PlayerStateComponent>(e);
+                    corpseDir = ToHorizontal(state.deathFacing);
+                }
+                
                 if (components.Has<FacingComponent>(e))
                 {
-                    auto& face = components.Get<FacingComponent>(e);
+                    auto face = components.Get<FacingComponent>(e);
+                    face.dir = corpseDir;
+                    face.previousDir = corpseDir;
+                    face.justChangedDirection = false;
+                    face.turnTimer = 0.0f;
                     components.Add<FacingComponent>(corpse, face);
-                    corpseDir = ToHorizontal(face.dir);
                 }
 
                 SpriteComponent sprite{};
@@ -167,14 +176,27 @@ namespace ECS
                 sprite.lastAnimation = "";
                 sprite.currentFrame  = 0;
                 sprite.frameTimer    = 0.0f;
-
+                
                 components.Add<SpriteComponent>(corpse, sprite);
-
+                
+                // IMPORTANT: reacquire the stored component and rebuild sheet pointer
+                auto& storedSprite = components.Get<SpriteComponent>(corpse);
+                
+                if (!storedSprite.currentAnimation.empty() &&
+                    storedSprite.animations.count(storedSprite.currentAnimation))
+                {
+                    storedSprite.sheet = &storedSprite.animations[storedSprite.currentAnimation];
+                }
+                else
+                {
+                    storedSprite.sheet = nullptr;
+                }
+                
                 Log::Debug("CorpseSystem: Spawned corpse entity " +
-                        std::to_string(corpse.id) +
-                        " from dead entity " +
-                        std::to_string(e.id));
-
+                           std::to_string(corpse.id) +
+                           " from dead entity " +
+                           std::to_string(e.id));
+                
                 corpseData.spawned = true;
                 toDestroy.push_back(e);
             }

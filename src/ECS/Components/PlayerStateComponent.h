@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ECS/ComponentNamespaceGuard.h"
+#include "Engine/Rendering/Direction.h"
 
 /**
  * @file PlayerStateComponent.h
@@ -72,6 +73,8 @@ namespace ECS
         float dashTimer       = 0.0f;  ///< Remaining dash time
 
         float invulnTimer     = 0.0f;  ///< FSM-level invulnerability (Hurt → recovery)
+
+        Game::Direction::Type deathFacing = Game::Direction::East;
     };
 }
 
