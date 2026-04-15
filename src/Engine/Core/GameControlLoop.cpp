@@ -397,29 +397,35 @@ namespace Game
         SDL_Event e;
         while (SDL_PollEvent(&e))
         {
-            if (e.type == SDL_QUIT)
+            if (e.type == SDL_QUIT){
                 running = false;
+                continue;
+            }
 
-                 // TEST: Toggle UI mode with ESC
-        if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_ESCAPE)
-        {
-            if (m_mode == GameMode::Gameplay)
+            // While in UI mode, input is routed to the UI manager first.
+            // This supports the task by giving UI mode its own input path.
+            if (m_mode == GameMode::UI)
+            {
+                if (uiManager && uiManager->HandleEvent(e))
+                {
+                    ExitUIMode();
+                }
+
+                continue;
+            }
+
+            // Enter UI mode from gameplay using ESC.
+            // repeat == 0 prevents accidental rapid toggling if the key is held down.
+            if (e.type == SDL_KEYDOWN &&
+                e.key.repeat == 0 &&
+                e.key.keysym.sym == SDLK_ESCAPE)
+            {
                 EnterUIMode();
-            else
-                ExitUIMode();
-        }
-                    // Route input based on current mode
-    if (m_mode == GameMode::UI)
-    {
-        // Future: UIManager.HandleEvent(e);
-    }
-    else
-    {
-        // Gameplay input handled by InputSystem (already ECS-based)
-    }
+                continue;
+            }
 
-            // Future: route input to UI/Menu systems
-            // Future: route input to scripting/event systems
+            // Gameplay input still flows normally outside UI mode.
+            // ECS gameplay systems remain responsible for actual gameplay behavior.
         }
     }
 
@@ -461,3 +467,4 @@ void GameControlLoop::ExitUIMode()
     }
 
 }
+
