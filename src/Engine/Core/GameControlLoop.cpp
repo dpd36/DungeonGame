@@ -423,9 +423,26 @@ namespace Game
         //
         // The overlay will be drawn AFTER world rendering and BEFORE UI.
     }
+    void GameControlLoop::EnterUIMode()
+{
+    m_mode = GameMode::UI;
+}
+
+// Switches the game into UI mode.
+// Freezes gameplay systems but keeps rendering active.
+
+void GameControlLoop::ExitUIMode()
+{
+    m_mode = GameMode::Gameplay;
+}
+
+// Returns the game back to normal gameplay mode.
+// Re-enables physics and logic updates.
+
 
     void GameControlLoop::Shutdown()
     {
         running = false;
     }
+
 }
