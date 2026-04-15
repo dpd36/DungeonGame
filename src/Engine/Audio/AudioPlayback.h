@@ -21,6 +21,7 @@ namespace Game
             void PlaySFX(const std::string& id);
             void PlayMusic(const std::string& id);
             void StopMusic();
+            void StopAllSFX();
             
             //==Volume Methods==================================================================
             void SetSFXVolume(int volume);
