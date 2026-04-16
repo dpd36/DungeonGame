@@ -239,13 +239,24 @@ namespace Game
         c.height            = j.value("height", 40.0f);
         c.offsetX           = j.value("offsetX", 20.0f);
         c.offsetY           = j.value("offsetY", -40.0f);
+    
+        c.damage            = j.value("damage", 0);
+    
         c.active            = j.value("active", false);
         c.team              = j.value("team", 0);
+    
         c.knockbackX        = j.value("knockbackX", 1.0f);
         c.knockbackY        = j.value("knockbackY", 0.0f);
         c.knockbackStrength = j.value("knockbackStrength", 250.0f);
+    
+        c.lifetime          = j.value("lifetime", 0.0f);
         c.hitCooldown       = j.value("hitCooldown", 0.0f);
         c.singleHit         = j.value("singleHit", true);
+    
+        c.activeStartFrame  = j.value("activeStartFrame", -1);
+        c.activeEndFrame    = j.value("activeEndFrame", -1);
+        c.hitstopOnHit      = j.value("hitstopOnHit", 0.0f);
+    
         m_components.Add(e, c);
     }
 
