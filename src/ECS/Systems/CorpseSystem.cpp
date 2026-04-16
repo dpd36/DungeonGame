@@ -24,6 +24,10 @@
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/FacingComponent.h"
+#include "ECS/Components/CollisionComponent.h"
+#include "ECS/Components/HurtboxComponent.h"
+#include "ECS/Components/HitboxComponent.h"
+#include "ECS/Components/PhysicsComponent.h"
 
 #include "Engine/Rendering/Direction.h"
 #include "Engine/Rendering/SpriteSheetCache.h"
@@ -197,11 +201,33 @@ namespace ECS
                            std::to_string(e.id));
                 
                 corpseData.spawned = true;
-                
+
                 // Hide the original immediately so it cannot render alongside the corpse
                 if (components.Has<SpriteComponent>(e))
                 {
                     components.Remove<SpriteComponent>(e);
+                }
+                
+                // Remove old gameplay interaction so the original entity cannot be collided with
+                if (components.Has<CollisionComponent>(e))
+                {
+                    components.Remove<CollisionComponent>(e);
+                }
+                
+                if (components.Has<HurtboxComponent>(e))
+                {
+                    components.Remove<HurtboxComponent>(e);
+                }
+                
+                if (components.Has<HitboxComponent>(e))
+                {
+                    components.Remove<HitboxComponent>(e);
+                }
+                
+                // Optional: stop any lingering physics motion on the original
+                if (components.Has<PhysicsComponent>(e))
+                {
+                    components.Remove<PhysicsComponent>(e);
                 }
                 
                 toDestroy.push_back(e);
