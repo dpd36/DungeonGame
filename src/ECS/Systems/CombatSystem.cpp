@@ -11,6 +11,7 @@
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/DamageEventComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
+#include "ECS/Components/SpriteComponent.h"
 #include "Engine/Rendering/Direction.h"
 
 namespace ECS
@@ -61,45 +62,46 @@ namespace ECS
             {
                 if (!components.Has<HitboxComponent>(e))
                     return;
-
+        
                 if (!components.Has<PlayerStateComponent>(e))
                     return;
-
+        
+                if (!components.Has<SpriteComponent>(e))
+                    return;
+        
                 auto& hitbox = components.Get<HitboxComponent>(e);
                 auto& state  = components.Get<PlayerStateComponent>(e);
-
+                auto& sprite = components.Get<SpriteComponent>(e);
+        
                 const bool inAttack = (state.state == PlayerState::Attack);
-
-                // Narrow active window inside the attack animation/state.
-                // Tune these values to match the real strike frames.
-                constexpr float ATTACK_ACTIVE_START = 0.08f;
-                constexpr float ATTACK_ACTIVE_END   = 0.16f;
-
+        
                 if (!inAttack)
                 {
                     hitbox.active = false;
                     hitbox.hitCooldown = 0.0f;
                 }
-                else
+                else if (hitbox.activeStartFrame >= 0 && hitbox.activeEndFrame >= 0)
                 {
                     const bool inActiveWindow =
-                        state.stateTimer >= ATTACK_ACTIVE_START &&
-                        state.stateTimer <= ATTACK_ACTIVE_END;
-
-                    // Only active during the strike window.
+                        sprite.currentFrame >= hitbox.activeStartFrame &&
+                        sprite.currentFrame <= hitbox.activeEndFrame;
+        
                     if (inActiveWindow)
                     {
-                        // If the window just opened, clear the cooldown so the swing
-                        // can register immediately.
                         if (!hitbox.active)
                             hitbox.hitCooldown = 0.0f;
-
+        
                         hitbox.active = true;
                     }
                     else
                     {
                         hitbox.active = false;
                     }
+                }
+                else
+                {
+                    // No authored frame window -> default to inactive
+                    hitbox.active = false;
                 }
             }
         );
@@ -297,7 +299,7 @@ namespace ECS
                     evt.damage     = attackDamage;
                     evt.knockbackX = knockbackX;
                     evt.knockbackY = knockbackY;
-
+                
                     components.Add<DamageEventComponent>(target, evt);
                 }
                 else
@@ -307,12 +309,15 @@ namespace ECS
                     evt.knockbackX += knockbackX;
                     evt.knockbackY += knockbackY;
                 }
-
+                
                 if (!hitbox.singleHit && hitbox.hitCooldown <= 0.0f)
                 {
-                    // Re-arm cooldown after a successful hit.
-                    // Use a small default gate to prevent same-overlap phantom hits.
                     hitbox.hitCooldown = 0.10f;
+                }
+                
+                if (m_requestHitstop && hitbox.hitstopOnHit > 0.0f)
+                {
+                    m_requestHitstop(hitbox.hitstopOnHit);
                 }
 
                 // Single-hit behavior

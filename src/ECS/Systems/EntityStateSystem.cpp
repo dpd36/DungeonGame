@@ -51,7 +51,7 @@ namespace ECS
                                    ComponentManager& components,
                                    float dt)
     {
-        constexpr float ATTACK_DURATION = 0.30f;
+        constexpr float ATTACK_DURATION = 0.45f;
         constexpr float HURT_DURATION   = 0.35f;
 
         components.ForEach<PlayerTag>(
