@@ -222,7 +222,7 @@ namespace Game
     GameControlLoop::GameControlLoop(Engine::Renderer* renderer)
         : renderer(renderer)
         , tilemap()
-        , uiManager(nullptr)
+        //, uiManager(nullptr)
         , m_mode(GameMode::Gameplay)
         , running(false)
         , accumulator(0.0f)
@@ -314,7 +314,7 @@ namespace Game
         uiManagerInstance = std::make_unique<Game::UIManager>();
         uiManagerInstance->SetInputSystem(&inputSystem);
         uiManagerInstance->SetRendererSystem(&rendererSystem);
-        uiManager = uiManagerInstance.get();
+       // uiManager = uiManagerInstance.get();
 
         Log::Debug("GameControlLoop::Init - ECS systems registered with pre-loaded world");
         Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
@@ -425,10 +425,10 @@ namespace Game
             // FUTURE: EventSystem, ScriptingSystem, AudioSystem, WeatherSystem, etc.
             systemManager.UpdateLogicSystems(g_EntityRegistry, g_ComponentManager, dt);
         }
-        else if (m_mode == GameMode::UI && uiManager)
+        else if (m_mode == GameMode::UI && uiManagerInstance)
         {
             // Only UI logic runs in UI mode; gameplay is frozen.
-            uiManager->Update(dt);
+            uiManagerInstance->Update(dt);
         }
 
         // Cleanup destroyed entities in both modes.
@@ -466,11 +466,11 @@ namespace Game
         systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
 
         // UI overlay on top of world when in UI mode
-        if (m_mode == GameMode::UI && uiManager)
+        if (m_mode == GameMode::UI && uiManagerInstance)
         {
-            uiManager->RenderOverlay(renderer,
-                                     renderer->GetLogicalWidth(),
-                                     renderer->GetLogicalHeight());
+            uiManagerInstance->RenderOverlay(renderer,
+                                             renderer->GetLogicalWidth(),
+                                             renderer->GetLogicalHeight());
         }
 
         DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
@@ -502,14 +502,14 @@ namespace Game
             }
 
             // While in UI mode, route input to UIManager first.
-            if (m_mode == GameMode::UI && uiManager)
+            if (m_mode == GameMode::UI && uiManagerInstance)
             {
-                const bool consumed = uiManager->HandleEvent(e);
+                const bool consumed = uiManagerInstance->HandleEvent(e);
 
                 if (consumed)
                 {
                     // Exit UI mode only when no screens remain.
-                    if (!uiManager->HasActiveScreen())
+                    if (!uiManagerInstance->HasActiveScreen())
                     {
                         ExitUIMode();
                     }
@@ -520,6 +520,7 @@ namespace Game
                 // (Hybrid UI/gameplay input can be added later if needed.)
                 continue;
             }
+
 
             // Gameplay mode: ESC enters UI mode.
             if (m_mode == GameMode::Gameplay &&
