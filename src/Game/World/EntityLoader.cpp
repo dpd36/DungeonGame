@@ -46,6 +46,7 @@
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/EnemyTag.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
@@ -116,8 +117,11 @@ namespace Game
             LoadSprite(e, comps["Sprite"]);
 
         if (comps.contains("PlayerTag"))
-            LoadPlayerTag(e, comps["PlayerTag"]);
-
+        LoadPlayerTag(e, comps["PlayerTag"]);
+        
+        if (comps.contains("EnemyTag"))
+            LoadEnemyTag(e, comps["EnemyTag"]);
+        
         if (comps.contains("AIState"))   LoadAIState(e, comps["AIState"]);
         if (comps.contains("AIPatrol"))  LoadAIPatrol(e, comps["AIPatrol"]);
         if (comps.contains("AITarget"))  LoadAITarget(e, comps["AITarget"]);
@@ -152,6 +156,14 @@ namespace Game
         c.playerIndex = j.value("playerIndex", 0);
         c.isLocal     = j.value("isLocal", true);
         m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadEnemyTag(ECS::Entity e, const json& j)
+    {
+    ECS::EnemyTag c;
+    c.baseType    = j.value("baseType", "");
+    c.displayName = j.value("displayName", c.baseType);
+    m_components.Add(e, c);
     }
 
     void EntityLoader::LoadTransform(ECS::Entity e, const json& j)

@@ -390,84 +390,18 @@ namespace ECS
                 // -------------------------------------------------------------
                 // SPECIAL CASE: player vs monster
                 //
-                // - Skip vertical resolution.
                 // - Explicitly prevent player grounding from monster contact.
-                // - If player is above monster, force player to keep falling.
-                // - Otherwise, resolve on X axis only.
                 // -------------------------------------------------------------
                 if (IsPlayerMonsterPair(a, b, components))
                 {
                     const bool aIsPlayer = IsPlayer(a, components);
-
-                    auto& playerTr = aIsPlayer ? trA : trB;
                     PhysicsComponent* playerPhys = aIsPlayer ? physA : physB;
-
-                    const float playerTop    = aIsPlayer ? topA    : topB;
-                    const float playerBottom = aIsPlayer ? bottomA : bottomB;
-                    const float monsterTop   = aIsPlayer ? topB    : topA;
-                    const float monsterBottom= aIsPlayer ? bottomB : bottomA;
-
-                    constexpr float verticalTolerance = 2.0f;
-
-                    const bool playerAboveMonster =
-                        playerBottom <= monsterTop + verticalTolerance;
-
-                    const bool playerBelowMonster =
-                        playerTop >= monsterBottom - verticalTolerance;
-
-                    if (playerAboveMonster || playerBelowMonster)
-                    {
-                        if (Game::DebugOverlay::Get().GetConfig().logging.collision)
-                        {
-                            Game::DebugOverlay::Get().LogInfo(
-                                "collision",
-                                "Skipped vertical player-monster collision resolution: a=" +
-                                std::to_string(a.id) + " b=" + std::to_string(b.id)
-                            );
-                        }
-
-                        if (playerAboveMonster)
-                        {
-                            playerTr.y += 1.0f;
-
-                            if (playerPhys && playerPhys->vy < 1.0f)
-                                playerPhys->vy = 1.0f;
-                        }
-
-                        if (playerPhys)
-                            playerPhys->isGrounded = false;
-
-                        ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
-                        continue;
-                    }
-
-                    auto& monsterTr = aIsPlayer ? trB : trA;
-                    PhysicsComponent* monsterPhys = aIsPlayer ? physB : physA;
-
-                    // Resolve on X only, but never move the player.
-                    // Monster body collision must not bulldoze the player.
-                    const float push = overlapX;
-
-                    if (playerTr.x < monsterTr.x)
-                    {
-                        monsterTr.x += push;
-                    }
-                    else
-                    {
-                        monsterTr.x -= push;
-                    }
-
-                    if (monsterPhys)
-                        monsterPhys->vx = 0.0f;
-
-                    // Defensive: player-monster body contact should never ground the player.
+                
+                    // Player/monster body collision is disabled.
+                    // Combat is handled by Hurtbox/Hitbox, so do not let enemy bodies behave like platforms.
                     if (playerPhys)
-                    {
-                        playerPhys->vx = 0.0f;
                         playerPhys->isGrounded = false;
-                    }
-
-                    ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
+                
                     continue;
                 }
 
