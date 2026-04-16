@@ -193,6 +193,23 @@
       "loop": false
     },
 
+    "dead_east": {
+      "texture": "dead_east.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+    "dead_west": {
+      "texture": "dead_west.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+
     "turn_west_to_east_01": {
       "texture": "turn_west_to_east_01_sheet.png",
       "spriteWidth": 88,

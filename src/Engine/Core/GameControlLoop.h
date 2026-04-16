@@ -192,6 +192,7 @@ namespace Game
 
         void Run();
         void Shutdown();
+        void RequestHitstop(float seconds);
 
         enum class GameMode
         {
@@ -234,5 +235,6 @@ namespace Game
         float  accumulator  = 0.0f;
         Uint64 prevCounter  = 0;
         double freq         = 0.0;
+        float hitstopTimer = 0.0f;
     };
 } // namespace Game

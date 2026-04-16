@@ -41,6 +41,11 @@ namespace ECS
 
         // Prevents multi-hit attacks from hitting every frame
         float hitCooldown = 0.0f;
+
+        int activeStartFrame = -1;   // inclusive; -1 = disabled
+        int activeEndFrame   = -1;   // inclusive; -1 = disabled
+
+        float hitstopOnHit   = 0.0f; // seconds of gameplay pause on successful hit
     };
 }
 

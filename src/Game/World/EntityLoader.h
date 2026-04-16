@@ -124,6 +124,7 @@ namespace Game
         void LoadSprite(ECS::Entity e, const json& jSprite);
 
         void LoadPlayerTag(ECS::Entity e, const json& j);
+        void LoadEnemyTag(ECS::Entity e, const json& j);
         void LoadCorpseComponent(ECS::Entity e, const json& j);
 
         // AI components

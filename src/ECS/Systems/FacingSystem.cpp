@@ -32,6 +32,7 @@
 #include "Engine/Rendering/Direction.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/PlayerStateComponent.h"
 
 namespace ECS
 {
@@ -42,6 +43,17 @@ namespace ECS
         components.ForEach<FacingComponent>(
             [&](Entity e, FacingComponent& facing)
             {
+                // Dead / dead-finished entities must keep the facing they died with
+                if (components.Has<PlayerStateComponent>(e))
+                {
+                    const auto& state = components.Get<PlayerStateComponent>(e);
+                    if (state.state == PlayerState::Dead ||
+                        state.state == PlayerState::DeadFinished)
+                    {
+                        return;
+                    }
+                }
+                
                 // AI entities set facing in AISystem; do not override here
                 if (components.Has<AIStateComponent>(e))
                     return;

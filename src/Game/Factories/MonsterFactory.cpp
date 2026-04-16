@@ -31,13 +31,14 @@
  */
 
 #include "Game/System/EntityDataEntry.h"
-#include "Game/Factories/MonsterFactory.h"
+#include "MonsterFactory.h"
 
 // ECS Components
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
 #include "ECS/Components/AITargetComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
+#include "ECS/Components/PlayerStateComponent.h"
 
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/SpriteComponent.h"
@@ -120,6 +121,22 @@ namespace Game
         // 1. Populate the entity with JSON-defined components
         // ---------------------------------------------------------------------
         loader.LoadInto(e, templateJson);
+
+        if (!components.Has<PlayerStateComponent>(e))
+        {
+            PlayerStateComponent state{};
+            state.state = PlayerState::Idle;
+            state.previousState = PlayerState::Idle;
+            state.stateTimer = 0.0f;
+            state.coyoteTimer = 0.0f;
+            state.jumpBufferTimer = 0.0f;
+            state.dashCooldown = 0.0f;
+            state.attackCooldown = 0.0f;
+            state.dashDuration = 0.15f;
+            state.dashTimer = 0.0f;
+            state.invulnTimer = 0.0f;
+            components.Add<PlayerStateComponent>(e, state);
+        }
 
         // ---------------------------------------------------------------------
         // 2. Apply sprite overrides
@@ -221,7 +238,7 @@ namespace Game
         static constexpr float DMG_SCALE[4]   = { 1.00f, 1.15f, 1.30f, 1.50f };
         static constexpr float SPEED_SCALE[4] = { 1.00f, 1.10f, 1.20f, 1.30f };
 
-        const float randSize  = Random::Range(0.9f, 1.1f);
+        const float randSize  = Random::Range(1.2f, 1.8f);
         const float randHP    = Random::Range(0.9f, 1.1f);
         const float randDmg   = Random::Range(0.9f, 1.1f);
         const float randSpeed = Random::Range(0.9f, 1.1f);

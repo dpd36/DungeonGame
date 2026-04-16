@@ -29,7 +29,7 @@
  * ============================================================================
  */
 
-#include "Game/World/EntityLoader.h"
+#include "EntityLoader.h"
 #include "Engine/Core/Logging/Log.h"
 #include "Engine/Rendering/SpriteSheetCache.h"
 #include "Game/System/SystemLoader/LoadEntityDataIndex.h"
@@ -46,6 +46,7 @@
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/EnemyTag.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
@@ -116,8 +117,11 @@ namespace Game
             LoadSprite(e, comps["Sprite"]);
 
         if (comps.contains("PlayerTag"))
-            LoadPlayerTag(e, comps["PlayerTag"]);
-
+        LoadPlayerTag(e, comps["PlayerTag"]);
+        
+        if (comps.contains("EnemyTag"))
+            LoadEnemyTag(e, comps["EnemyTag"]);
+        
         if (comps.contains("AIState"))   LoadAIState(e, comps["AIState"]);
         if (comps.contains("AIPatrol"))  LoadAIPatrol(e, comps["AIPatrol"]);
         if (comps.contains("AITarget"))  LoadAITarget(e, comps["AITarget"]);
@@ -152,6 +156,14 @@ namespace Game
         c.playerIndex = j.value("playerIndex", 0);
         c.isLocal     = j.value("isLocal", true);
         m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadEnemyTag(ECS::Entity e, const json& j)
+    {
+    ECS::EnemyTag c;
+    c.baseType    = j.value("baseType", "");
+    c.displayName = j.value("displayName", c.baseType);
+    m_components.Add(e, c);
     }
 
     void EntityLoader::LoadTransform(ECS::Entity e, const json& j)
@@ -239,13 +251,24 @@ namespace Game
         c.height            = j.value("height", 40.0f);
         c.offsetX           = j.value("offsetX", 20.0f);
         c.offsetY           = j.value("offsetY", -40.0f);
+    
+        c.damage            = j.value("damage", 0);
+    
         c.active            = j.value("active", false);
         c.team              = j.value("team", 0);
+    
         c.knockbackX        = j.value("knockbackX", 1.0f);
         c.knockbackY        = j.value("knockbackY", 0.0f);
         c.knockbackStrength = j.value("knockbackStrength", 250.0f);
+    
+        c.lifetime          = j.value("lifetime", 0.0f);
         c.hitCooldown       = j.value("hitCooldown", 0.0f);
         c.singleHit         = j.value("singleHit", true);
+    
+        c.activeStartFrame  = j.value("activeStartFrame", -1);
+        c.activeEndFrame    = j.value("activeEndFrame", -1);
+        c.hitstopOnHit      = j.value("hitstopOnHit", 0.0f);
+    
         m_components.Add(e, c);
     }
 
@@ -487,10 +510,10 @@ else
     void EntityLoader::LoadCorpseComponent(ECS::Entity e, const json& j)
     {
         using namespace ECS;
-
+    
         CorpseComponent comp{};
-        comp.spriteData = j.value("spriteData", "");
-        comp.animation  = j.value("animation", "");
+        comp.spriteID   = j.value("spriteID", "");
+        comp.animation  = j.value("animation", "dead");
         m_components.Add<CorpseComponent>(e, comp);
     }
 

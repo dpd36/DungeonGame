@@ -113,13 +113,11 @@ namespace Game
         };
 
         // ---------------------------------------------------------
-        // 2. If no player found, center camera on world safely
+        // 2. If no player found, keep camera on current center (don't snap to world center)
         // ---------------------------------------------------------
         if (!found)
         {
-            const float centerX = worldW * 0.5f;
-            const float centerY = worldH * 0.5f;
-            setSafeCenter(centerX, centerY);
+            setSafeCenter(m_camera->GetCenterX(), m_camera->GetCenterY());
             return;
         }
 

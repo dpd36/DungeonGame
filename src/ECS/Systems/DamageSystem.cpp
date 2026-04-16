@@ -32,6 +32,7 @@
 #include "ECS/Components/HitboxComponent.h"
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/FacingComponent.h"
+#include "ECS/Components/CollisionComponent.h"
 
 #include "Engine/Rendering/Direction.h"
 #include "Engine/Core/Logging/Log.h"
@@ -42,10 +43,6 @@ namespace ECS
                               ComponentManager& components,
                               float dt)
     {
-        constexpr float INVULN_DURATION = 0.75f;
-        constexpr float HURT_COOLDOWN   = 0.20f;
-        constexpr float COMBAT_IFRAMES  = 0.60f;
-
         components.ForEach<DamageEventComponent>(
             [&](Entity e, DamageEventComponent& evt)
             {
@@ -97,17 +94,82 @@ namespace ECS
                 if (health.current <= 0)
                 {
                     health.current = 0;
-                    health.alive   = false;
-
-                    // Mark state as Dead (AnimationSelectionSystem will handle visuals)
-                    if (components.Has<PlayerStateComponent>(e))
+                
+                    if (health.alive)
                     {
-                        auto& state = components.Get<PlayerStateComponent>(e);
-                        state.previousState = state.state;
-                        state.state = PlayerState::Dead;
-                        state.stateTimer = 0.0f;
-                    }
+                        health.alive = false;
+                
+                        if (components.Has<PlayerStateComponent>(e))
+                        {
+                            auto& state = components.Get<PlayerStateComponent>(e);
+                            state.previousState = state.state;
+                            state.state = PlayerState::Dead;
+                            state.stateTimer = 0.0f;
+                
+                            if (components.Has<FacingComponent>(e))
+                            {
+                                auto& face = components.Get<FacingComponent>(e);
+                
+                                using D = Game::Direction::Type;
+                                switch (face.dir)
+                                {
+                                    case D::NorthEast:
+                                    case D::East:
+                                    case D::SouthEast:
+                                        face.dir = D::East;
+                                        break;
+                
+                                    case D::NorthWest:
+                                    case D::West:
+                                    case D::SouthWest:
+                                        face.dir = D::West;
+                                        break;
+                
+                                    default:
+                                        face.dir = D::East;
+                                        break;
+                                }
+                
+                                face.previousDir = face.dir;
+                                face.justChangedDirection = false;
+                                face.turnTimer = 0.0f;
+                
+                                state.deathFacing = face.dir;
+                            }
+                            else
+                            {
+                                state.deathFacing = Game::Direction::East;
+                            }
 
+                            if (components.Has<HurtboxComponent>(e))
+                            {
+                                components.Remove<HurtboxComponent>(e);
+                            }
+
+                            if (components.Has<HitboxComponent>(e))
+                            {
+                                components.Remove<HitboxComponent>(e);
+                            }
+
+                            if (components.Has<CollisionComponent>(e))
+                            {
+                                auto& collision = components.Get<CollisionComponent>(e);
+                                collision.isSolid = false;
+                            }
+
+                            if (components.Has<PhysicsComponent>(e))
+                            {
+                                auto& phys = components.Get<PhysicsComponent>(e);
+                                phys.vx = 0.0f;
+                                phys.vy = 0.0f;
+                                phys.ax = 0.0f;
+                                phys.ay = 0.0f;
+                                phys.gravityEnabled = false;
+                                phys.isGrounded = true;
+                            }
+                        }
+                    }
+                
                     components.Remove<DamageEventComponent>(e);
                     return;
                 }
@@ -121,8 +183,8 @@ namespace ECS
                 // -----------------------------------------------------------------
                 // APPLY COMBAT INVINCIBILITY + HURT COOLDOWN
                 // -----------------------------------------------------------------
-                stats.invincibilityTimer = COMBAT_IFRAMES;
-                stats.hurtCooldown       = HURT_COOLDOWN;
+                stats.invincibilityTimer = stats.invincibilityDuration;
+                stats.hurtCooldown       = stats.hurtCooldownDuration;
 
                 // -----------------------------------------------------------------
                 // DISABLE HURTBOX DURING INVULNERABILITY
@@ -131,8 +193,7 @@ namespace ECS
                 {
                     auto& hurtbox = components.Get<HurtboxComponent>(e);
                     hurtbox.active = false;
-                    hurtbox.disableTimer = COMBAT_IFRAMES;
-                }
+                    hurtbox.disableTimer = stats.hurtCooldownDuration;                }
 
                 // -----------------------------------------------------------------
                 // PLAYERSTATE HURT LOGIC
@@ -146,8 +207,7 @@ namespace ECS
                     state.previousState = state.state;
                     state.state         = PlayerState::Hurt;
                     state.stateTimer    = 0.0f;
-                    state.invulnTimer   = INVULN_DURATION;
-                }
+                    state.invulnTimer        = stats.combatIFrames;                }
 
                 // -----------------------------------------------------------------
                 // CONSUME EVENT

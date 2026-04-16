@@ -30,6 +30,8 @@
  *   - DamageSystem consumes DamageEventComponent and applies all effects.
  */
 
+#include <functional>
+
 #include "ECS/System.h"
 #include "ECS/EntityRegistry.h"
 #include "ECS/ComponentManager.h"
@@ -50,6 +52,11 @@ namespace ECS
     public:
         CombatSystem() : ECS::System(ECS::SystemPhase::Logic) {}
         ~CombatSystem() = default;
+
+        void SetHitstopCallback(std::function<void(float)> callback)
+        {
+            m_requestHitstop = std::move(callback);
+        }
 
         /**
          * @brief Detects hitbox/hurtbox collisions and emits DamageEventComponent.
@@ -82,5 +89,7 @@ namespace ECS
                                 const HurtboxComponent& hurtbox,
                                 float& left, float& top,
                                 float& right, float& bottom) const;
+        
+        std::function<void(float)> m_requestHitstop;
     };
 }

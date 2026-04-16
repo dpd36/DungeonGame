@@ -1,7 +1,7 @@
 #pragma once
-#include "ECS/EntityRegistry.h"
-#include "ECS/ComponentManager.h"
-#include "ECS/SystemPhase.h"
+#include "EntityRegistry.h"
+#include "ComponentManager.h"
+#include "SystemPhase.h"
 
 namespace ECS
 {

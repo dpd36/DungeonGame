@@ -61,6 +61,7 @@ namespace SystemOrder
     static constexpr int EntityState      = 530;
     static constexpr int AnimationSelect  = 540;
     static constexpr int Animation        = 550;
+    static constexpr int Corpse           = 560;
 
     // ---------------------------------------------------------------------
     // CAMERA + RENDER

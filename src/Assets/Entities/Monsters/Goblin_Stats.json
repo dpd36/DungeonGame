@@ -5,8 +5,8 @@
   "components": {
 
     "Corpse": {
-      "spriteData": "src/Assets/Data/SpriteData/Monsters/Goblin/Goblin_Sprites.json",
-      "animation": "death"
+      "spriteID": "Goblin",
+      "animation": "dead"
     },
 
     "Transform": {
@@ -57,7 +57,7 @@
       "maxHealth": 20,
       "health": 20,
       "attackDamage": 4,
-      "attackCooldown": 0.8,
+      "attackCooldown": 2.75,
       "attackTimer": 0.0,
       "invincibilityTimer": 0.0,
       "hurtCooldown": 0.0
@@ -81,10 +81,10 @@
     },
 
     "Hitbox": {
-      "offsetX": 8,
-      "offsetY": -10,
-      "width": 10,
-      "height": 10,
+      "offsetX": 10,
+      "offsetY": -14,
+      "width": 16,
+      "height": 14,
       "damage": 4,
       "knockbackX": 1.0,
       "knockbackY": -0.3,
@@ -92,8 +92,11 @@
       "active": false,
       "team": 1,
       "lifetime": 0.0,
-      "singleHit": true,
-      "hitCooldown": 0.15
+      "activeStartFrame": 4,
+      "activeEndFrame": 7,
+      "hitstopOnHit": 0.03,
+      "hitCooldown": 0.15,
+      "singleHit": true
     },
 
     "Facing": {

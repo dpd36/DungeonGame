@@ -6,8 +6,8 @@
   "components": {
 
     "Corpse": {
-      "spriteData": "src/Assets/Data/SpriteData/Players/Barbarian_Sprites.json",
-      "animation": "death"
+      "spriteID": "Barbarian",
+      "animation": "dead"
     },
 
     "Transform": {
@@ -68,9 +68,9 @@
     },
 
     "Hitbox": {
-      "width": 18.0,
-      "height": 30.0,
-      "offsetX": 16.0,
+      "width": 22.0,
+      "height": 40.0,
+      "offsetX": 20.0,
       "offsetY": -30.0,
       "active": false,
       "team": 0,
@@ -78,6 +78,9 @@
       "knockbackY": 0.0,
       "knockbackStrength": 250.0,
       "hitCooldown": 0.0,
+      "activeStartFrame": 3,
+      "activeEndFrame":7,
+      "hitstopOnHit": 0.05,
       "singleHit": true
     },
 

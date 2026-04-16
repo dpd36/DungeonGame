@@ -191,6 +191,7 @@
 #include "ECS/Systems/MovementSystem.h"
 #include "ECS/Systems/PhysicsPostSystem.h"
 #include "ECS/Systems/PhysicsMovementSystem.h"
+#include "ECS/Systems/CorpseSystem.h"
 
 #include "Game/UI/UIManager.h"
 #include "Game/World/SpawnConductor.h"
@@ -270,13 +271,26 @@ namespace Game
         collisionSystem.SetCollisionOracle(collisionOracle.get());
 
         systemManager.AddSystem<PhysicsPostSystem>(SystemOrder::PhysicsPost);
-        systemManager.AddSystem<CombatSystem>(SystemOrder::Combat);
+        auto& combatSystem =
+            systemManager.AddSystem<CombatSystem>(SystemOrder::Combat);
+
+        combatSystem.SetHitstopCallback(
+            [this](float seconds)
+            {
+                RequestHitstop(seconds);
+            }
+        );
         systemManager.AddSystem<DamageSystem>(SystemOrder::Damage);
         systemManager.AddSystem<FacingSystem>(SystemOrder::Facing);
         systemManager.AddSystem<MovementSystem>(SystemOrder::Movement);
         systemManager.AddSystem<EntityStateSystem>(SystemOrder::EntityState);
         systemManager.AddSystem<AnimationSelectionSystem>(SystemOrder::AnimationSelect);
         systemManager.AddSystem<AnimationSystem>(SystemOrder::Animation);
+        systemManager.AddSystem<CorpseSystem>(
+            SystemOrder::Corpse,
+            renderer->GetTextureManager(),
+            g_SystemLoader->GetEntityDataIndex()
+        );
 
         auto& cameraSystem =
             systemManager.AddSystem<CameraSystem>(
@@ -339,14 +353,27 @@ namespace Game
             Uint64 current      = SDL_GetPerformanceCounter();
             double deltaSeconds = (current - prevCounter) / freq;
             prevCounter         = current;
-
+        
             float dt = static_cast<float>(deltaSeconds);
-            accumulator += dt;
-
+        
             ProcessInput();
-
-            // Physics only runs in Gameplay mode.
-            if (m_mode == GameMode::Gameplay)
+        
+            // ------------------------------------------------------------
+            // HITSTOP — freeze gameplay but keep rendering
+            // ------------------------------------------------------------
+            if (hitstopTimer > 0.0f)
+            {
+                hitstopTimer -= dt;
+                if (hitstopTimer < 0.0f)
+                    hitstopTimer = 0.0f;
+        
+                Render();
+                continue;
+            }
+        
+            accumulator += dt;
+        
+            while (accumulator >= PHYSICS_STEP)
             {
                 while (accumulator >= PHYSICS_STEP)
                 {
@@ -354,7 +381,7 @@ namespace Game
                     accumulator -= PHYSICS_STEP;
                 }
             }
-
+        
             Update(dt);
             Render();
         }
@@ -552,5 +579,11 @@ namespace Game
     void GameControlLoop::Shutdown()
     {
         running = false;
+    }
+
+    void GameControlLoop::RequestHitstop(float seconds)
+    {
+        if (seconds > hitstopTimer)
+            hitstopTimer = seconds;
     }
 }

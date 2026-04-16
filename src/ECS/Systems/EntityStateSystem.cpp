@@ -51,7 +51,6 @@ namespace ECS
                                    ComponentManager& components,
                                    float dt)
     {
-        constexpr float ATTACK_DURATION = 0.30f;
         constexpr float HURT_DURATION   = 0.35f;
 
         components.ForEach<PlayerTag>(
@@ -79,6 +78,12 @@ namespace ECS
                     components.Has<InputComponent>(e)
                     ? &components.Get<InputComponent>(e)
                     : nullptr;
+
+                if (state.state == PlayerState::Dead ||
+                    state.state == PlayerState::DeadFinished)
+                {
+                    return;
+                }
 
                 // ---------------------------------------------------------------------
                 // Debug guard
@@ -184,21 +189,43 @@ namespace ECS
                 }
 
                 // =========================================================================
+                // DASH
+                // =========================================================================
+                if (input && input->dashPressed && state.dashCooldown <= 0.0f)
+                {
+                    state.previousState = state.state;
+                    state.state         = PlayerState::Dash;
+
+                    state.dashCooldown = 0.75f;
+                    state.dashTimer    = move.dashDuration;
+                    state.stateTimer   = 0.0f;
+
+                    float dx = 0.0f;
+                    float dy = 0.0f;
+
+                    // Prefer input direction if available
+                    if (input && std::abs(input->moveX) > 0.1f)
+                    {
+                        dx = (input->moveX > 0.0f) ? 1.0f : -1.0f;
+                    }
+                    else
+                    {
+                        Game::Direction::ToVector(face.dir, dx, dy);
+                    }
+
+                    phys.vx = dx * move.dashSpeed;
+                    phys.vy = dy * move.dashSpeed;
+
+                    return;
+                }
+
+                // =========================================================================
                 // ATTACK ACTIVE
                 // =========================================================================
                 if (state.state == PlayerState::Attack)
                 {
-                    if (state.stateTimer >= ATTACK_DURATION)
-                    {
-                        if (!phys.isGrounded)
-                            state.state = PlayerState::Fall;
-                        else if (std::abs(phys.vx) > 0.1f)
-                            state.state = PlayerState::Run;
-                        else
-                            state.state = PlayerState::Idle;
-
-                        state.stateTimer = 0.0f;
-                    }
+                    // Attack now ends on animation completion in AnimationSystem.
+                    // Preserve movement/momentum while the attack animation plays.
                     return;
                 }
 
@@ -244,37 +271,6 @@ namespace ECS
                         state.jumpBufferTimer = move.jumpBufferTime;
                         return;
                     }
-
-                // =========================================================================
-                // DASH
-                // =========================================================================
-                if (input && input->dashPressed && state.dashCooldown <= 0.0f)
-                {
-                    state.previousState = state.state;
-                    state.state         = PlayerState::Dash;
-
-                    state.dashCooldown = 0.75f;
-                    state.dashTimer    = move.dashDuration;
-                    state.stateTimer   = 0.0f;
-
-                    float dx = 0.0f;
-                    float dy = 0.0f;
-
-                    // Prefer input direction if available
-                    if (input && std::abs(input->moveX) > 0.1f)
-                    {
-                        dx = (input->moveX > 0.0f) ? 1.0f : -1.0f;
-                    }
-                    else
-                    {
-                        Game::Direction::ToVector(face.dir, dx, dy);
-                    }
-
-                    phys.vx = dx * move.dashSpeed;
-                    phys.vy = dy * move.dashSpeed;
-
-                    return;
-                }
 
                 // =========================================================================
                 // WALK / RUN / IDLE

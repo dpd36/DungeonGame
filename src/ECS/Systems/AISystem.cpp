@@ -66,9 +66,16 @@ namespace ECS
         if (player.id == ECS::INVALID_ENTITY)
             return;
 
-        // Safe: player is a valid Entity
-        auto& playerTr = components.Get<TransformComponent>(player);
+        // If the player exists but is dead, do not allow enemies to chase/attack them.
+        if (components.Has<HealthComponent>(player))
+        {
+            const auto& playerHealth = components.Get<HealthComponent>(player);
+            if (!playerHealth.alive)
+                return;
+        }
 
+        // Safe: player is a valid living Entity
+        auto& playerTr = components.Get<TransformComponent>(player);
 
         // ------------------------------------------------------------
         // Process all AI entities
@@ -118,6 +125,13 @@ namespace ECS
                                           ? &components.Get<HitboxComponent>(e)
                                           : nullptr;
 
+                if (combat && combat->attackTimer > 0.0f)
+                {
+                    combat->attackTimer -= dt;
+                    if (combat->attackTimer < 0.0f)
+                        combat->attackTimer = 0.0f;
+                }
+
                 // ------------------------------------------------------------
                 // PLAYER DETECTION
                 // ------------------------------------------------------------
@@ -129,11 +143,14 @@ namespace ECS
                     float dy = playerTr.y - tr.y;
                     float dist2 = dx * dx + dy * dy;
 
-                    if (dist2 <= vision->radius * vision->radius)
+                    constexpr float VISION_VERTICAL_TOLERANCE = 48.0f;
+
+                    if (dist2 <= vision->radius * vision->radius &&
+                        std::abs(dy) <= VISION_VERTICAL_TOLERANCE)
                     {
                         seesPlayer = true;
                         vision->loseSightTimer = 0.0f;
-
+                    
                         if (target)
                             target->target = player.id;
                     }
@@ -283,15 +300,20 @@ namespace ECS
                         const float stopDistance = attackReach + playerHalfWidth + 1.0f;
                         const float absDx = std::abs(dx);
 
-                        // Stop before colliding with the player and enter Attack.
+                        // Stop before colliding with the player.
+                        // Only enter Attack if the attack cooldown has finished.
                         if (absDx <= stopDistance)
                         {
                             phys.vx = 0.0f;
                             phys.ax = 0.0f;
                             phys.ay = 0.0f;
-
-                            ai.state = AIState::Attack;
-                            ai.stateTimer = 0.0f;
+                        
+                            if (!combat || combat->attackTimer <= 0.0f)
+                            {
+                                ai.state = AIState::Attack;
+                                ai.stateTimer = 0.0f;
+                            }
+                        
                             break;
                         }
 
@@ -327,76 +349,49 @@ namespace ECS
                     // --------------------------------------------------------
                     case AIState::Attack:
                     {
-                        // Attack state should never keep moving into the player.
-                        phys.vx = 0.0f;
-                        phys.ax = 0.0f;
-                        phys.ay = 0.0f;
-
-                        // Arm the hitbox once at the start of the attack.
-                        if (ai.stateTimer <= dt)
-                        {
-                            if (hitbox)
-                                hitbox->active = true;
-                        }
-
-                        // End the active window early so the hitbox does not linger.
-                        if (hitbox && ai.stateTimer > 0.15f)
-                        {
-                            hitbox->active = false;
-                        }
-
-                        if (combat)
-                        {
-                            if (combat->attackTimer > 0.0f)
-                            {
-                                combat->attackTimer -= dt;
-                                if (combat->attackTimer < 0.0f)
-                                    combat->attackTimer = 0.0f;
-                            }
-                        }
-
-                        // If player moved back out of range, resume chase.
                         float dx = playerTr.x - tr.x;
-
+                        float absDx = std::abs(dx);
+                    
                         float playerHalfWidth = 10.0f;
                         if (components.Has<HurtboxComponent>(player))
                         {
                             const auto& playerHurt = components.Get<HurtboxComponent>(player);
                             playerHalfWidth = playerHurt.width * 0.5f;
                         }
-
+                    
                         float attackReach = 40.0f;
                         if (hitbox)
                         {
                             attackReach = std::max(std::abs(hitbox->offsetX),
-                                                std::abs(hitbox->offsetX + hitbox->width));
+                                                   std::abs(hitbox->offsetX + hitbox->width));
                         }
-
+                    
                         const float stopDistance = attackReach + playerHalfWidth + 1.0f;
-
-                        if (std::abs(dx) > stopDistance + 4.0f)
+                    
+                        // Allow a small forward drift during attack so the goblin can still connect
+                        if (absDx > stopDistance - 2.0f)
+                        {
+                            phys.vx = (dx > 0 ? 1.0f : -1.0f) * 40.0f;
+                        }
+                        else
+                        {
+                            phys.vx = 0.0f;
+                        }
+                    
+                        phys.ax = 0.0f;
+                        phys.ay = 0.0f;
+                    
+                        // If player moved back out of range, resume chase
+                        if (absDx > stopDistance + 4.0f)
                         {
                             if (hitbox)
                                 hitbox->active = false;
-
+                    
                             ai.state = AIState::Chase;
                             ai.stateTimer = 0.0f;
                             break;
                         }
-
-                        // Simple attack window -> attack cooldown / repeat handled by AI state timing.
-                        if (ai.stateTimer > 0.5f)
-                        {
-                            if (hitbox)
-                                hitbox->active = false;
-
-                            if (combat)
-                                combat->attackTimer = combat->attackCooldown;
-
-                            ai.state = AIState::Chase;
-                            ai.stateTimer = 0.0f;
-                        }
-
+                    
                         break;
                     }
 
