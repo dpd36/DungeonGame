@@ -80,6 +80,12 @@ namespace ECS
                     ? &components.Get<InputComponent>(e)
                     : nullptr;
 
+                if (state.state == PlayerState::Dead ||
+                    state.state == PlayerState::DeadFinished)
+                {
+                    return;
+                }
+
                 // ---------------------------------------------------------------------
                 // Debug guard
                 // ---------------------------------------------------------------------
