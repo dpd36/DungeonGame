@@ -238,7 +238,7 @@ namespace Game
         static constexpr float DMG_SCALE[4]   = { 1.00f, 1.15f, 1.30f, 1.50f };
         static constexpr float SPEED_SCALE[4] = { 1.00f, 1.10f, 1.20f, 1.30f };
 
-        const float randSize  = Random::Range(0.9f, 1.1f);
+        const float randSize  = Random::Range(1.2f, 1.8f);
         const float randHP    = Random::Range(0.9f, 1.1f);
         const float randDmg   = Random::Range(0.9f, 1.1f);
         const float randSpeed = Random::Range(0.9f, 1.1f);
