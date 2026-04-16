@@ -98,6 +98,9 @@ set(GAME_SOURCES
     # Game/System
     ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
 
+    # Game/UI
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
+
     # Game/System/SystemLoader
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadBiomeSpawnRules.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadChunkRegistry.cpp
