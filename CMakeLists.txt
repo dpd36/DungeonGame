@@ -48,10 +48,7 @@ set(GAME_SOURCES
     # ECS Core
     ${PROJECT_SOURCE_DIR}/src/ECS/EntityRegistry.cpp
 
-    # UI
-    ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
     
-
     # ------------------------------------------------------------
     # ECS Systems (FULL LIST — matches your filesystem)
     # ------------------------------------------------------------

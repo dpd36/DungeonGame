@@ -224,7 +224,6 @@ namespace Game
         // UIManager is a GAME-LEVEL runtime system owned by GameControlLoop.
         // It is injected with InputSystem and RendererSystem during Init().
         std::unique_ptr<Game::UIManager> uiManagerInstance;
-        Game::UIManager* uiManager = nullptr;
 
         Engine::Camera camera;
 
