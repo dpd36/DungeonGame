@@ -68,9 +68,9 @@
     },
 
     "Hitbox": {
-      "width": 18.0,
-      "height": 30.0,
-      "offsetX": 16.0,
+      "width": 24.0,
+      "height": 40.0,
+      "offsetX": 22.0,
       "offsetY": -30.0,
       "active": false,
       "team": 0,
