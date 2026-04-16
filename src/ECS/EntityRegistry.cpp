@@ -70,4 +70,18 @@ namespace ECS
         Entity::ID id = entity.id;
         return id < m_alive.size() && m_alive[id];
     }
+        void EntityRegistry::Reset()
+    {
+        // This wipes out every entity ID.
+        // It helps us return to a completely empty world.
+        m_nextID = 1;
+
+        // This removes the list of active entities.
+        // After this, no entity is considered alive.
+        m_active.clear();
+
+        // This clears the alive lookup table too.
+        // That makes the registry behave like a fresh boot.
+        m_alive.clear();
+    }
 }
