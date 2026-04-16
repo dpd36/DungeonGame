@@ -100,6 +100,15 @@ namespace Game
                     ECS::ComponentManager& components,
                     float dt) override;
 
+        /**
+         * @brief UI Rendering API
+         *
+         * Called by UIManager/UIScreens to render UI elements.
+         * Screens access the Renderer to draw their own UI elements
+         * to screen space (not world space).
+         */
+        Engine::Renderer* GetRenderer() const { return m_renderer; }
+
     private:
         Engine::Renderer* m_renderer     = nullptr;
         Engine::Camera*   m_camera       = nullptr;
