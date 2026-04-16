@@ -32,6 +32,7 @@
 #include "ECS/Components/HitboxComponent.h"
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/FacingComponent.h"
+#include "ECS/Components/CollisionComponent.h"
 
 #include "Engine/Rendering/Direction.h"
 #include "Engine/Core/Logging/Log.h"
@@ -108,11 +109,11 @@ namespace ECS
                             state.previousState = state.state;
                             state.state = PlayerState::Dead;
                             state.stateTimer = 0.0f;
-
+                
                             if (components.Has<FacingComponent>(e))
                             {
                                 auto& face = components.Get<FacingComponent>(e);
-
+                
                                 using D = Game::Direction::Type;
                                 switch (face.dir)
                                 {
@@ -121,28 +122,54 @@ namespace ECS
                                     case D::SouthEast:
                                         face.dir = D::East;
                                         break;
-
+                
                                     case D::NorthWest:
                                     case D::West:
                                     case D::SouthWest:
                                         face.dir = D::West;
                                         break;
-
+                
                                     default:
                                         face.dir = D::East;
                                         break;
                                 }
-
+                
                                 face.previousDir = face.dir;
                                 face.justChangedDirection = false;
                                 face.turnTimer = 0.0f;
-
-                                // Freeze death-facing exactly once
+                
                                 state.deathFacing = face.dir;
                             }
                             else
                             {
                                 state.deathFacing = Game::Direction::East;
+                            }
+
+                            if (components.Has<HurtboxComponent>(e))
+                            {
+                                components.Remove<HurtboxComponent>(e);
+                            }
+
+                            if (components.Has<HitboxComponent>(e))
+                            {
+                                components.Remove<HitboxComponent>(e);
+                            }
+
+                            if (components.Has<CollisionComponent>(e))
+                            {
+                                auto& collision = components.Get<CollisionComponent>(e);
+                                collision.isSolid = false;
+                            }
+
+                            if (components.Has<PhysicsComponent>(e))
+                            {
+                                auto& phys = components.Get<PhysicsComponent>(e);
+                                phys.vx = 0.0f;
+                                phys.vy = 0.0f;
+                                phys.ax = 0.0f;
+                                phys.ay = 0.0f;
+                                phys.gravityEnabled = false;
+                                phys.isGrounded = true;
                             }
                         }
                     }

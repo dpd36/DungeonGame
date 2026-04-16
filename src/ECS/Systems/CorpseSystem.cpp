@@ -178,8 +178,7 @@ namespace ECS
                 sprite.frameTimer    = 0.0f;
                 
                 components.Add<SpriteComponent>(corpse, sprite);
-                
-                // IMPORTANT: reacquire the stored component and rebuild sheet pointer
+
                 auto& storedSprite = components.Get<SpriteComponent>(corpse);
                 
                 if (!storedSprite.currentAnimation.empty() &&
@@ -198,6 +197,13 @@ namespace ECS
                            std::to_string(e.id));
                 
                 corpseData.spawned = true;
+                
+                // Hide the original immediately so it cannot render alongside the corpse
+                if (components.Has<SpriteComponent>(e))
+                {
+                    components.Remove<SpriteComponent>(e);
+                }
+                
                 toDestroy.push_back(e);
             }
         );
