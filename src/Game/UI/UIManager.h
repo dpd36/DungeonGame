@@ -61,6 +61,10 @@ namespace Game
         void PushScreen(std::shared_ptr<UIScreen> screen);
         void PopScreen();
         bool HasActiveScreen() const { return !screenStack.empty(); }
+        
+        // Removes every screen from the stack in a safe order.
+        // This helps ClearWorld() leave UI mode clean with no old menus left behind.
+        void ClearScreens();
 
         // ---------------------------------------------------------------------
         // Update

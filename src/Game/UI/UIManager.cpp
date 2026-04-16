@@ -104,6 +104,19 @@ namespace Game
             "Screen popped. Stack size: " + std::to_string(screenStack.size()));
     }
 
+        void UIManager::ClearScreens()
+    {
+        // We pop from the top until nothing is left.
+        // This gives every screen a chance to clean itself up.
+        while (!screenStack.empty())
+        {
+            screenStack.back()->OnExit();
+            screenStack.pop_back();
+        }
+
+        DebugOverlay::Get().LogInfo("UIManager", "All UI screens cleared");
+    }
+
     // ========================================================================
     //  HandleEvent
     // ------------------------------------------------------------------------
