@@ -43,10 +43,6 @@ namespace ECS
                               ComponentManager& components,
                               float dt)
     {
-        constexpr float INVULN_DURATION = 0.75f;
-        constexpr float HURT_COOLDOWN   = 0.20f;
-        constexpr float COMBAT_IFRAMES  = 0.60f;
-
         components.ForEach<DamageEventComponent>(
             [&](Entity e, DamageEventComponent& evt)
             {
@@ -187,8 +183,8 @@ namespace ECS
                 // -----------------------------------------------------------------
                 // APPLY COMBAT INVINCIBILITY + HURT COOLDOWN
                 // -----------------------------------------------------------------
-                stats.invincibilityTimer = COMBAT_IFRAMES;
-                stats.hurtCooldown       = HURT_COOLDOWN;
+                stats.invincibilityTimer = stats.invincibilityDuration;
+                stats.hurtCooldown       = stats.hurtCooldownDuration;
 
                 // -----------------------------------------------------------------
                 // DISABLE HURTBOX DURING INVULNERABILITY
@@ -197,8 +193,7 @@ namespace ECS
                 {
                     auto& hurtbox = components.Get<HurtboxComponent>(e);
                     hurtbox.active = false;
-                    hurtbox.disableTimer = COMBAT_IFRAMES;
-                }
+                    hurtbox.disableTimer = stats.hurtCooldownDuration;                }
 
                 // -----------------------------------------------------------------
                 // PLAYERSTATE HURT LOGIC
@@ -212,8 +207,7 @@ namespace ECS
                     state.previousState = state.state;
                     state.state         = PlayerState::Hurt;
                     state.stateTimer    = 0.0f;
-                    state.invulnTimer   = INVULN_DURATION;
-                }
+                    state.invulnTimer        = stats.combatIFrames;                }
 
                 // -----------------------------------------------------------------
                 // CONSUME EVENT

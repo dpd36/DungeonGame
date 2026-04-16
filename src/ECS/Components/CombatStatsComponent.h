@@ -68,6 +68,9 @@ namespace ECS
          */
         float hurtCooldown = 0.0f;
 
+        float invincibilityDuration = 0.75f;
+        float hurtCooldownDuration  = 0.20f;
+        float combatIFrames         = 0.60f;
 
     };
 }
