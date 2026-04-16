@@ -103,19 +103,37 @@ namespace ECS
                 // --------------------------------------------------------------------
                 if (hasAIState)
                 {
+                    auto& aiState = components.Get<AIStateComponent>(e);
+                
                     Game::Direction::Type dir = ToHorizontal(facing.dir);
                     float speed = phys ? std::abs(phys->vx) : 0.0f;
-
+                
+                    // ------------------------------------------------------------
+                    // AI ATTACK ANIMATION
+                    // ------------------------------------------------------------
+                    if (aiState.state == AIState::Attack)
+                    {
+                        if (dir == Game::Direction::East)
+                            ApplyAnimation(sprite, "attack_east_01");
+                        else
+                            ApplyAnimation(sprite, "attack_west_01");
+                
+                        return;
+                    }
+                
+                    // ------------------------------------------------------------
+                    // AI MOVEMENT / IDLE
+                    // ------------------------------------------------------------
                     constexpr float START_WALK = 20.0f;
                     constexpr float STOP_WALK  = 5.0f;
-
+                
                     bool isCurrentlyWalking =
                         sprite.currentAnimation.find("walk") != std::string::npos;
-
+                
                     bool moving = isCurrentlyWalking
                         ? (speed > STOP_WALK)
                         : (speed > START_WALK);
-
+                
                     if (moving)
                     {
                         if (dir == Game::Direction::East)
@@ -130,7 +148,7 @@ namespace ECS
                         else
                             ApplyAnimation(sprite, "idle_west");
                     }
-
+                
                     return;
                 }
 
