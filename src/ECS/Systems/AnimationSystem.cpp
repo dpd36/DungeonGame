@@ -29,6 +29,9 @@
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
+#include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/CombatStatsComponent.h"
+#include "ECS/Components/HitboxComponent.h"
 
 #include "Engine/Rendering/SpriteSheetCache.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
@@ -176,6 +179,30 @@ namespace ECS
                                 state.state = PlayerState::Idle;
                 
                             state.stateTimer = 0.0f;
+                            return;
+                        }
+                    }
+
+                    if (components.Has<AIStateComponent>(e))
+                    {
+                        auto& ai = components.Get<AIStateComponent>(e);
+
+                        if (ai.state == AIState::Attack)
+                        {
+                            if (components.Has<HitboxComponent>(e))
+                            {
+                                auto& hitbox = components.Get<HitboxComponent>(e);
+                                hitbox.active = false;
+                            }
+
+                            if (components.Has<CombatStatsComponent>(e))
+                            {
+                                auto& combat = components.Get<CombatStatsComponent>(e);
+                                combat.attackTimer = combat.attackCooldown;
+                            }
+
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
                             return;
                         }
                     }

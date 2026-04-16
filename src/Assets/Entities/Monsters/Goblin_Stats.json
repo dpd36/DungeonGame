@@ -92,8 +92,8 @@
       "active": false,
       "team": 1,
       "lifetime": 0.0,
-      "activeStartFrame": 2,
-      "activeEndFrame": 5,
+      "activeStartFrame": 4,
+      "activeEndFrame": 7,
       "hitstopOnHit": 0.03,
       "hitCooldown": 0.15,
       "singleHit": true

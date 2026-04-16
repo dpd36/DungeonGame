@@ -392,19 +392,6 @@ namespace ECS
                             break;
                         }
                     
-                        // End attack and resume chase after attack window
-                        if (ai.stateTimer > 0.5f)
-                        {
-                            if (hitbox)
-                                hitbox->active = false;
-                    
-                            if (combat)
-                                combat->attackTimer = combat->attackCooldown;
-                    
-                            ai.state = AIState::Chase;
-                            ai.stateTimer = 0.0f;
-                        }
-                    
                         break;
                     }
 
