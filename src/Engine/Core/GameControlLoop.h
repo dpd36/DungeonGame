@@ -194,6 +194,10 @@ namespace Game
         void Shutdown();
         void RequestHitstop(float seconds);
 
+        // Fully clears the current runtime world.
+        // This is used when leaving gameplay and going back to the main menu.
+        void ClearWorld();
+
         enum class GameMode
         {
             Gameplay,

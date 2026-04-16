@@ -577,6 +577,91 @@ namespace Game
         accumulator = 0.0f;
     }
 
+        void GameControlLoop::ClearWorld()
+    {
+        Log::Info("GameLoop", "[GameLoop] ClearWorld() -- destroying ECS entities...");
+
+        // Stop physics from carrying old time into the next world.
+        // This helps prevent leftover simulation steps after quitting.
+        accumulator = 0.0f;
+
+        // Make sure UI screens are removed first.
+        // This prevents old pause/menu screens from staying alive by mistake.
+        if (uiManagerInstance)
+        {
+            uiManagerInstance->ClearScreens();
+        }
+
+        // Leave UI mode in a clean state.
+        // The caller can enter UI mode again after pushing the main menu.
+        m_mode = GameMode::Gameplay;
+
+        // Remove all ECS data in a deterministic way.
+        // First we clear components, then we reset the registry IDs.
+        g_ComponentManager.ClearAll();
+        g_EntityRegistry.Reset();
+
+        Log::Info("GameLoop", "[GameLoop] ClearWorld() -- resetting tilemap and worldGrid...");
+
+        // Reset world containers back to an empty state.
+        // The objects still exist, but they no longer hold a loaded world.
+        tilemap = Game::Tilemap();
+        worldGrid = Game::WorldGrid();
+
+        // Drop the loader because there is no active world to load into now.
+        // This helps avoid accidental use of old runtime world state.
+        entityLoader.reset();
+
+        // Rebuild the collision oracle so systems point at the new empty world.
+        // This avoids stale pointers to old world data.
+        collisionOracle = std::make_unique<Game::TilemapCollision>(&worldGrid);
+
+        Log::Info("GameLoop", "[GameLoop] ClearWorld() -- clearing spawner queues...");
+
+        // Throw away any queued spawn requests from the old world.
+        // This stops old enemies or items from appearing later by mistake.
+        g_Spawner.Clear();
+
+        // Reconnect systems that store world pointers.
+        // This helps make sure no system keeps pointing at old runtime objects.
+        if (auto* collisionSystem = systemManager.GetSystem<ECS::CollisionSystem>())
+        {
+            collisionSystem->SetCollisionOracle(collisionOracle.get());
+        }
+
+        if (auto* cameraSystem = systemManager.GetSystem<Game::CameraSystem>())
+        {
+            // The tilemap object itself still exists as a member,
+            // so CameraSystem can keep using its pointer safely.
+            cameraSystem->SetCamera(&camera);
+            cameraSystem->SetViewportSource(renderer);
+        }
+
+        if (auto* rendererSystem = systemManager.GetSystem<Game::RendererSystem>())
+        {
+            rendererSystem->SetCamera(&camera);
+            rendererSystem->SetRenderer(renderer);
+            rendererSystem->SetWorld(&worldGrid);
+            rendererSystem->SetTileRenderer(renderer ? renderer->GetTileRenderer() : nullptr);
+        }
+
+        Log::Info("GameLoop", "[GameLoop] ClearWorld() -- resetting camera...");
+
+        // Put the camera back in a neutral spot.
+        // Your camera class does not have zoom/shake yet, so we reset what exists.
+        camera.SetCenter(0.0f, 0.0f);
+
+        // Keep the viewport unchanged, just like the task asks.
+        // We only re-apply the current logical size from the renderer.
+        if (renderer)
+        {
+            camera.SetViewportSize(renderer->GetLogicalWidth(),
+                                   renderer->GetLogicalHeight());
+        }
+
+        Log::Info("GameLoop", "[GameLoop] ClearWorld() -- world reset complete.");
+    }
+
     void GameControlLoop::Shutdown()
     {
         running = false;
