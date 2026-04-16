@@ -26,6 +26,7 @@ set(GAME_SOURCES
 
     # Engine/Input
     ${PROJECT_SOURCE_DIR}/src/Engine/Input/InputHandler.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Input/InputSystem.cpp
 
     # Engine/Physics
     ${PROJECT_SOURCE_DIR}/src/Engine/Physics/TilemapCollision.cpp
