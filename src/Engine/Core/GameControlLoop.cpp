@@ -196,6 +196,7 @@
 #include "Engine/Core/Logging/Log.h"
 #include "Engine/Rendering/TextureManager.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
+#include "Engine/Input/InputSystem.h"
 
 using namespace ECS;
 
@@ -245,7 +246,7 @@ namespace Game
         int screenH = renderer->GetLogicalHeight();
 
         auto& inputSystem =
-            systemManager.AddSystem<InputSystem>(SystemOrder::Input);
+            systemManager.AddSystem<ECS::InputSystem>(SystemOrder::Input);
         systemManager.AddSystem<NetworkSystem>(SystemOrder::Network);
         systemManager.AddSystem<AISystem>(SystemOrder::AI);
         systemManager.AddSystem<PhysicsMovementSystem>(SystemOrder::PhysicsMovement);
@@ -280,17 +281,10 @@ namespace Game
         rendererSystem.SetWorld(&worldGrid);
         rendererSystem.SetTileRenderer(renderer->GetTileRenderer());
 
-        // Register UIManager as a runtime system
-        auto& uiManager_sys =
-            systemManager.AddSystem<UIManager>(SystemOrder::UI);
-        uiManager_sys.SetInputSystem(&inputSystem);
-        uiManager_sys.SetRendererSystem(&rendererSystem);
-        
-        // Keep reference for temporary testing (main.cpp should not use this)
-        uiManager = &uiManager_sys;
+        // Create UIManager as a runtime overlay (NOT an ECS system)
+        uiManager = std::make_unique<UIManager>();
 
         Log::Debug("GameControlLoop::Init - ECS systems registered with pre-loaded world");
-        Log::Info("GameLoop", "[GameLoop] UIManager systems injected");
 
         // STATIC SPAWNS
         Log::Info("GameLoop", "Processing static spawns from LoadedGame...");
@@ -356,6 +350,12 @@ namespace Game
         // FUTURE: EventSystem, ScriptingSystem, AudioSystem, WeatherSystem, etc.
 
         systemManager.UpdateLogicSystems(g_EntityRegistry, g_ComponentManager, dt);
+
+        // Update UI overlay (managed directly, not through ECS)
+        if (uiManager)
+        {
+            uiManager->Update(dt);
+        }
     }
 
     void GameControlLoop::FixedUpdate(float fixedDt)
@@ -363,11 +363,17 @@ namespace Game
         systemManager.UpdateAll(g_EntityRegistry, g_ComponentManager, fixedDt);
     }
 
-    void GameControlLoop::Render() const
+    void GameControlLoop::Render()
     {
         renderer->Clear();
         
         systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
+
+        // Render UI overlay after world rendering
+        if (uiManager)
+        {
+            uiManager->Render();
+        }
 
         DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
         renderer->Present();

@@ -164,8 +164,7 @@
 
 #include "Game/System/SystemLoader/SystemLoader.h"
 #include "Game/World/EntityLoader.h"
-
-class UIManager;
+#include "Game/UI/UIManager.h"
 
 namespace ECS
 {
@@ -192,7 +191,7 @@ namespace Game
         void ProcessInput();
         void Update(float dt);
         void FixedUpdate(float fixedDt);
-        void Render() const;
+        void Render();  // Now non-const due to UI rendering
 
         // Currently a no-op; kept for future spawn debug overlays
         void DrawSpawnDebugOverlay(SDL_Renderer* sdlRenderer) const;
@@ -204,7 +203,7 @@ namespace Game
         Game::WorldGrid worldGrid;
         std::unique_ptr<Game::TilemapCollision> collisionOracle;
         std::unique_ptr<Game::EntityLoader> entityLoader;
-        UIManager* uiManager = nullptr;  // Owned by systemManager
+        std::unique_ptr<UIManager> uiManager;  // Runtime overlay, owned by GameControlLoop
 
         Engine::Camera camera;
 
