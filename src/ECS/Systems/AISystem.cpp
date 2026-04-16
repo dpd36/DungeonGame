@@ -371,16 +371,6 @@ namespace ECS
                         phys.ax = 0.0f;
                         phys.ay = 0.0f;
                     
-                        constexpr float ATTACK_ACTIVE_START = 0.18f;
-                        constexpr float ATTACK_ACTIVE_END   = 0.32f;
-                    
-                        if (hitbox)
-                        {
-                            hitbox->active =
-                                (ai.stateTimer >= ATTACK_ACTIVE_START &&
-                                 ai.stateTimer <= ATTACK_ACTIVE_END);
-                        }
-                    
                         // If player moved back out of range, resume chase
                         if (absDx > stopDistance + 4.0f)
                         {

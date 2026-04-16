@@ -12,6 +12,7 @@
 #include "ECS/Components/DamageEventComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/SpriteComponent.h"
+#include "ECS/Components/AIStateComponent.h"
 #include "Engine/Rendering/Direction.h"
 
 namespace ECS
@@ -91,6 +92,54 @@ namespace ECS
                         if (!hitbox.active)
                             hitbox.hitCooldown = 0.0f;
         
+                        hitbox.active = true;
+                    }
+                    else
+                    {
+                        hitbox.active = false;
+                    }
+                }
+                else
+                {
+                    // No authored frame window -> default to inactive
+                    hitbox.active = false;
+                }
+            }
+        );
+
+        // ------------------------------------------------------------
+        // Sync enemy attack hitboxes with AI attack animations
+        // ------------------------------------------------------------
+        components.ForEach<AIStateComponent>(
+            [&](Entity e, AIStateComponent& ai)
+            {
+                if (!components.Has<HitboxComponent>(e))
+                    return;
+
+                if (!components.Has<SpriteComponent>(e))
+                    return;
+
+                auto& hitbox = components.Get<HitboxComponent>(e);
+                auto& sprite = components.Get<SpriteComponent>(e);
+
+                const bool inAttack = (ai.state == AIState::Attack);
+
+                if (!inAttack)
+                {
+                    hitbox.active = false;
+                    hitbox.hitCooldown = 0.0f;
+                }
+                else if (hitbox.activeStartFrame >= 0 && hitbox.activeEndFrame >= 0)
+                {
+                    const bool inActiveWindow =
+                        sprite.currentFrame >= hitbox.activeStartFrame &&
+                        sprite.currentFrame <= hitbox.activeEndFrame;
+
+                    if (inActiveWindow)
+                    {
+                        if (!hitbox.active)
+                            hitbox.hitCooldown = 0.0f;
+
                         hitbox.active = true;
                     }
                     else
