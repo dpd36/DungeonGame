@@ -1,0 +1,47 @@
+#ifndef MainMenuScreen.h
+#define MainMenuScreen.h
+
+#include "Game/UI/UIScreen.h"
+
+class MainMenuScreen : public UIScreen
+{
+    explicit MainMenuScreen(const char* name);
+
+    // Destructor logs destruction for debugging purposes.
+    virtual ~MainMenuScreen();
+
+    // ------------------------------------------------------------------------
+    // Lifecycle: Enter
+    // ------------------------------------------------------------------------
+    // Logs that the screen has become active.
+    virtual void OnEnter() override;
+
+    // ------------------------------------------------------------------------
+    // Lifecycle: Exit
+    // ------------------------------------------------------------------------
+    // Logs that the screen is being removed from the stack.
+    virtual void OnExit() override;
+
+    // ------------------------------------------------------------------------
+    // Update
+    // ------------------------------------------------------------------------
+    // Logs per-frame update calls.
+    virtual void OnUpdate(float dT) override;
+
+    // ------------------------------------------------------------------------
+    // Input Handling
+    // ------------------------------------------------------------------------
+    // Logs input events routed through the InputSystem.
+    virtual void OnInput(ECS::InputSystem* inputSystem) override;
+
+    // ------------------------------------------------------------------------
+    // Rendering
+    // ------------------------------------------------------------------------
+    // Logs render calls. Does not draw anything.
+    virtual void OnRender(Game::RendererSystem* rendererSystem) override;
+
+private:
+    const char* name;   // Identifier used in debug logs
+}
+
+#endif // MainMenuScreen_h
