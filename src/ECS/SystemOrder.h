@@ -64,8 +64,9 @@ namespace SystemOrder
 
     // ---------------------------------------------------------------------
     // CAMERA + RENDER
+    // NOTE: UI is NOT an ECS system; UIManager is a runtime overlay
+    // called directly by GameControlLoop, not through SystemManager
     // ---------------------------------------------------------------------
     static constexpr int Camera           = 600;
-    static constexpr int UI               = 650;  // Render UI after world, before final render
     static constexpr int Renderer         = 700;
 }
