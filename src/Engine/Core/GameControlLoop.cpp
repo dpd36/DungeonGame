@@ -581,9 +581,7 @@ namespace Game
     {
         Log::Info("GameLoop", "[GameLoop] ClearWorld() -- destroying ECS entities...");
 
-        // Stop physics from carrying old time into the next world.
-        // This helps prevent leftover simulation steps after quitting.
-        accumulator = 0.0f;
+      
 
         // Make sure UI screens are removed first.
         // This prevents old pause/menu screens from staying alive by mistake.
@@ -592,9 +590,16 @@ namespace Game
             uiManagerInstance->ClearScreens();
         }
 
-        // Leave UI mode in a clean state.
-        // The caller can enter UI mode again after pushing the main menu.
-        m_mode = GameMode::Gameplay;
+      // Reset mode safely through the proper transition path
+        if (m_mode == GameMode::UI)
+        {
+             ExitUIMode(); // Handles both mode + accumulator safely
+        }
+        else
+        {
+        accumulator = 0.0f; // Still reset physics if already in gameplay
+        }
+
 
         // Remove all ECS data in a deterministic way.
         // First we clear components, then we reset the registry IDs.
