@@ -113,6 +113,15 @@ namespace ECS
             }
         }
 
+                // Clears every component storage for every entity.
+        // This helps ClearWorld() remove old game data all at once.
+        void ClearAll()
+        {
+            // This drops all typed component storages.
+            // After this, no entity keeps any components.
+            m_storages.clear();
+        }
+
         // --------------------------------------------------------------------
         // ForEach<T>()
         // --------------------------------------------------------------------

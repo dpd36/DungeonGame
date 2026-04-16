@@ -47,6 +47,9 @@ namespace ECS
         bool IsAlive(Entity entity) const;
 
         const std::vector<Entity::ID>& GetActiveIDs() const { return m_active; }
+        // Clears all entity IDs and starts fresh.
+        // This helps ClearWorld() leave the game with no living entities.
+        void Reset();
 
     private:
         Entity::ID m_nextID = 1; // ID 0 is reserved as invalid
