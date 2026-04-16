@@ -118,6 +118,13 @@ namespace ECS
                                           ? &components.Get<HitboxComponent>(e)
                                           : nullptr;
 
+                if (combat && combat->attackTimer > 0.0f)
+                {
+                    combat->attackTimer -= dt;
+                    if (combat->attackTimer < 0.0f)
+                        combat->attackTimer = 0.0f;
+                }
+
                 // ------------------------------------------------------------
                 // PLAYER DETECTION
                 // ------------------------------------------------------------
@@ -283,15 +290,20 @@ namespace ECS
                         const float stopDistance = attackReach + playerHalfWidth + 1.0f;
                         const float absDx = std::abs(dx);
 
-                        // Stop before colliding with the player and enter Attack.
+                        // Stop before colliding with the player.
+                        // Only enter Attack if the attack cooldown has finished.
                         if (absDx <= stopDistance)
                         {
                             phys.vx = 0.0f;
                             phys.ax = 0.0f;
                             phys.ay = 0.0f;
-
-                            ai.state = AIState::Attack;
-                            ai.stateTimer = 0.0f;
+                        
+                            if (!combat || combat->attackTimer <= 0.0f)
+                            {
+                                ai.state = AIState::Attack;
+                                ai.stateTimer = 0.0f;
+                            }
+                        
                             break;
                         }
 
@@ -367,16 +379,6 @@ namespace ECS
                             hitbox->active =
                                 (ai.stateTimer >= ATTACK_ACTIVE_START &&
                                  ai.stateTimer <= ATTACK_ACTIVE_END);
-                        }
-                    
-                        if (combat)
-                        {
-                            if (combat->attackTimer > 0.0f)
-                            {
-                                combat->attackTimer -= dt;
-                                if (combat->attackTimer < 0.0f)
-                                    combat->attackTimer = 0.0f;
-                            }
                         }
                     
                         // If player moved back out of range, resume chase

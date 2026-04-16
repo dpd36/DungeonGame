@@ -79,7 +79,7 @@
       "knockbackStrength": 250.0,
       "hitCooldown": 0.0,
       "activeStartFrame": 1,
-      "activeEndFrame": 11,
+      "activeEndFrame": 5,
       "hitstopOnHit": 0.05,
       "singleHit": true
     },

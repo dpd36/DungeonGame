@@ -57,7 +57,7 @@
       "maxHealth": 20,
       "health": 20,
       "attackDamage": 4,
-      "attackCooldown": 0.8,
+      "attackCooldown": 2.75,
       "attackTimer": 0.0,
       "invincibilityTimer": 0.0,
       "hurtCooldown": 0.0
