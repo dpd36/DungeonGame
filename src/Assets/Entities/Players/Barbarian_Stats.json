@@ -68,9 +68,9 @@
     },
 
     "Hitbox": {
-      "width": 24.0,
+      "width": 22.0,
       "height": 40.0,
-      "offsetX": 22.0,
+      "offsetX": 20.0,
       "offsetY": -30.0,
       "active": false,
       "team": 0,
@@ -78,8 +78,8 @@
       "knockbackY": 0.0,
       "knockbackStrength": 250.0,
       "hitCooldown": 0.0,
-      "activeStartFrame": 1,
-      "activeEndFrame": 5,
+      "activeStartFrame": 5,
+      "activeEndFrame": 9,
       "hitstopOnHit": 0.05,
       "singleHit": true
     },

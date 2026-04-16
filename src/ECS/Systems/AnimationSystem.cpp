@@ -25,9 +25,10 @@
  * ============================================================================
  */
 
-#include "ECS/Systems/AnimationSystem.h"
+#include "AnimationSystem.h"
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
+#include "ECS/Components/PhysicsComponent.h"
 
 #include "Engine/Rendering/SpriteSheetCache.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
@@ -131,25 +132,51 @@ namespace ECS
                     return;
                 }
 
-                // ---------------------------------------------------------------------
-                // ONE‑SHOT ANIMATION
-                // ---------------------------------------------------------------------
                 if (sprite.currentFrame >= frameCount)
                 {
                     sprite.currentFrame = frameCount - 1; // clamp
-
-                    // -------------------------------------------------------------
-                    // DEATH ANIMATION COMPLETION
-                    // -------------------------------------------------------------
+                
                     if (components.Has<PlayerStateComponent>(e))
                     {
                         auto& state = components.Get<PlayerStateComponent>(e);
-
+                
+                        // -------------------------------------------------------------
+                        // DEATH ANIMATION COMPLETION
+                        // -------------------------------------------------------------
                         if (state.state == PlayerState::Dead)
                         {
                             state.previousState = state.state;
                             state.state         = PlayerState::DeadFinished;
                             state.stateTimer    = 0.0f;
+                            return;
+                        }
+                
+                        // -------------------------------------------------------------
+                        // ATTACK ANIMATION COMPLETION
+                        // -------------------------------------------------------------
+                        if (state.state == PlayerState::Attack)
+                        {
+                            state.previousState = state.state;
+                
+                            bool grounded = false;
+                            float vx = 0.0f;
+                
+                            if (components.Has<PhysicsComponent>(e))
+                            {
+                                const auto& phys = components.Get<PhysicsComponent>(e);
+                                grounded = phys.isGrounded;
+                                vx = phys.vx;
+                            }
+                
+                            if (!grounded)
+                                state.state = PlayerState::Fall;
+                            else if (std::abs(vx) > 0.1f)
+                                state.state = PlayerState::Run;
+                            else
+                                state.state = PlayerState::Idle;
+                
+                            state.stateTimer = 0.0f;
+                            return;
                         }
                     }
                 }

@@ -51,7 +51,6 @@ namespace ECS
                                    ComponentManager& components,
                                    float dt)
     {
-        constexpr float ATTACK_DURATION = 0.45f;
         constexpr float HURT_DURATION   = 0.35f;
 
         components.ForEach<PlayerTag>(
@@ -224,20 +223,9 @@ namespace ECS
                 // ATTACK ACTIVE
                 // =========================================================================
                 if (state.state == PlayerState::Attack)
-                {                
-                    if (state.stateTimer >= ATTACK_DURATION)
-                    {
-                        // Smooth recovery using current velocity
-                        if (!phys.isGrounded)
-                            state.state = PlayerState::Fall;
-                        else if (std::abs(phys.vx) > 0.1f)
-                            state.state = PlayerState::Run;
-                        else
-                            state.state = PlayerState::Idle;
-                
-                        state.stateTimer = 0.0f;
-                    }
-                
+                {
+                    // Attack now ends on animation completion in AnimationSystem.
+                    // Preserve movement/momentum while the attack animation plays.
                     return;
                 }
 
