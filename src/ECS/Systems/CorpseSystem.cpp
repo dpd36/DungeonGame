@@ -15,7 +15,7 @@
  * ============================================================================
  */
 
-#include "ECS/Systems/CorpseSystem.h"
+#include "CorpseSystem.h"
 
 #include <vector>
 
@@ -181,14 +181,20 @@ namespace ECS
                 sprite.currentFrame  = 0;
                 sprite.frameTimer    = 0.0f;
                 
+                if (components.Has<SpriteComponent>(e))
+                {
+                    components.Remove<SpriteComponent>(e);
+                }
+                
                 components.Add<SpriteComponent>(corpse, sprite);
-
+                
                 auto& storedSprite = components.Get<SpriteComponent>(corpse);
                 
                 if (!storedSprite.currentAnimation.empty() &&
                     storedSprite.animations.count(storedSprite.currentAnimation))
                 {
                     storedSprite.sheet = &storedSprite.animations[storedSprite.currentAnimation];
+                    storedSprite.lastAnimation = storedSprite.currentAnimation;
                 }
                 else
                 {
@@ -201,12 +207,6 @@ namespace ECS
                            std::to_string(e.id));
                 
                 corpseData.spawned = true;
-
-                // Hide the original immediately so it cannot render alongside the corpse
-                if (components.Has<SpriteComponent>(e))
-                {
-                    components.Remove<SpriteComponent>(e);
-                }
                 
                 // Remove old gameplay interaction so the original entity cannot be collided with
                 if (components.Has<CollisionComponent>(e))
@@ -236,5 +236,20 @@ namespace ECS
  
         for (Entity e : toDestroy)
             registry.Destroy(e);
+
+        components.ForEach<SpriteComponent>(
+            [&](Entity, SpriteComponent& sprite)
+            {
+                if (!sprite.currentAnimation.empty() &&
+                    sprite.animations.count(sprite.currentAnimation))
+                {
+                    sprite.sheet = &sprite.animations[sprite.currentAnimation];
+                }
+                else
+                {
+                    sprite.sheet = nullptr;
+                }
+            }
+        );
     }
 }
