@@ -280,7 +280,7 @@ namespace ECS
                                                 std::abs(hitbox->offsetX + hitbox->width));
                         }
 
-                        const float stopDistance = attackReach + playerHalfWidth + 4.0f;
+                        const float stopDistance = attackReach + playerHalfWidth + 1.0f;
                         const float absDx = std::abs(dx);
 
                         // Stop before colliding with the player and enter Attack.
@@ -344,7 +344,7 @@ namespace ECS
                                                    std::abs(hitbox->offsetX + hitbox->width));
                         }
                     
-                        const float stopDistance = attackReach + playerHalfWidth + 4.0f;
+                        const float stopDistance = attackReach + playerHalfWidth + 1.0f;
                     
                         // Allow a small forward drift during attack so the goblin can still connect
                         if (absDx > stopDistance - 2.0f)
@@ -359,8 +359,8 @@ namespace ECS
                         phys.ax = 0.0f;
                         phys.ay = 0.0f;
                     
-                        constexpr float ATTACK_ACTIVE_START = 0.10f;
-                        constexpr float ATTACK_ACTIVE_END   = 0.22f;
+                        constexpr float ATTACK_ACTIVE_START = 0.18f;
+                        constexpr float ATTACK_ACTIVE_END   = 0.32f;
                     
                         if (hitbox)
                         {
