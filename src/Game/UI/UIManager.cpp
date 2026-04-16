@@ -13,24 +13,6 @@ UIManager::~UIManager()
     Game::DebugOverlay::Get().LogInfo("UIManager", "UIManager destroyed");
 }
 
-void UIManager::SetInputSystem(ECS::InputSystem* inputSys)
-{
-    inputSystem = inputSys;
-    if (inputSystem)
-    {
-        Game::DebugOverlay::Get().LogInfo("UIManager", "InputSystem injected");
-    }
-}
-
-void UIManager::SetRendererSystem(Game::RendererSystem* rendererSys)
-{
-    rendererSystem = rendererSys;
-    if (rendererSystem)
-    {
-        Game::DebugOverlay::Get().LogInfo("UIManager", "RendererSystem injected");
-    }
-}
-
 void UIManager::PushScreen(std::shared_ptr<UIScreen> screen)
 {
     if (!screen)
@@ -51,27 +33,33 @@ void UIManager::PopScreen()
     }
 }
 
-void UIManager::Update(ECS::EntityRegistry& registry,
-                       ECS::ComponentManager& components,
-                       float dt)
+void UIManager::Update(float dt)
 {
     if (screenStack.empty())
         return;
 
     auto& activeScreen = screenStack.back();
     
-    // Update screen logic
+    // Update screen logic only (no input, no rendering)
     activeScreen->OnUpdate(dt);
+}
+
+void UIManager::Render()
+{
+    if (screenStack.empty())
+        return;
+
+    auto& activeScreen = screenStack.back();
     
-    // Process input
-    if (inputSystem)
-    {
-        activeScreen->OnInput(inputSystem);
-    }
-    
-    // Render screen
-    if (rendererSystem)
-    {
-        activeScreen->OnRender(rendererSystem);
-    }
+    // Render through RendererSystem's UI API (screens call it directly)
+    activeScreen->OnRender();
+}
+
+void UIManager::DeliverInput(const InputSnapshot& input)
+{
+    if (screenStack.empty())
+        return;
+
+    auto& activeScreen = screenStack.back();
+    activeScreen->OnInput(input);
 }
