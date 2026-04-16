@@ -24,6 +24,10 @@ namespace Game
 
         // Returns all pending spawns and clears the queue
         std::vector<SpawnRequest> Consume();
+        
+        // Clears queued spawn requests without spawning them.
+        // This helps stop old enemies/items from appearing after returning to menu.
+        void Clear();
 
     private:
         std::vector<SpawnRequest> m_queue;

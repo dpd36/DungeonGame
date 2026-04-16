@@ -28,4 +28,11 @@ namespace Game
         m_queue.clear();
         return out;
     }
+        void Spawner::Clear()
+    {
+        // This removes any pending spawn jobs.
+        // It helps make sure the next world starts clean.
+        m_queue.clear();
+    }
+   
 } // namespace Game
