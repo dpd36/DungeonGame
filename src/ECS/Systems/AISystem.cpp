@@ -66,9 +66,16 @@ namespace ECS
         if (player.id == ECS::INVALID_ENTITY)
             return;
 
-        // Safe: player is a valid Entity
-        auto& playerTr = components.Get<TransformComponent>(player);
+        // If the player exists but is dead, do not allow enemies to chase/attack them.
+        if (components.Has<HealthComponent>(player))
+        {
+            const auto& playerHealth = components.Get<HealthComponent>(player);
+            if (!playerHealth.alive)
+                return;
+        }
 
+        // Safe: player is a valid living Entity
+        auto& playerTr = components.Get<TransformComponent>(player);
 
         // ------------------------------------------------------------
         // Process all AI entities
@@ -136,11 +143,14 @@ namespace ECS
                     float dy = playerTr.y - tr.y;
                     float dist2 = dx * dx + dy * dy;
 
-                    if (dist2 <= vision->radius * vision->radius)
+                    constexpr float VISION_VERTICAL_TOLERANCE = 48.0f;
+
+                    if (dist2 <= vision->radius * vision->radius &&
+                        std::abs(dy) <= VISION_VERTICAL_TOLERANCE)
                     {
                         seesPlayer = true;
                         vision->loseSightTimer = 0.0f;
-
+                    
                         if (target)
                             target->target = player.id;
                     }
