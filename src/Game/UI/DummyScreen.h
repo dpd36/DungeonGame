@@ -16,8 +16,8 @@ public:
     virtual void OnEnter() override;
     virtual void OnExit() override;
     virtual void OnUpdate(float dT) override;
-    virtual void OnInput(ECS::InputSystem* inputSystem) override;
-    virtual void OnRender(Game::RendererSystem* rendererSystem) override;
+    virtual void OnInput(const InputSnapshot& input) override;
+    virtual void OnRender() override;
 
 private:
     const char* name;

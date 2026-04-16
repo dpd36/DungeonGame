@@ -33,13 +33,13 @@ void DummyScreen::OnUpdate(float dT)
     Game::DebugOverlay::Get().LogInfo("DummyScreen", msg);
 }
 
-void DummyScreen::OnInput(ECS::InputSystem* inputSystem)
+void DummyScreen::OnInput(const InputSnapshot& input)
 {
     std::string msg = "DummyScreen[" + std::string(name) + "] OnInput()";
     Game::DebugOverlay::Get().LogInfo("DummyScreen", msg);
 }
 
-void DummyScreen::OnRender(Game::RendererSystem* rendererSystem)
+void DummyScreen::OnRender()
 {
     std::string msg = "DummyScreen[" + std::string(name) + "] OnRender()";
     Game::DebugOverlay::Get().LogInfo("DummyScreen", msg);
