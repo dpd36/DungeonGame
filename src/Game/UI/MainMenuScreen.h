@@ -5,6 +5,7 @@
 
 class MainMenuScreen : public UIScreen
 {
+    public:
     explicit MainMenuScreen(const char* name);
 
     // Destructor logs destruction for debugging purposes.
@@ -42,6 +43,6 @@ class MainMenuScreen : public UIScreen
 
 private:
     const char* name;   // Identifier used in debug logs
-}
+};
 
 #endif // MainMenuScreen_h
