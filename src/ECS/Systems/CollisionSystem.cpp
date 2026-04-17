@@ -91,19 +91,19 @@ namespace ECS
         }
 
         bool IsFallingOnto(const float topA, const float bottomA,
-            const float topB, const float bottomB,
-            const PhysicsComponent* physA,
-            const PhysicsComponent* physB)
+                           const float topB, const float bottomB,
+                           const PhysicsComponent* physA,
+                           const PhysicsComponent* physB)
         {
-            constexpr float verticalTolerance = 2.0f;
-        
-            const bool aAboveB = bottomA <= topB + verticalTolerance;
-            const bool bAboveA = bottomB <= topA + verticalTolerance;
-        
-            const bool aFalling = physA && physA->vy > 0.0f;
-            const bool bFalling = physB && physB->vy > 0.0f;
-        
-            return (aAboveB && aFalling) || (bAboveA && bFalling);
+        constexpr float verticalTolerance = 2.0f;
+
+        const bool aAboveB = bottomA <= topB + verticalTolerance;
+        const bool bAboveA = bottomB <= topA + verticalTolerance;
+
+        const bool aAirborneFalling = physA && !physA->isGrounded && physA->vy > 0.0f;
+        const bool bAirborneFalling = physB && !physB->isGrounded && physB->vy > 0.0f;
+
+        return (aAboveB && aAirborneFalling) || (bAboveA && bAirborneFalling);
         }
     
     }
