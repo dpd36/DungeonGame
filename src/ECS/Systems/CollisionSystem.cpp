@@ -342,6 +342,66 @@ namespace ECS
             phys->isGrounded = groundedThisFrame;
     }
 
+    bool CollisionSystem::ResolveFallPushAside(TransformComponent& trA,
+                                               TransformComponent& trB,
+                                               PhysicsComponent* physA,
+                                               PhysicsComponent* physB,
+                                               const CollisionComponent& colA,
+                                               const CollisionComponent& colB,
+                                               const SpriteComponent* spriteA,
+                                               const SpriteComponent* spriteB,
+                                               float& leftA, float& topA,
+                                               float& rightA, float& bottomA,
+                                               float& leftB, float& topB,
+                                               float& rightB, float& bottomB) const
+    {
+        const float overlapX = std::min(rightA,  rightB)  - std::max(leftA,  leftB);
+        const float overlapY = std::min(bottomA, bottomB) - std::max(topA,   topB);
+
+        if (overlapX <= 0.0f || overlapY <= 0.0f)
+            return false;
+
+        if (!IsFallingOnto(topA, bottomA, topB, bottomB, physA, physB))
+            return false;
+
+        // Direction is deterministic and matches acceptance criteria.
+        const float dir = (trA.x >= trB.x) ? 1.0f : -1.0f;
+
+        constexpr float FALL_PUSH_SCALE = 1.5f;
+        const float pushAmount = std::max(overlapY * FALL_PUSH_SCALE, 2.0f);
+
+        const float massA = (physA && physA->mass > 0.0f) ? physA->mass : 1.0f;
+        const float massB = (physB && physB->mass > 0.0f) ? physB->mass : 1.0f;
+        const float totalMass = massA + massB;
+
+        const float moveA = pushAmount * (massB / totalMass);
+        const float moveB = pushAmount * (massA / totalMass);
+
+        trA.x += dir * moveA;
+        trB.x -= dir * moveB;
+
+        // Prevent immediate re-penetration and upward bounce.
+        // Entity/entity vertical overlap must never ground either side.
+        if (physA)
+        {
+            physA->vx = 0.0f;
+            physA->vy = std::min(physA->vy, 0.0f);
+            physA->isGrounded = false;
+        }
+
+        if (physB)
+        {
+            physB->vx = 0.0f;
+            physB->vy = std::min(physB->vy, 0.0f);
+            physB->isGrounded = false;
+        }
+
+        ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
+        ComputeAABB(trB, colB, spriteB, leftB, topB, rightB, bottomB);
+
+        return true;
+    }
+
     // -------------------------------------------------------------------------
     // ENTITY–ENTITY COLLISION
     // -------------------------------------------------------------------------
@@ -404,49 +464,13 @@ namespace ECS
                 if (overlapX <= 0.0f || overlapY <= 0.0f)
                     continue;
 
-                // -------------------------------------------------------------
-                // MASS-BASED HORIZONTAL PUSH-ASIDE FOR VERTICAL FALL-ONTO OVERLAP
-                //
-                // When one entity falls onto another, do not resolve vertically.
-                // Redirect the vertical overlap into horizontal displacement.
-                // This prevents standing on heads, grounding, and vertical jitter.
-                // -------------------------------------------------------------
-                if (IsFallingOnto(topA, bottomA, topB, bottomB, physA, physB))
+                if (ResolveFallPushAside(trA, trB,
+                                         physA, physB,
+                                         colA, colB,
+                                         spriteA, spriteB,
+                                         leftA, topA, rightA, bottomA,
+                                         leftB, topB, rightB, bottomB))
                 {
-                    // Determine push direction from pivot/anchor X.
-                    // If equal, push deterministically to the right.
-                    const float dir = (trA.x >= trB.x) ? 1.0f : -1.0f;
-                
-                    constexpr float FALL_PUSH_SCALE = 1.5f;
-                    const float pushAmount = std::max(overlapY * FALL_PUSH_SCALE, 2.0f);
-                
-                    const float massA = (physA && physA->mass > 0.0f) ? physA->mass : 1.0f;
-                    const float massB = (physB && physB->mass > 0.0f) ? physB->mass : 1.0f;
-                    const float totalMass = massA + massB;
-                
-                    const float moveA = pushAmount * (massB / totalMass);
-                    const float moveB = pushAmount * (massA / totalMass);
-                
-                    trA.x += dir * moveA;
-                    trB.x -= dir * moveB;
-                
-                    // Clamp velocities so entities do not immediately slide or bounce back.
-                    if (physA)
-                    {
-                        physA->vx = 0.0f;
-                        physA->vy = std::min(physA->vy, 0.0f);
-                        physA->isGrounded = false;
-                    }
-                
-                    if (physB)
-                    {
-                        physB->vx = 0.0f;
-                        physB->vy = std::min(physB->vy, 0.0f);
-                        physB->isGrounded = false;
-                    }
-                
-                    ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
-                    ComputeAABB(trB, colB, spriteB, leftB, topB, rightB, bottomB);
                     continue;
                 }
 
