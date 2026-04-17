@@ -442,19 +442,28 @@ namespace ECS
             for (std::size_t j = i + 1; j < count; ++j)
             {
                 Entity b = colliders[j];
-
+            
                 auto& colB = components.Get<CollisionComponent>(b);
                 auto& trB  = components.Get<TransformComponent>(b);
                 PhysicsComponent* physB =
                     components.Has<PhysicsComponent>(b)
                     ? &components.Get<PhysicsComponent>(b)
                     : nullptr;
-
+            
                 SpriteComponent* spriteB =
                     components.Has<SpriteComponent>(b)
                     ? &components.Get<SpriteComponent>(b)
                     : nullptr;
-
+            
+                // -------------------------------------------------------------
+                // Skip non-solid / trigger entity-entity pairs
+                // -------------------------------------------------------------
+                if (!colA.isSolid || !colB.isSolid)
+                    continue;
+            
+                if (colA.isTrigger || colB.isTrigger)
+                    continue;
+            
                 float leftB, topB, rightB, bottomB;
                 ComputeAABB(trB, colB, spriteB, leftB, topB, rightB, bottomB);
 
