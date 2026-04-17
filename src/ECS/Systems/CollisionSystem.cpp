@@ -89,6 +89,23 @@ namespace ECS
             return (IsPlayer(a, components) && IsMonster(b, components)) ||
                    (IsMonster(a, components) && IsPlayer(b, components));
         }
+
+        bool IsFallingOnto(const float topA, const float bottomA,
+            const float topB, const float bottomB,
+            const PhysicsComponent* physA,
+            const PhysicsComponent* physB)
+        {
+            constexpr float verticalTolerance = 2.0f;
+        
+            const bool aAboveB = bottomA <= topB + verticalTolerance;
+            const bool bAboveA = bottomB <= topA + verticalTolerance;
+        
+            const bool aFalling = physA && physA->vy > 0.0f;
+            const bool bFalling = physB && physB->vy > 0.0f;
+        
+            return (aAboveB && aFalling) || (bAboveA && bFalling);
+        }
+    
     }
 
     void CollisionSystem::Update(EntityRegistry& registry,
@@ -388,20 +405,48 @@ namespace ECS
                     continue;
 
                 // -------------------------------------------------------------
-                // SPECIAL CASE: player vs monster
+                // MASS-BASED HORIZONTAL PUSH-ASIDE FOR VERTICAL FALL-ONTO OVERLAP
                 //
-                // - Explicitly prevent player grounding from monster contact.
+                // When one entity falls onto another, do not resolve vertically.
+                // Redirect the vertical overlap into horizontal displacement.
+                // This prevents standing on heads, grounding, and vertical jitter.
                 // -------------------------------------------------------------
-                if (IsPlayerMonsterPair(a, b, components))
+                if (IsFallingOnto(topA, bottomA, topB, bottomB, physA, physB))
                 {
-                    const bool aIsPlayer = IsPlayer(a, components);
-                    PhysicsComponent* playerPhys = aIsPlayer ? physA : physB;
+                    // Determine push direction from pivot/anchor X.
+                    // If equal, push deterministically to the right.
+                    const float dir = (trA.x >= trB.x) ? 1.0f : -1.0f;
                 
-                    // Player/monster body collision is disabled.
-                    // Combat is handled by Hurtbox/Hitbox, so do not let enemy bodies behave like platforms.
-                    if (playerPhys)
-                        playerPhys->isGrounded = false;
+                    constexpr float FALL_PUSH_SCALE = 1.5f;
+                    const float pushAmount = std::max(overlapY * FALL_PUSH_SCALE, 2.0f);
                 
+                    const float massA = (physA && physA->mass > 0.0f) ? physA->mass : 1.0f;
+                    const float massB = (physB && physB->mass > 0.0f) ? physB->mass : 1.0f;
+                    const float totalMass = massA + massB;
+                
+                    const float moveA = pushAmount * (massB / totalMass);
+                    const float moveB = pushAmount * (massA / totalMass);
+                
+                    trA.x += dir * moveA;
+                    trB.x -= dir * moveB;
+                
+                    // Clamp velocities so entities do not immediately slide or bounce back.
+                    if (physA)
+                    {
+                        physA->vx = 0.0f;
+                        physA->vy = std::min(physA->vy, 0.0f);
+                        physA->isGrounded = false;
+                    }
+                
+                    if (physB)
+                    {
+                        physB->vx = 0.0f;
+                        physB->vy = std::min(physB->vy, 0.0f);
+                        physB->isGrounded = false;
+                    }
+                
+                    ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
+                    ComputeAABB(trB, colB, spriteB, leftB, topB, rightB, bottomB);
                     continue;
                 }
 
