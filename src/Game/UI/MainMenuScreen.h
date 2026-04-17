@@ -42,7 +42,19 @@ class MainMenuScreen : public UIScreen
     virtual void OnRender(Game::RendererSystem* rendererSystem) override;
 
 private:
-    const char* name;   // Identifier used in debug logs
+    enum class MenuItem
+    {
+        StartGame = 0,
+        Settings = 1,
+        Exit = 2,
+        Count = 3
+    };
+
+    MenuItem selectedItem;
+ 
+    void SelectPrevious();
+    void SelectNext();
+    void ActivateSelected();
 };
 
 #endif // MainMenuScreen_h
