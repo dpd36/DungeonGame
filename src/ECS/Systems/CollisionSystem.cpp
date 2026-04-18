@@ -89,6 +89,23 @@ namespace ECS
             return (IsPlayer(a, components) && IsMonster(b, components)) ||
                    (IsMonster(a, components) && IsPlayer(b, components));
         }
+
+        bool IsFallingOnto(const float topA, const float bottomA,
+                           const float topB, const float bottomB,
+                           const PhysicsComponent* physA,
+                           const PhysicsComponent* physB)
+        {
+        constexpr float verticalTolerance = 2.0f;
+
+        const bool aAboveB = bottomA <= topB + verticalTolerance;
+        const bool bAboveA = bottomB <= topA + verticalTolerance;
+
+        const bool aAirborneFalling = physA && !physA->isGrounded && physA->vy > 0.0f;
+        const bool bAirborneFalling = physB && !physB->isGrounded && physB->vy > 0.0f;
+
+        return (aAboveB && aAirborneFalling) || (bAboveA && bAirborneFalling);
+        }
+    
     }
 
     void CollisionSystem::Update(EntityRegistry& registry,
@@ -325,6 +342,66 @@ namespace ECS
             phys->isGrounded = groundedThisFrame;
     }
 
+    bool CollisionSystem::ResolveFallPushAside(TransformComponent& trA,
+                                               TransformComponent& trB,
+                                               PhysicsComponent* physA,
+                                               PhysicsComponent* physB,
+                                               const CollisionComponent& colA,
+                                               const CollisionComponent& colB,
+                                               const SpriteComponent* spriteA,
+                                               const SpriteComponent* spriteB,
+                                               float& leftA, float& topA,
+                                               float& rightA, float& bottomA,
+                                               float& leftB, float& topB,
+                                               float& rightB, float& bottomB) const
+    {
+        const float overlapX = std::min(rightA,  rightB)  - std::max(leftA,  leftB);
+        const float overlapY = std::min(bottomA, bottomB) - std::max(topA,   topB);
+
+        if (overlapX <= 0.0f || overlapY <= 0.0f)
+            return false;
+
+        if (!IsFallingOnto(topA, bottomA, topB, bottomB, physA, physB))
+            return false;
+
+        // Direction is deterministic and matches acceptance criteria.
+        const float dir = (trA.x >= trB.x) ? 1.0f : -1.0f;
+
+        constexpr float FALL_PUSH_SCALE = 1.5f;
+        const float pushAmount = std::max(overlapY * FALL_PUSH_SCALE, 2.0f);
+
+        const float massA = (physA && physA->mass > 0.0f) ? physA->mass : 1.0f;
+        const float massB = (physB && physB->mass > 0.0f) ? physB->mass : 1.0f;
+        const float totalMass = massA + massB;
+
+        const float moveA = pushAmount * (massB / totalMass);
+        const float moveB = pushAmount * (massA / totalMass);
+
+        trA.x += dir * moveA;
+        trB.x -= dir * moveB;
+
+        // Prevent immediate re-penetration and upward bounce.
+        // Entity/entity vertical overlap must never ground either side.
+        if (physA)
+        {
+            physA->vx = 0.0f;
+            physA->vy = std::min(physA->vy, 0.0f);
+            physA->isGrounded = false;
+        }
+
+        if (physB)
+        {
+            physB->vx = 0.0f;
+            physB->vy = std::min(physB->vy, 0.0f);
+            physB->isGrounded = false;
+        }
+
+        ComputeAABB(trA, colA, spriteA, leftA, topA, rightA, bottomA);
+        ComputeAABB(trB, colB, spriteB, leftB, topB, rightB, bottomB);
+
+        return true;
+    }
+
     // -------------------------------------------------------------------------
     // ENTITY–ENTITY COLLISION
     // -------------------------------------------------------------------------
@@ -365,19 +442,28 @@ namespace ECS
             for (std::size_t j = i + 1; j < count; ++j)
             {
                 Entity b = colliders[j];
-
+            
                 auto& colB = components.Get<CollisionComponent>(b);
                 auto& trB  = components.Get<TransformComponent>(b);
                 PhysicsComponent* physB =
                     components.Has<PhysicsComponent>(b)
                     ? &components.Get<PhysicsComponent>(b)
                     : nullptr;
-
+            
                 SpriteComponent* spriteB =
                     components.Has<SpriteComponent>(b)
                     ? &components.Get<SpriteComponent>(b)
                     : nullptr;
-
+            
+                // -------------------------------------------------------------
+                // Skip non-solid / trigger entity-entity pairs
+                // -------------------------------------------------------------
+                if (!colA.isSolid || !colB.isSolid)
+                    continue;
+            
+                if (colA.isTrigger || colB.isTrigger)
+                    continue;
+            
                 float leftB, topB, rightB, bottomB;
                 ComputeAABB(trB, colB, spriteB, leftB, topB, rightB, bottomB);
 
@@ -387,21 +473,13 @@ namespace ECS
                 if (overlapX <= 0.0f || overlapY <= 0.0f)
                     continue;
 
-                // -------------------------------------------------------------
-                // SPECIAL CASE: player vs monster
-                //
-                // - Explicitly prevent player grounding from monster contact.
-                // -------------------------------------------------------------
-                if (IsPlayerMonsterPair(a, b, components))
+                if (ResolveFallPushAside(trA, trB,
+                                         physA, physB,
+                                         colA, colB,
+                                         spriteA, spriteB,
+                                         leftA, topA, rightA, bottomA,
+                                         leftB, topB, rightB, bottomB))
                 {
-                    const bool aIsPlayer = IsPlayer(a, components);
-                    PhysicsComponent* playerPhys = aIsPlayer ? physA : physB;
-                
-                    // Player/monster body collision is disabled.
-                    // Combat is handled by Hurtbox/Hitbox, so do not let enemy bodies behave like platforms.
-                    if (playerPhys)
-                        playerPhys->isGrounded = false;
-                
                     continue;
                 }
 

@@ -100,6 +100,26 @@ namespace ECS
                                      ComponentManager& components);
 
         /**
+         * @brief Resolve vertical fall-onto overlap by converting it into
+         *        mass-based horizontal push-aside.
+         *
+         * Returns true if the pair was handled and no further entity/entity
+         * resolution should run for this pair.
+         */
+        bool ResolveFallPushAside(TransformComponent& trA,
+                                TransformComponent& trB,
+                                PhysicsComponent* physA,
+                                PhysicsComponent* physB,
+                                const CollisionComponent& colA,
+                                const CollisionComponent& colB,
+                                const SpriteComponent* spriteA,
+                                const SpriteComponent* spriteB,
+                                float& leftA, float& topA,
+                                float& rightA, float& bottomA,
+                                float& leftB, float& topB,
+                                float& rightB, float& bottomB) const;
+
+        /**
          * @brief Compute world-space AABB for an entity.
          *
          * @param transform  TransformComponent (pivot-space position)
