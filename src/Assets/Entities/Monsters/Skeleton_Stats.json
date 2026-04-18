@@ -46,8 +46,8 @@
       },
   
       "Collision": {
-        "width": 40.0,
-        "height": 80.0,
+        "width": 20.0,
+        "height": 70.0,
         "offsetX": -20.0,
         "offsetY": -3.0,
         "isSolid": true
@@ -75,7 +75,7 @@
         "offsetX": -12.0,
         "offsetY": -3.0,
         "width": 24.0,
-        "height": 80.0,
+        "height": 70.0,
         "active": true,
         "team": 1,
         "disableTimer": 0.0,
