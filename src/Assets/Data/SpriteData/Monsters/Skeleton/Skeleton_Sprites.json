@@ -1,0 +1,219 @@
+{
+    "animations": {
+      "animate_1": {
+        "texture": "skeleton_animate_1_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        "speed": 0.10,
+        "loop": true
+      },
+  
+      "attack_east_01": {
+        "texture": "skeleton_attack_east_01_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+        "speed": 0.08,
+        "loop": false
+      },
+  
+      "attack_west_01": {
+        "texture": "skeleton_attack_west_01_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+        "speed": 0.08,
+        "loop": false
+      },
+  
+      "block_east": {
+        "texture": "skeleton_block_east_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "speed": 0.08,
+        "loop": false
+      },
+  
+      "block_west": {
+        "texture": "skeleton_block_west_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "speed": 0.08,
+        "loop": false
+      },
+  
+      "dead_east": {
+        "texture": "skeleton_dead_east_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0],
+        "speed": 0.0,
+        "loop": false
+      },
+  
+      "dead_west": {
+        "texture": "skeleton_dead_west_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0],
+        "speed": 0.0,
+        "loop": false
+      },
+  
+      "death_east": {
+        "texture": "skeleton_death_east_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        "speed": 0.10,
+        "loop": false
+      },
+  
+      "death_west": {
+        "texture": "skeleton_death_west_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+        "speed": 0.10,
+        "loop": false
+      },
+  
+      "east_to_south_01": {
+        "texture": "skeleton_east_to_south_01_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "speed": 0.05,
+        "loop": false
+      },
+  
+      "east_to_west_01": {
+        "texture": "skeleton_east_to_west_01_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+        "speed": 0.05,
+        "loop": false
+      },
+  
+      "idle_block_east": {
+        "texture": "skeleton_idle_block_east.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "speed": 0.08,
+        "loop": true
+      },
+  
+      "idle_block_west": {
+        "texture": "skeleton_idle_block_west.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "speed": 0.08,
+        "loop": true
+      },
+  
+      "idle_east": {
+        "texture": "skeleton_idle_east.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0],
+        "speed": 0.0,
+        "loop": false
+      },
+  
+      "idle_south": {
+        "texture": "skeleton_idle_south.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0],
+        "speed": 0.0,
+        "loop": false
+      },
+  
+      "idle_west": {
+        "texture": "skeleton_idle_west.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0],
+        "speed": 0.0,
+        "loop": false
+      },
+  
+      "knockback_east": {
+        "texture": "skeleton_knockback_east_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+        "speed": 0.08,
+        "loop": false
+      },
+  
+      "knockback_west": {
+        "texture": "skeleton_knockback_west_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+        "speed": 0.08,
+        "loop": false
+      },
+  
+      "south_to_east_01": {
+        "texture": "skeleton_south_to_east_01_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "speed": 0.05,
+        "loop": false
+      },
+  
+      "south_to_west_01": {
+        "texture": "skeleton_south_to_west_01_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "speed": 0.05,
+        "loop": false
+      },
+  
+      "walk_east": {
+        "texture": "skeleton_walk_east_01_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+        "speed": 0.10,
+        "loop": true
+      },
+  
+      "walk_west": {
+        "texture": "skeleton_walk_west_01_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+        "speed": 0.10,
+        "loop": true
+      },
+  
+      "west_to_east_01": {
+        "texture": "skeleton_west_to_east_01_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+        "speed": 0.05,
+        "loop": false
+      },
+  
+      "west_to_south_01": {
+        "texture": "skeleton_west_to_south_01_sheet.png",
+        "spriteWidth": 256,
+        "spriteHeight": 256,
+        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "speed": 0.05,
+        "loop": false
+      }
+    }
+  }
