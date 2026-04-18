@@ -96,6 +96,18 @@ namespace ECS
                     {
                         return;
                     }
+
+                    if (playerState->state == PlayerState::Knockback)
+                    {
+                        Game::Direction::Type knockDir = ToHorizontal(facing.dir);
+
+                        if (knockDir == Game::Direction::East)
+                            ApplyAnimation(sprite, "knockback_east");
+                        else
+                            ApplyAnimation(sprite, "knockback_west");
+
+                        return;
+                    }
                 }
 
                 // --------------------------------------------------------------------
