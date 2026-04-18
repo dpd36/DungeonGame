@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 
 namespace ECS
 {
@@ -15,5 +16,8 @@ namespace ECS
     {
         AIState state = AIState::Idle;
         float stateTimer = 0.0f;
+
+        // Empty = use legacy generic AI FSM
+        std::string behaviorTree = "";
     };
 }

@@ -20,6 +20,8 @@
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/CollisionComponent.h"
 
+#include "Game/AI/SkeletonBehaviorTree.h"
+
 #include "Engine/Rendering/Direction.h"
 
 #include <cmath>
@@ -188,6 +190,14 @@ namespace ECS
                     if (hitbox)
                         hitbox->active = false;
 
+                    return;
+                }
+
+                if (ai.behaviorTree == "Skeleton")
+                {
+                    Game::SkeletonBehaviorTree::Tick(
+                        e, player, registry, components, dt
+                    );
                     return;
                 }
 

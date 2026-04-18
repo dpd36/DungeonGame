@@ -116,7 +116,8 @@
   
       "AIState": {
         "state": "Idle",
-        "stateTimer": 0.0
+        "stateTimer": 0.0,
+        "behaviorTree": "Skeleton"
       },
   
       "AIVision": {
@@ -132,12 +133,12 @@
       "AIPatrol": {
         "waypoints": [
           [0, 0],
-          [40, 0],
-          [40, -20],
-          [0, -20]
+          [120, 0],
+          [120, -60],
+          [0, -60]
         ],
         "current": 0,
-        "waitTimer": 0.0
+        "waitTimer": 2.0
       }
     }
   }
