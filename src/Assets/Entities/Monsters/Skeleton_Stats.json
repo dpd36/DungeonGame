@@ -1,0 +1,143 @@
+{
+    "name": "Skeleton",
+    "spriteData": "src/Assets/Data/SpriteData/Monsters/Skeleton/Skeleton_Sprites.json",
+  
+    "components": {
+      "Corpse": {
+        "spriteID": "Skeleton",
+        "animation": "dead"
+      },
+  
+      "Transform": {
+        "x": 0,
+        "y": 0
+      },
+  
+      "Sprite": {
+        "defaultAnimation": "idle_south",
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "rotation": 0.0,
+        "pivotX": 0.5,
+        "pivotY": 1.0,
+        "feetOffsetFromBottom": 3.0
+      },
+  
+      "Physics": {
+        "vx": 0.0,
+        "vy": 0.0,
+        "speedBoost": 0.0,
+        "ax": 0.0,
+        "ay": 0.0,
+        "gravityEnabled": true,
+        "gravityScale": 20.0,
+        "damping": 0.95,
+        "isGrounded": false,
+        "mass": 0.6,
+        "friction": 0.98
+      },
+  
+      "MovementStats": {
+        "walkSpeed": 1.2,
+        "runSpeed": 2.0,
+        "acceleration": 30.0,
+        "deceleration": 20.0,
+        "airControl": 0.5
+      },
+  
+      "Collision": {
+        "width": 40.0,
+        "height": 80.0,
+        "offsetX": -20.0,
+        "offsetY": -3.0,
+        "isSolid": true
+      },
+  
+      "CombatStats": {
+        "maxHealth": 20,
+        "health": 20,
+        "attackDamage": 4,
+        "attackCooldown": 2.75,
+        "attackTimer": 0.0,
+        "invincibilityTimer": 0.0,
+        "hurtCooldown": 0.0,
+        "invincibilityDuration": 0.75,
+        "hurtCooldownDuration": 0.20,
+        "combatIFrames": 0.60
+      },
+  
+      "Health": {
+        "maxHP": 20,
+        "current": 20
+      },
+  
+      "Hurtbox": {
+        "offsetX": -12.0,
+        "offsetY": -3.0,
+        "width": 24.0,
+        "height": 80.0,
+        "active": true,
+        "team": 1,
+        "disableTimer": 0.0,
+        "damageMultiplier": 1.0,
+        "staggerResistance": 0.0
+      },
+  
+      "Hitbox": {
+        "offsetX": 14.0,
+        "offsetY": -32.0,
+        "width": 22.0,
+        "height": 20.0,
+        "damage": 4,
+        "knockbackX": 1.0,
+        "knockbackY": -0.3,
+        "knockbackStrength": 120.0,
+        "active": false,
+        "team": 1,
+        "lifetime": 0.0,
+        "activeStartFrame": 8,
+        "activeEndFrame": 15,
+        "hitstopOnHit": 0.03,
+        "hitCooldown": 0.15,
+        "singleHit": true
+      },
+  
+      "Facing": {
+        "dir": "East",
+        "previousDir": "East",
+        "justChangedDirection": false,
+        "turnTimer": 0.0
+      },
+  
+      "EnemyTag": {
+        "baseType": "Skeleton",
+        "displayName": "Skeleton"
+      },
+  
+      "AIState": {
+        "state": "Idle",
+        "stateTimer": 0.0
+      },
+  
+      "AIVision": {
+        "radius": 200.0,
+        "loseSightTime": 1.0,
+        "loseSightTimer": 0.0
+      },
+  
+      "AITarget": {
+        "target": 0
+      },
+  
+      "AIPatrol": {
+        "waypoints": [
+          [0, 0],
+          [40, 0],
+          [40, -20],
+          [0, -20]
+        ],
+        "current": 0,
+        "waitTimer": 0.0
+      }
+    }
+  }
