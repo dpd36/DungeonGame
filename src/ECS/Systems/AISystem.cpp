@@ -19,6 +19,7 @@
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/CollisionComponent.h"
+#include "ECS/Components/PlayerStateComponent.h"
 
 #include "Game/AI/SkeletonBehaviorTree.h"
 
@@ -170,6 +171,22 @@ namespace ECS
                     if (!health.alive)
                     {
                         phys.vx = 0.0f;
+                        phys.ax = 0.0f;
+                        phys.ay = 0.0f;
+
+                        if (hitbox)
+                            hitbox->active = false;
+
+                        return;
+                    }
+                }
+
+                if (components.Has<PlayerStateComponent>(e))
+                {
+                    auto& state = components.Get<PlayerStateComponent>(e);
+
+                    if (state.state == PlayerState::Knockback)
+                    {
                         phys.ax = 0.0f;
                         phys.ay = 0.0f;
 
