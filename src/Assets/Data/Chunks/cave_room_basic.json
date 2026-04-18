@@ -48,6 +48,7 @@
 
   "directSpawns": [
     { "entityId": 1001000, "x": 4, "y": 10 },
-    { "entityId": 1030000, "x": 14, "y": 11 }
+    { "entityId": 1030000, "x": 14, "y": 11 },
+    { "entityId": 1050000, "x": 19, "y": 11 }
   ]
 }
