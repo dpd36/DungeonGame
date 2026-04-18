@@ -1,0 +1,308 @@
+#include "SkeletonBehaviorTree.h"
+
+#include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/PhysicsComponent.h"
+#include "ECS/Components/FacingComponent.h"
+#include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/AIVisionComponent.h"
+#include "ECS/Components/AIPatrolComponent.h"
+#include "ECS/Components/AITargetComponent.h"
+#include "ECS/Components/CombatStatsComponent.h"
+#include "ECS/Components/HitboxComponent.h"
+#include "ECS/Components/HealthComponent.h"
+#include "ECS/Components/HurtboxComponent.h"
+
+#include "Engine/Rendering/Direction.h"
+
+#include <cmath>
+#include <algorithm>
+
+namespace Game
+{
+    namespace SkeletonBehaviorTree
+    {
+        static bool DeadNode(ECS::Entity self, ECS::ComponentManager& c)
+        {
+            if (!c.Has<ECS::HealthComponent>(self))
+                return false;
+
+            auto& health = c.Get<ECS::HealthComponent>(self);
+            if (health.alive)
+                return false;
+
+            auto& phys = c.Get<ECS::PhysicsComponent>(self);
+            phys.vx = 0.0f;
+            phys.ax = 0.0f;
+            phys.ay = 0.0f;
+
+            if (c.Has<ECS::HitboxComponent>(self))
+                c.Get<ECS::HitboxComponent>(self).active = false;
+
+            return true;
+        }
+
+        static bool KnockbackNode(ECS::Entity self, ECS::ComponentManager& c)
+        {
+            if (!c.Has<ECS::CombatStatsComponent>(self))
+                return false;
+
+            auto& combat = c.Get<ECS::CombatStatsComponent>(self);
+            if (combat.hurtCooldown <= 0.0f && combat.invincibilityTimer <= 0.0f)
+                return false;
+
+            auto& phys = c.Get<ECS::PhysicsComponent>(self);
+            phys.ax = 0.0f;
+            phys.ay = 0.0f;
+
+            if (c.Has<ECS::HitboxComponent>(self))
+                c.Get<ECS::HitboxComponent>(self).active = false;
+
+            return true;
+        }
+
+        static bool CanSeePlayer(ECS::Entity self,
+                                 ECS::Entity player,
+                                 ECS::ComponentManager& c)
+        {
+            if (!c.Has<ECS::AIVisionComponent>(self))
+                return false;
+
+            auto& selfTr   = c.Get<ECS::TransformComponent>(self);
+            auto& playerTr = c.Get<ECS::TransformComponent>(player);
+            auto& vision   = c.Get<ECS::AIVisionComponent>(self);
+
+            float dx = playerTr.x - selfTr.x;
+            float dy = playerTr.y - selfTr.y;
+            float dist2 = dx * dx + dy * dy;
+
+            constexpr float VISION_VERTICAL_TOLERANCE = 48.0f;
+
+            if (dist2 <= vision.radius * vision.radius &&
+                std::abs(dy) <= VISION_VERTICAL_TOLERANCE)
+            {
+                vision.loseSightTimer = 0.0f;
+
+                if (c.Has<ECS::AITargetComponent>(self))
+                    c.Get<ECS::AITargetComponent>(self).target = player.id;
+
+                return true;
+            }
+
+            vision.loseSightTimer += 0.0f; // timer is advanced by AISystem
+            return false;
+        }
+
+        static float ComputeStopDistance(ECS::Entity self,
+                                         ECS::Entity player,
+                                         ECS::ComponentManager& c)
+        {
+            float playerHalfWidth = 10.0f;
+            if (c.Has<ECS::HurtboxComponent>(player))
+            {
+                const auto& playerHurt = c.Get<ECS::HurtboxComponent>(player);
+                playerHalfWidth = playerHurt.width * 0.5f;
+            }
+
+            float attackReach = 40.0f;
+            if (c.Has<ECS::HitboxComponent>(self))
+            {
+                const auto& hitbox = c.Get<ECS::HitboxComponent>(self);
+                attackReach = std::max(std::abs(hitbox.offsetX),
+                                       std::abs(hitbox.offsetX + hitbox.width));
+            }
+
+            return attackReach + playerHalfWidth + 1.0f;
+        }
+
+        static bool AttackNode(ECS::Entity self,
+                               ECS::Entity player,
+                               ECS::ComponentManager& c)
+        {
+            auto& ai     = c.Get<ECS::AIStateComponent>(self);
+            auto& tr     = c.Get<ECS::TransformComponent>(self);
+            auto& phys   = c.Get<ECS::PhysicsComponent>(self);
+            auto& facing = c.Get<ECS::FacingComponent>(self);
+
+            ECS::CombatStatsComponent* combat =
+                c.Has<ECS::CombatStatsComponent>(self) ? &c.Get<ECS::CombatStatsComponent>(self) : nullptr;
+
+            float dx = c.Get<ECS::TransformComponent>(player).x - tr.x;
+            float absDx = std::abs(dx);
+            const float stopDistance = ComputeStopDistance(self, player, c);
+
+            // If already attacking, keep attack behavior authoritative.
+            if (ai.state == ECS::AIState::Attack)
+            {
+                if (absDx > stopDistance + 4.0f)
+                {
+                    if (c.Has<ECS::HitboxComponent>(self))
+                        c.Get<ECS::HitboxComponent>(self).active = false;
+
+                    ai.state = ECS::AIState::Chase;
+                    ai.stateTimer = 0.0f;
+                    return true;
+                }
+
+                if (absDx > stopDistance - 2.0f)
+                    phys.vx = (dx > 0 ? 1.0f : -1.0f) * 40.0f;
+                else
+                    phys.vx = 0.0f;
+
+                phys.ax = 0.0f;
+                phys.ay = 0.0f;
+                return true;
+            }
+
+            // Enter attack only if in range and cooldown is ready.
+            if (absDx <= stopDistance && (!combat || combat->attackTimer <= 0.0f))
+            {
+                phys.vx = 0.0f;
+                phys.ax = 0.0f;
+                phys.ay = 0.0f;
+
+                facing.dir = (dx >= 0.0f) ? Game::Direction::East : Game::Direction::West;
+
+                ai.state = ECS::AIState::Attack;
+                ai.stateTimer = 0.0f;
+                return true;
+            }
+
+            return false;
+        }
+
+        static bool ChaseNode(ECS::Entity self,
+                              ECS::Entity player,
+                              ECS::ComponentManager& c)
+        {
+            if (!CanSeePlayer(self, player, c))
+                return false;
+
+            auto& ai     = c.Get<ECS::AIStateComponent>(self);
+            auto& tr     = c.Get<ECS::TransformComponent>(self);
+            auto& phys   = c.Get<ECS::PhysicsComponent>(self);
+            auto& facing = c.Get<ECS::FacingComponent>(self);
+
+            float dx = c.Get<ECS::TransformComponent>(player).x - tr.x;
+            float absDx = std::abs(dx);
+            const float stopDistance = ComputeStopDistance(self, player, c);
+
+            constexpr float X_TOLERANCE = 10.0f;
+            constexpr float CHASE_SPEED = 110.0f;
+
+            if (absDx <= stopDistance)
+            {
+                phys.vx = 0.0f;
+                phys.ax = 0.0f;
+                phys.ay = 0.0f;
+                ai.state = ECS::AIState::Chase;
+                return true;
+            }
+
+            if (dx > X_TOLERANCE)
+            {
+                phys.vx = CHASE_SPEED;
+                facing.dir = Game::Direction::East;
+            }
+            else if (dx < -X_TOLERANCE)
+            {
+                phys.vx = -CHASE_SPEED;
+                facing.dir = Game::Direction::West;
+            }
+            else
+            {
+                phys.vx = 0.0f;
+            }
+
+            phys.ax = 0.0f;
+            phys.ay = 0.0f;
+            ai.state = ECS::AIState::Chase;
+            return true;
+        }
+
+        static bool PatrolOrIdleNode(ECS::Entity self,
+                                     ECS::ComponentManager& c,
+                                     float dt)
+        {
+            auto& ai     = c.Get<ECS::AIStateComponent>(self);
+            auto& tr     = c.Get<ECS::TransformComponent>(self);
+            auto& phys   = c.Get<ECS::PhysicsComponent>(self);
+            auto& facing = c.Get<ECS::FacingComponent>(self);
+
+            if (!c.Has<ECS::AIPatrolComponent>(self))
+            {
+                ai.state = ECS::AIState::Idle;
+                phys.vx = 0.0f;
+                phys.ax = 0.0f;
+                phys.ay = 0.0f;
+                return true;
+            }
+
+            auto& patrol = c.Get<ECS::AIPatrolComponent>(self);
+
+            if (!patrol.originInitialized)
+            {
+                patrol.originX = tr.x;
+                patrol.originY = tr.y;
+                patrol.originInitialized = true;
+            }
+
+            if (patrol.waypoints.empty())
+            {
+                ai.state = ECS::AIState::Idle;
+                phys.vx = 0.0f;
+                phys.ax = 0.0f;
+                phys.ay = 0.0f;
+                return true;
+            }
+
+            auto [localX, localY] = patrol.waypoints[patrol.current];
+            const float tx = patrol.originX + localX;
+            const float dx = tx - tr.x;
+
+            constexpr float X_TOLERANCE = 6.0f;
+            constexpr float PATROL_SPEED = 80.0f;
+
+            if (dx > X_TOLERANCE)
+            {
+                phys.vx = PATROL_SPEED;
+                facing.dir = Game::Direction::East;
+            }
+            else if (dx < -X_TOLERANCE)
+            {
+                phys.vx = -PATROL_SPEED;
+                facing.dir = Game::Direction::West;
+            }
+            else
+            {
+                phys.vx = 0.0f;
+                patrol.waitTimer += dt;
+                if (patrol.waitTimer > 2.0f)
+                {
+                    patrol.current = (patrol.current + 1) % patrol.waypoints.size();
+                    patrol.waitTimer = 0.0f;
+                }
+            }
+
+            phys.ax = 0.0f;
+            phys.ay = 0.0f;
+            ai.state = ECS::AIState::Patrol;
+            return true;
+        }
+
+        bool Tick(ECS::Entity self,
+                  ECS::Entity player,
+                  ECS::EntityRegistry&,
+                  ECS::ComponentManager& c,
+                  float dt)
+        {
+            // Root selector:
+            // Dead -> Knockback -> Attack -> Chase -> Patrol/Idle
+            if (DeadNode(self, c))                 return true;
+            if (KnockbackNode(self, c))            return true;
+            if (AttackNode(self, player, c))       return true;
+            if (ChaseNode(self, player, c))        return true;
+            if (PatrolOrIdleNode(self, c, dt))     return true;
+            return true;
+        }
+    }
+}
