@@ -15,8 +15,8 @@
   
       "Sprite": {
         "defaultAnimation": "idle_south",
-        "scaleX": 1.0,
-        "scaleY": 1.0,
+        "scaleX": 0.5,
+        "scaleY": 0.5,
         "rotation": 0.0,
         "pivotX": 0.5,
         "pivotY": 1.0,
@@ -95,7 +95,7 @@
         "active": false,
         "team": 1,
         "lifetime": 0.0,
-        "activeStartFrame": 8,
+        "activeStartFrame": 12,
         "activeEndFrame": 15,
         "hitstopOnHit": 0.03,
         "hitCooldown": 0.15,
