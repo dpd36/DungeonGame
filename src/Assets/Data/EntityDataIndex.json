@@ -15,6 +15,14 @@
     "textureRoot": "src/Assets/Sprites/Monsters/Goblin/"
   },
 
+  "1050000": {
+    "name": "Skeleton",
+    "category": "Monster",
+    "entityConfig": "src/Assets/Entities/Monsters/Skeleton_Stats.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/Monsters/Skeleton/Skeleton_Sprites.json",
+    "textureRoot": "src/Assets/Sprites/Monsters/Skeleton/"
+  },
+
   "2010000": {
     "name": "Gold",
     "category": "Item",
