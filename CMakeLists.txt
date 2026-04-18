@@ -69,7 +69,9 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsPostSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/RendererSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CorpseSystem.cpp
-    
+
+    # Game/AI
+    ${PROJECT_SOURCE_DIR}/src/Game/AI/SkeletonBehaviorTree.cpp
 
     # Game/Factories
     ${PROJECT_SOURCE_DIR}/src/Game/Factories/MonsterFactory.cpp
@@ -94,8 +96,6 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/World/WorldGrid.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TileMetadataRegistry.cpp
-    # Game/UI
-    ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
 
     # Game/System
     ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
