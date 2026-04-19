@@ -50,6 +50,7 @@
 
 #include <SDL2/SDL.h>
 #include "Engine/Rendering/TextureManager.h"
+#include "Engine/Rendering/FontSystem.h"
 
 namespace Engine
 {
@@ -87,6 +88,9 @@ namespace Engine
         // Accessor for TileRenderer
         Game::TileRenderer* GetTileRenderer() const;
 
+        // Accessor for FontSystem
+        Engine::FontSystem& GetFontSystem();
+
         // Window dimensions
         SDL_Window* GetWindow() const { return mWindow; }
         int GetWindowWidth() const { return mWindowWidth; }
@@ -106,6 +110,7 @@ namespace Engine
 
         // Rendering subsystems
         Game::TextureManager       mTextureManager;
+        Engine::FontSystem         mFontSystem;
         Game::TileRenderer*  mTileRenderer = nullptr;
     };
 } // namespace Engine

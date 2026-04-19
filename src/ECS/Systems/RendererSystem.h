@@ -2,6 +2,7 @@
 
 #include "ECS/System.h"
 #include <SDL2/SDL.h>
+#include "Engine/Rendering/FontSystem.h"
 
 // Forward declarations with correct namespaces
 namespace Engine
@@ -90,6 +91,9 @@ namespace Game
 
         // Returns the underlying SDL_Renderer for low-level drawing (e.g., UI buttons).
         SDL_Renderer* GetSDLRenderer() const;
+
+        // Returns the FontSystem for text rendering.
+        Engine::FontSystem* GetFontSystem() const;
 
         /**
          * @brief Main render entry point.

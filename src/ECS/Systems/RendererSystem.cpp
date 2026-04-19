@@ -186,6 +186,11 @@ namespace Game
         return m_renderer ? m_renderer->GetSDLRenderer() : nullptr;
     }
 
+    Engine::FontSystem* RendererSystem::GetFontSystem() const
+    {
+        return m_renderer ? &m_renderer->GetFontSystem() : nullptr;
+    }
+
     void RendererSystem::Update(ECS::EntityRegistry& registry,
                                 ECS::ComponentManager& components,
                                 float /*dt*/)

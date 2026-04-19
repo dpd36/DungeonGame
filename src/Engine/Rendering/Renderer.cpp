@@ -74,6 +74,11 @@ namespace Engine
         mTileRenderer = nullptr;
 
         // ------------------------------------------------------------------------
+        // FontSystem shutdown
+        // ------------------------------------------------------------------------
+        mFontSystem.Shutdown();
+
+        // ------------------------------------------------------------------------
         // TextureManager shutdown
         // ------------------------------------------------------------------------
         mTextureManager.Shutdown();
@@ -180,6 +185,15 @@ namespace Engine
             return false;
         }
 
+        // ------------------------------------------------------------------------
+        // FontSystem Initialization
+        // ------------------------------------------------------------------------
+        if (!mFontSystem.Init(mRenderer))
+        {
+            Game::DebugOverlay::Get().LogError("renderer", "FontSystem Init failed");
+            return false;
+        }
+
         Game::DebugOverlay::Get().LogInfo("renderer", "Renderer initialization complete");
         return true;
     }
@@ -209,5 +223,10 @@ namespace Engine
     Game::TileRenderer* Renderer::GetTileRenderer() const
     {
         return mTileRenderer;
+    }
+
+    Engine::FontSystem& Renderer::GetFontSystem()
+    {
+        return mFontSystem;
     }
 } // namespace Engine
