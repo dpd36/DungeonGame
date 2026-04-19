@@ -11,6 +11,7 @@
 #include "ECS/Components/PlayerTag.h"
 
 #include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
 #include "ECS/Components/AITargetComponent.h"
@@ -99,6 +100,20 @@ namespace ECS
                 auto& face = components.Get<FacingComponent>(e);
 
                 ai.stateTimer += dt;
+
+                // -----------------------------------------------------------------------------
+                // BLOCK TIMERS (global, not BT-specific)
+                // -----------------------------------------------------------------------------
+                if (components.Has<AIBlockComponent>(e))
+                {
+                    auto& block = components.Get<AIBlockComponent>(e);
+
+                    if (block.cooldownTimer > 0.0f)
+                        block.cooldownTimer = std::max(0.0f, block.cooldownTimer - dt);
+
+                    if (block.activeTimer > 0.0f)
+                        block.activeTimer = std::max(0.0f, block.activeTimer - dt);
+                }
 
                 // Optional components
                 AIVisionComponent* vision = components.Has<AIVisionComponent>(e)

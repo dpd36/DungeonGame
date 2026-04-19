@@ -184,7 +184,6 @@ namespace Game
 
             if (ai.state == ECS::AIState::Block)
             {
-                block.activeTimer -= dt;
                 phys.vx = 0.0f;
                 phys.ax = 0.0f;
                 phys.ay = 0.0f;
