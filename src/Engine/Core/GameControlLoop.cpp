@@ -271,15 +271,22 @@ namespace Game
         collisionSystem.SetCollisionOracle(collisionOracle.get());
 
         systemManager.AddSystem<PhysicsPostSystem>(SystemOrder::PhysicsPost);
+
         auto& combatSystem =
             systemManager.AddSystem<CombatSystem>(SystemOrder::Combat);
 
-        combatSystem.SetHitstopCallback(
+        auto& damageSystem =
+            systemManager.AddSystem<DamageSystem>(SystemOrder::Damage);
+
+        auto hitstopCallback =
             [this](float seconds)
             {
                 RequestHitstop(seconds);
-            }
-        );
+            };
+
+        combatSystem.SetHitstopCallback(hitstopCallback);
+        damageSystem.SetHitstopCallback(hitstopCallback);
+        
         systemManager.AddSystem<DamageSystem>(SystemOrder::Damage);
         systemManager.AddSystem<FacingSystem>(SystemOrder::Facing);
         systemManager.AddSystem<MovementSystem>(SystemOrder::Movement);
