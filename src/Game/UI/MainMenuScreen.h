@@ -2,6 +2,7 @@
 #define MainMenuScreen_h
 
 #include "Game/UI/UIScreen.h"
+#include "ECS/Systems/UIInputSystem.h"
 
 class MainMenuScreen : public UIScreen
 {
@@ -33,7 +34,7 @@ class MainMenuScreen : public UIScreen
     // Input Handling
     // ------------------------------------------------------------------------
     // Logs input events routed through the InputSystem.
-    virtual void OnInput(ECS::InputSystem* inputSystem) override;
+    virtual void OnInput(ECS::UIInputSystem* inputSystem) override;
 
     // ------------------------------------------------------------------------
     // Rendering

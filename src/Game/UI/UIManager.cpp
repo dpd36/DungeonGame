@@ -31,9 +31,9 @@ namespace Game
     //  - InputSystem remains the single source of truth for SDL input.
     //  - UIManager only consumes input; it never polls SDL directly.
     // ========================================================================
-    void UIManager::SetInputSystem(ECS::InputSystem* inputSys)
+    void UIManager::SetInputSystem(ECS::UIInputSystem* inputSystem)
     {
-        inputSystem = inputSys;
+        inputSystem = inputSystem;
         if (inputSystem)
             DebugOverlay::Get().LogInfo("UIManager", "InputSystem injected");
     }

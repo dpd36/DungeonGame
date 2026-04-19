@@ -1,7 +1,7 @@
 #include "UIInputSystem.h"
 #include <cstring>
 
-namespace UI
+namespace ECS
 {
     void UIInputSystem::BeginFrame()
     {

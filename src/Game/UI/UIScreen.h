@@ -10,7 +10,7 @@ namespace Game
 
 namespace ECS
 {
-    class InputSystem;      // Input routing (not owned)
+    class UIInputSystem;      // Input routing (not owned)
 }
 
 // ============================================================================
@@ -82,7 +82,7 @@ public:
     //
     // Default implementation does nothing.
     // Override this to handle UI-specific input (buttons, navigation, etc.).
-    virtual void OnInput(ECS::InputSystem* inputSystem) {}
+    virtual void OnInput(ECS::UIInputSystem* inputSystem) {}
 
     // ------------------------------------------------------------------------
     // Rendering

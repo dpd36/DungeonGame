@@ -42,7 +42,7 @@ namespace Game
         // ---------------------------------------------------------------------
         // UIManager does not own these systems. They are injected by
         // GameControlLoop and must remain valid for the lifetime of UIManager.
-        void SetInputSystem(ECS::InputSystem* inputSys);
+        void SetInputSystem(ECS::UIInputSystem* UIInputSystem);
         void SetRendererSystem(Game::RendererSystem* rendererSys);
 
         // ---------------------------------------------------------------------
@@ -106,7 +106,7 @@ namespace Game
         std::vector<std::shared_ptr<UIScreen>> screenStack;
 
         // Injected dependencies (not owned)
-        ECS::InputSystem* inputSystem = nullptr;
+        ECS::UIInputSystem* inputSystem = nullptr;
         Game::RendererSystem* rendererSystem = nullptr;
     };
 }

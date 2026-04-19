@@ -33,7 +33,7 @@ void MainMenuScreen::OnUpdate(float dT)
     Game::DebugOverlay::Get().LogInfo("MainMenuScreen", msg.c_str());
 }
 
-void MainMenuScreen::OnInput(ECS::InputSystem* inputSystem)
+void MainMenuScreen::OnInput(ECS::UIInputSystem* inputSystem)
 {
     std::string msg = "MainMenuScreen received input event";
     Game::DebugOverlay::Get().LogInfo("MainMenuScreen", msg.c_str());
