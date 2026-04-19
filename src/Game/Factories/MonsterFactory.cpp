@@ -222,7 +222,7 @@ namespace Game
                 block.canBlock = true;
                 block.blockChance = 1.0f;
                 block.blockCooldown = 1.25f;
-                block.blockDuration = 0.35f;
+                block.blockDuration = 0.75f;
                 block.minReactionTime = 0.0f;
                 block.cooldownTimer = 0.0f;
                 block.activeTimer = 0.0f;
