@@ -70,6 +70,8 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsPostSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/RendererSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CorpseSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/UIInputSystem.cpp
+    
 
     # Game/AI
     ${PROJECT_SOURCE_DIR}/src/Game/AI/SkeletonBehaviorTree.cpp
