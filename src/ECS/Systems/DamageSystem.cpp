@@ -33,6 +33,7 @@
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/CollisionComponent.h"
+#include "ECS/Components/EnemyTag.h"
 
 #include "Engine/Rendering/Direction.h"
 #include "Engine/Core/Logging/Log.h"
@@ -206,12 +207,22 @@ namespace ECS
                     components.Has<FacingComponent>(e))
                 {
                     auto& state = components.Get<PlayerStateComponent>(e);
-                    auto& face  = components.Get<FacingComponent>(e);
+
+                    bool useKnockbackState = false;
+
+                    if (components.Has<EnemyTag>(e))
+                    {
+                        const auto& tag = components.Get<EnemyTag>(e);
+                        useKnockbackState = (tag.baseType == "Skeleton");
+                    }
 
                     state.previousState = state.state;
-                    state.state         = PlayerState::Knockback;
+                    state.state         = useKnockbackState
+                                          ? PlayerState::Knockback
+                                          : PlayerState::Hurt;
                     state.stateTimer    = 0.0f;
-                    state.invulnTimer   = stats.combatIFrames;                        }
+                    state.invulnTimer   = stats.combatIFrames;
+                }
 
                 // -----------------------------------------------------------------
                 // CONSUME EVENT
