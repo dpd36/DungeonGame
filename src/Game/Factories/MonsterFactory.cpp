@@ -220,9 +220,9 @@ namespace Game
             {
                 AIBlockComponent block{};
                 block.canBlock = true;
-                block.blockChance = 1.0f;
+                block.blockChance = 0.45f;
                 block.blockCooldown = 1.25f;
-                block.blockDuration = 1.10f;
+                block.blockDuration = 0.45f;
                 block.minReactionTime = 0.0f;
                 block.cooldownTimer = 0.0f;
                 block.activeTimer = 0.0f;
