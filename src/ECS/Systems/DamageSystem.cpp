@@ -116,12 +116,17 @@ namespace ECS
                     {
                         if (IsHitFromFront(e, evt.source, components))
                         {
-                            // Successful block: negate the hit and request a tiny
-                            // gameplay freeze so the impact reads clearly.
+                            // Successful block:
+                            //  - negate the hit
+                            //  - request a tiny gameplay freeze
+                            //  - retrigger block-entry animation for readable impact
                             if (m_requestHitstop)
                             {
                                 m_requestHitstop(0.06f);
                             }
+
+                            block.justStartedBlock = true;
+                            block.activeTimer = std::max(block.activeTimer, 0.15f);
 
                             components.Remove<DamageEventComponent>(e);
                             return;
