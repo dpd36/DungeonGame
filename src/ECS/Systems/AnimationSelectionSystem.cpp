@@ -126,23 +126,30 @@ namespace ECS
                     // ------------------------------------------------------------
                     if (aiState.state == AIState::Block)
                     {
-                        bool justStartedBlock = false;
+                        bool playImpactBlockAnim = false;
 
                         if (components.Has<AIBlockComponent>(e))
                         {
                             auto& block = components.Get<AIBlockComponent>(e);
-                            justStartedBlock = block.justStartedBlock;
 
-                            if (block.justStartedBlock &&
-                                sprite.currentAnimation == (dir == Game::Direction::East ? "block_east" : "block_west") &&
-                                sprite.currentFrame > 0)
+                            if (block.justStartedBlock)
                             {
-                                block.justStartedBlock = false;
-                                justStartedBlock = false;
+                                playImpactBlockAnim = true;
+
+                                if (sprite.currentAnimation == (dir == Game::Direction::East ? "block_east" : "block_west") &&
+                                    sprite.currentFrame > 0)
+                                {
+                                    block.justStartedBlock = false;
+                                }
+                            }
+
+                            if (block.impactAnimTimer > 0.0f)
+                            {
+                                playImpactBlockAnim = true;
                             }
                         }
 
-                        if (justStartedBlock)
+                        if (playImpactBlockAnim)
                         {
                             if (dir == Game::Direction::East)
                                 ApplyAnimation(sprite, "block_east");

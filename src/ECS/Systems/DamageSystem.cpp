@@ -116,17 +116,22 @@ namespace ECS
                     {
                         if (IsHitFromFront(e, evt.source, components))
                         {
-                            // Successful block:
-                            //  - negate the hit
-                            //  - request a tiny gameplay freeze
-                            //  - retrigger block-entry animation for readable impact
                             if (m_requestHitstop)
                             {
-                                m_requestHitstop(0.06f);
+                                m_requestHitstop(0.02f);
                             }
 
-                            block.justStartedBlock = true;
-                            block.activeTimer = std::max(block.activeTimer, 0.15f);
+                            block.impactAnimTimer = 0.16f;
+                            block.activeTimer = std::max(block.activeTimer, 0.35f);
+
+                            block.activeTimer = std::max(block.activeTimer, 0.35f);
+
+                            if (components.Has<HitboxComponent>(evt.source))
+                            {
+                                auto& sourceHitbox = components.Get<HitboxComponent>(evt.source);
+                                sourceHitbox.active = false;
+                                sourceHitbox.blockedThisSwing = true;
+                            }
 
                             components.Remove<DamageEventComponent>(e);
                             return;

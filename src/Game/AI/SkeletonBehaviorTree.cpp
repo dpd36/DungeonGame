@@ -164,8 +164,7 @@ namespace Game
 
         static bool BlockNode(ECS::Entity self,
                               ECS::Entity player,
-                              ECS::ComponentManager& c,
-                              float dt)
+                              ECS::ComponentManager& c)
         {
             if (!c.Has<ECS::AIBlockComponent>(self))
                 return false;
@@ -176,11 +175,6 @@ namespace Game
 
             if (!block.canBlock)
                 return false;
-
-            if (block.cooldownTimer > 0.0f)
-            {
-                block.cooldownTimer = std::max(0.0f, block.cooldownTimer - dt);
-            }
 
             if (ai.state == ECS::AIState::Block)
             {
@@ -247,9 +241,37 @@ namespace Game
             float absDx = std::abs(dx);
             const float stopDistance = ComputeStopDistance(self, player, c);
 
-            // If already attacking, keep attack behavior authoritative.
+            // If already attacking, allow a real incoming player attack to
+            // interrupt into Block so shield behavior still works at melee range.
             if (ai.state == ECS::AIState::Attack)
             {
+                if (c.Has<ECS::AIBlockComponent>(self))
+                {
+                    auto& block = c.Get<ECS::AIBlockComponent>(self);
+
+                    if (block.canBlock &&
+                        block.cooldownTimer <= 0.0f &&
+                        IsPlayerAttackIncoming(player, c) &&
+                        IsFacingIncomingAttack(self, player, c))
+                    {
+                        if (c.Has<ECS::HitboxComponent>(self))
+                            c.Get<ECS::HitboxComponent>(self).active = false;
+
+                        phys.vx = 0.0f;
+                        phys.ax = 0.0f;
+                        phys.ay = 0.0f;
+
+                        ai.state = ECS::AIState::Block;
+                        ai.stateTimer = 0.0f;
+
+                        block.activeTimer = block.blockDuration;
+                        block.cooldownTimer = block.blockCooldown;
+                        block.justStartedBlock = true;
+
+                        return true;
+                    }
+                }
+
                 if (absDx > stopDistance + 4.0f)
                 {
                     if (c.Has<ECS::HitboxComponent>(self))
@@ -416,7 +438,7 @@ namespace Game
             // Dead -> Knockback -> Block -> Attack -> Chase -> Patrol/Idle
             if (DeadNode(self, c))                 return true;
             if (KnockbackNode(self, c))            return true;
-            if (BlockNode(self, player, c, dt))    return true;
+            if (BlockNode(self, player, c))    return true;
             if (AttackNode(self, player, c))       return true;
             if (ChaseNode(self, player, c))        return true;
             if (PatrolOrIdleNode(self, c, dt))     return true;

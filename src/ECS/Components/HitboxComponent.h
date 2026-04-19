@@ -42,6 +42,10 @@ namespace ECS
         // Prevents multi-hit attacks from hitting every frame
         float hitCooldown = 0.0f;
 
+        // If true, this hitbox has already been blocked during the current swing
+        // and should not reactivate until the attack state ends.
+        bool blockedThisSwing = false;
+
         int activeStartFrame = -1;   // inclusive; -1 = disabled
         int activeEndFrame   = -1;   // inclusive; -1 = disabled
 

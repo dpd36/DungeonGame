@@ -30,6 +30,7 @@ namespace ECS
         // Runtime state
         float cooldownTimer = 0.0f;
         float activeTimer = 0.0f;
+        float impactAnimTimer = 0.0f;
         bool justStartedBlock = false;
     };
 }

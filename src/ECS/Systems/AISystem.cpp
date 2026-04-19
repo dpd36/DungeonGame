@@ -113,6 +113,9 @@ namespace ECS
 
                     if (block.activeTimer > 0.0f)
                         block.activeTimer = std::max(0.0f, block.activeTimer - dt);
+
+                    if (block.impactAnimTimer > 0.0f)
+                        block.impactAnimTimer = std::max(0.0f, block.impactAnimTimer - dt);
                 }
 
                 // Optional components
@@ -434,6 +437,17 @@ namespace ECS
                             break;
                         }
                     
+                        break;
+                    }
+
+                    // --------------------------------------------------------
+                    // BLOCK
+                    // --------------------------------------------------------
+                    case AIState::Block:
+                    {
+                        phys.vx = 0.0f;
+                        phys.ax = 0.0f;
+                        phys.ay = 0.0f;
                         break;
                     }
 
