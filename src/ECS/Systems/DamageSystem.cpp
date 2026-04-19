@@ -207,19 +207,10 @@ namespace ECS
                     components.Has<FacingComponent>(e))
                 {
                     auto& state = components.Get<PlayerStateComponent>(e);
-
-                    bool useKnockbackState = false;
-
-                    if (components.Has<EnemyTag>(e))
-                    {
-                        const auto& tag = components.Get<EnemyTag>(e);
-                        useKnockbackState = (tag.baseType == "Skeleton");
-                    }
+                    auto& face  = components.Get<FacingComponent>(e);
 
                     state.previousState = state.state;
-                    state.state         = useKnockbackState
-                                          ? PlayerState::Knockback
-                                          : PlayerState::Hurt;
+                    state.state         = PlayerState::Knockback;
                     state.stateTimer    = 0.0f;
                     state.invulnTimer   = stats.combatIFrames;
                 }

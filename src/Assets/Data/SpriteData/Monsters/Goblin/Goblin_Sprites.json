@@ -133,6 +133,24 @@
       "loop": false
     },
 
+    "knockback_east": {
+      "texture": "goblin_knockback_east_sheet.png",
+      "spriteWidth": 124,
+      "spriteHeight": 124,
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "speed": 0.08,
+      "loop": false
+    },
+
+    "knockback_west": {
+      "texture": "goblin_knockback_west_sheet.png",
+      "spriteWidth": 124,
+      "spriteHeight": 124,
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "speed": 0.08,
+      "loop": false
+    },
+
     "jump_up_east": {
       "texture": "jump_up_east_01_sheet.png",
       "spriteWidth": 88,
