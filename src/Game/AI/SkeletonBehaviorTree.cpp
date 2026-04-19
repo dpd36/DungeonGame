@@ -124,13 +124,12 @@ namespace Game
             if (!c.Has<ECS::PlayerStateComponent>(player))
                 return false;
 
-            if (!c.Has<ECS::HitboxComponent>(player))
-                return false;
-
             const auto& state = c.Get<ECS::PlayerStateComponent>(player);
-            const auto& hitbox = c.Get<ECS::HitboxComponent>(player);
 
-            return state.state == ECS::PlayerState::Attack && hitbox.active;
+            // React to the player's attack state itself, not only the narrow
+            // hitbox-active window, so Skeleton can raise its shield during
+            // attack startup while already in melee range.
+            return state.state == ECS::PlayerState::Attack;
         }
 
         static bool IsFacingIncomingAttack(ECS::Entity self,
