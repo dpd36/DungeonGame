@@ -37,6 +37,22 @@ void MainMenuScreen::OnInput(ECS::UIInputSystem* inputSystem)
 {
     std::string msg = "MainMenuScreen received input event";
     Game::DebugOverlay::Get().LogInfo("MainMenuScreen", msg.c_str());
+
+    if (inputSystem->IsKeyPressed(SDL_SCANCODE_UP))
+    {
+        SelectPrevious();
+        Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Up key pressed");
+    }
+    else if (inputSystem->IsKeyPressed(SDL_SCANCODE_DOWN))
+    {
+        SelectNext();
+        Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Down key pressed");
+    }
+    else if (inputSystem->IsKeyPressed(SDL_SCANCODE_RETURN))
+    {
+        ActivateSelected();
+        Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Enter key pressed");
+    }
 }
 
 void MainMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
