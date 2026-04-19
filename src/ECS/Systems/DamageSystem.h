@@ -46,6 +46,8 @@
  *    strictly limited to combat‑related state changes.
  */
 
+ #include <functional>
+
 #include "ECS/System.h"
 #include "ECS/EntityRegistry.h"
 #include "ECS/ComponentManager.h"
@@ -57,6 +59,11 @@ namespace ECS
     public:
         DamageSystem() : ECS::System(ECS::SystemPhase::Logic) {}
         ~DamageSystem() = default;
+
+        void SetHitstopCallback(std::function<void(float)> callback)
+        {
+            m_requestHitstop = std::move(callback);
+        }
 
         /**
          * @brief Applies damage, knockback, Hurt state, and invulnerability.
@@ -102,5 +109,8 @@ namespace ECS
         void HandleDeath(ECS::Entity e,
                          ECS::ComponentManager& components,
                          ECS::EntityRegistry& registry);
+
+    private:
+        std::function<void(float)> m_requestHitstop;
     };
 }

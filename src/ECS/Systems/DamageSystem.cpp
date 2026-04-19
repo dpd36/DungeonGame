@@ -116,7 +116,13 @@ namespace ECS
                     {
                         if (IsHitFromFront(e, evt.source, components))
                         {
-                            // Successful block
+                            // Successful block: negate the hit and request a tiny
+                            // gameplay freeze so the impact reads clearly.
+                            if (m_requestHitstop)
+                            {
+                                m_requestHitstop(0.06f);
+                            }
+
                             components.Remove<DamageEventComponent>(e);
                             return;
                         }
