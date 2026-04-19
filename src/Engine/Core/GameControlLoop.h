@@ -168,6 +168,8 @@
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/Rendering/Camera.h"
 #include "Game/UI/UIManager.h"
+#include "Game/UI/MainMenuScreen.h"
+#include "ECS/Systems/UIInputSystem.h"
 
 #include "Game/System/SystemLoader/SystemLoader.h"
 #include "Game/World/EntityLoader.h"
@@ -230,6 +232,8 @@ namespace Game
         // It is injected with InputSystem and RendererSystem during Init().
         std::unique_ptr<Game::UIManager> uiManagerInstance;
         Game::UIManager* uiManager = nullptr;
+
+        ECS::UIInputSystem uiInputSystem;
 
         Engine::Camera camera;
 

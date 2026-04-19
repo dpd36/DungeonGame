@@ -192,6 +192,7 @@
 #include "ECS/Systems/PhysicsPostSystem.h"
 #include "ECS/Systems/PhysicsMovementSystem.h"
 #include "ECS/Systems/CorpseSystem.h"
+#include "ECS/Systems/UIInputSystem.h"
 
 #include "Game/UI/UIManager.h"
 #include "Game/World/SpawnConductor.h"
@@ -324,12 +325,17 @@ namespace Game
         // UIManager wiring (GAME-LEVEL, not an ECS system)
         // ------------------------------------------------------------------------
         uiManagerInstance = std::make_unique<Game::UIManager>();
-        uiManagerInstance->SetInputSystem(&inputSystem);
+        uiManagerInstance->SetInputSystem(&uiInputSystem);
         uiManagerInstance->SetRendererSystem(&rendererSystem);
        // uiManager = uiManagerInstance.get();
 
         Log::Debug("GameControlLoop::Init - ECS systems registered with pre-loaded world");
         Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
+
+        // UIManager gets pushes main menu
+        auto mainMenu = std::make_shared<MainMenuScreen>("Main Menu");
+        uiManagerInstance->PushScreen(mainMenu);
+        Log::Info("GameLoop", "[GameLoop] MainMenuScreen pushed to UIManager");
 
         // STATIC SPAWNS
         Log::Info("GameLoop", "Processing static spawns from LoadedGame...");
@@ -364,6 +370,7 @@ namespace Game
         {
             Uint64 current      = SDL_GetPerformanceCounter();
             double deltaSeconds = (current - prevCounter) / freq;
+            uiInputSystem.BeginFrame();
             prevCounter         = current;
         
             float dt = static_cast<float>(deltaSeconds);
