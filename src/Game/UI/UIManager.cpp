@@ -33,8 +33,8 @@ namespace Game
     // ========================================================================
     void UIManager::SetInputSystem(ECS::UIInputSystem* inputSystem)
     {
-        inputSystem = inputSystem;
-        if (inputSystem)
+        this->inputSystem = inputSystem;
+        if (this->inputSystem)
             DebugOverlay::Get().LogInfo("UIManager", "InputSystem injected");
     }
 

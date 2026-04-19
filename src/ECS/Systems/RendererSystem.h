@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ECS/System.h"
+#include <SDL2/SDL.h>
 
 // Forward declarations with correct namespaces
 namespace Engine
@@ -86,6 +87,9 @@ namespace Game
         void SetCamera(Engine::Camera* c)          { m_camera = c; }
         void SetWorld(WorldGrid* w)                { m_world = w; }
         void SetTileRenderer(TileRenderer* tr)     { m_tileRenderer = tr; }
+
+        // Returns the underlying SDL_Renderer for low-level drawing (e.g., UI buttons).
+        SDL_Renderer* GetSDLRenderer() const;
 
         /**
          * @brief Main render entry point.

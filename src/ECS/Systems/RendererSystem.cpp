@@ -181,6 +181,11 @@ namespace Game
         }
     } // anonymous namespace
 
+    SDL_Renderer* RendererSystem::GetSDLRenderer() const
+    {
+        return m_renderer ? m_renderer->GetSDLRenderer() : nullptr;
+    }
+
     void RendererSystem::Update(ECS::EntityRegistry& registry,
                                 ECS::ComponentManager& components,
                                 float /*dt*/)
