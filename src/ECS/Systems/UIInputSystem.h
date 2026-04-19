@@ -1,0 +1,19 @@
+#pragma once
+
+#include <SDL2/SDL.h>
+
+namespace UI
+{
+    class UIInputSystem
+    {
+    public:
+        void BeginFrame();
+
+        bool IsKeyPressed(SDL_Scancode key) const;
+        bool IsKeyHeld(SDL_Scancode key) const;
+
+    private:
+        const Uint8* keys = nullptr;
+        Uint8 prevKeys[SDL_NUM_SCANCODES]{};
+    };
+}
