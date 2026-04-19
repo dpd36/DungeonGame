@@ -48,7 +48,7 @@ private:
         StartGame = 0,
         Settings = 1,
         Exit = 2,
-        Count = 3
+        Credits = 3
     };
 
     MenuItem selectedItem;

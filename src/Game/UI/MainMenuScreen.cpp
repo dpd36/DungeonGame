@@ -48,7 +48,7 @@ void MainMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
 void MainMenuScreen::SelectPrevious()
 {
     if (selectedItem == MenuItem::StartGame)
-        selectedItem = MenuItem::Exit;
+        selectedItem = MenuItem::Credits;
     else
         selectedItem = static_cast<MenuItem>(static_cast<int>(selectedItem) - 1);
 }
@@ -74,6 +74,8 @@ void MainMenuScreen::ActivateSelected()
         case MenuItem::Exit:
             Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Exit selected");
             break;
+        case MenuItem::Credits:
+            Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Credits selected");
+            break;
     }
 }
-
