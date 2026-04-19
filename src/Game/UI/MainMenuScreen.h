@@ -1,5 +1,5 @@
-#ifndef MainMenuScreen.h
-#define MainMenuScreen.h
+#ifndef MainMenuScreen_h
+#define MainMenuScreen_h
 
 #include "Game/UI/UIScreen.h"
 
