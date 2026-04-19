@@ -188,7 +188,25 @@ namespace Game
                 {
                     block.activeTimer = 0.0f;
                     block.justStartedBlock = false;
-                    ai.state = ECS::AIState::Chase;
+
+                    const float dx = c.Get<ECS::TransformComponent>(player).x - c.Get<ECS::TransformComponent>(self).x;
+                    const float absDx = std::abs(dx);
+                    const float stopDistance = ComputeStopDistance(self, player, c);
+
+                    ECS::CombatStatsComponent* combat =
+                        c.Has<ECS::CombatStatsComponent>(self)
+                        ? &c.Get<ECS::CombatStatsComponent>(self)
+                        : nullptr;
+
+                    if (absDx <= stopDistance && (!combat || combat->attackTimer <= 0.0f))
+                    {
+                        ai.state = ECS::AIState::Attack;
+                    }
+                    else
+                    {
+                        ai.state = ECS::AIState::Chase;
+                    }
+
                     ai.stateTimer = 0.0f;
                 }
 
@@ -202,6 +220,15 @@ namespace Game
                 return false;
 
             if (!IsFacingIncomingAttack(self, player, c))
+                return false;
+
+            const float dx = c.Get<ECS::TransformComponent>(player).x - c.Get<ECS::TransformComponent>(self).x;
+            const float absDx = std::abs(dx);
+            const float stopDistance = ComputeStopDistance(self, player, c);
+
+            // Only allow shield raise if the Skeleton is already within its own
+            // melee attack range of the player.
+            if (absDx > stopDistance)
                 return false;
 
             if (!Random::Chance(block.blockChance))
@@ -240,37 +267,9 @@ namespace Game
             float absDx = std::abs(dx);
             const float stopDistance = ComputeStopDistance(self, player, c);
 
-            // If already attacking, allow a real incoming player attack to
-            // interrupt into Block so shield behavior still works at melee range.
+            // If already attacking, keep attack behavior authoritative.
             if (ai.state == ECS::AIState::Attack)
             {
-                if (c.Has<ECS::AIBlockComponent>(self))
-                {
-                    auto& block = c.Get<ECS::AIBlockComponent>(self);
-
-                    if (block.canBlock &&
-                        block.cooldownTimer <= 0.0f &&
-                        IsPlayerAttackIncoming(player, c) &&
-                        IsFacingIncomingAttack(self, player, c))
-                    {
-                        if (c.Has<ECS::HitboxComponent>(self))
-                            c.Get<ECS::HitboxComponent>(self).active = false;
-
-                        phys.vx = 0.0f;
-                        phys.ax = 0.0f;
-                        phys.ay = 0.0f;
-
-                        ai.state = ECS::AIState::Block;
-                        ai.stateTimer = 0.0f;
-
-                        block.activeTimer = block.blockDuration;
-                        block.cooldownTimer = block.blockCooldown;
-                        block.justStartedBlock = true;
-
-                        return true;
-                    }
-                }
-
                 if (absDx > stopDistance + 4.0f)
                 {
                     if (c.Has<ECS::HitboxComponent>(self))
