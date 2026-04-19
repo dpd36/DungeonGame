@@ -26,6 +26,8 @@
 
 #include "ECS/Components/DamageEventComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
+#include "ECS/Components/AIBlockComponent.h"
+#include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/CombatStatsComponent.h"
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
@@ -67,6 +69,27 @@ namespace ECS
                 {
                     components.Remove<DamageEventComponent>(e);
                     return;
+                }
+
+                // -----------------------------------------------------------------
+                // BLOCK CHECK
+                // -----------------------------------------------------------------
+                if (components.Has<AIBlockComponent>(e) &&
+                    components.Has<AIStateComponent>(e))
+                {
+                    auto& block = components.Get<AIBlockComponent>(e);
+                    auto& ai    = components.Get<AIStateComponent>(e);
+
+                    if (block.canBlock &&
+                        ai.state == AIState::Block &&
+                        block.activeTimer > 0.0f)
+                    {
+                        // Block fully negates damage for now.
+                        // Consume the event without applying damage, knockback,
+                        // hurt state, or invulnerability.
+                        components.Remove<DamageEventComponent>(e);
+                        return;
+                    }
                 }
 
                 // -----------------------------------------------------------------
