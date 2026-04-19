@@ -35,10 +35,40 @@
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/CollisionComponent.h"
+#include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/EnemyTag.h"
 
 #include "Engine/Rendering/Direction.h"
 #include "Engine/Core/Logging/Log.h"
+
+static bool IsHitFromFront(ECS::Entity target,
+                           ECS::Entity source,
+                           ECS::ComponentManager& components)
+{
+    if (!components.Has<ECS::TransformComponent>(target) ||
+        !components.Has<ECS::TransformComponent>(source) ||
+        !components.Has<ECS::FacingComponent>(target))
+    {
+        return false;
+    }
+
+    const auto& targetTr = components.Get<ECS::TransformComponent>(target);
+    const auto& sourceTr = components.Get<ECS::TransformComponent>(source);
+    const auto& facing   = components.Get<ECS::FacingComponent>(target);
+
+    float dx = sourceTr.x - targetTr.x;
+
+    if (dx >= 0.0f)
+    {
+        return facing.dir == Game::Direction::East ||
+        facing.dir == Game::Direction::NorthEast ||
+        facing.dir == Game::Direction::SouthEast;
+    }
+
+    return facing.dir == Game::Direction::West ||
+    facing.dir == Game::Direction::NorthWest ||
+    facing.dir == Game::Direction::SouthWest;
+}
 
 namespace ECS
 {
@@ -84,11 +114,12 @@ namespace ECS
                         ai.state == AIState::Block &&
                         block.activeTimer > 0.0f)
                     {
-                        // Block fully negates damage for now.
-                        // Consume the event without applying damage, knockback,
-                        // hurt state, or invulnerability.
-                        components.Remove<DamageEventComponent>(e);
-                        return;
+                        if (IsHitFromFront(e, evt.source, components))
+                        {
+                            // Successful block
+                            components.Remove<DamageEventComponent>(e);
+                            return;
+                        }
                     }
                 }
 
