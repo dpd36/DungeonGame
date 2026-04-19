@@ -47,9 +47,10 @@ namespace ECS
         Dash,
         Attack,
         Hurt,
+        Knockback,
         Climb,
         Dead,
-        DeadFinished  // NEW: Marks completion of death animation
+        DeadFinished
     };
 
     // -------------------------------------------------------------------------

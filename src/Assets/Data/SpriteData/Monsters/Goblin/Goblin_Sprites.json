@@ -4,7 +4,7 @@
       "texture": "attack_east_01_sheet.png",
       "spriteWidth": 88,
       "spriteHeight": 88,
-      "frames": [0,1,2,3,4,5,6,7],
+      "frames": [0,1,2,3,4,5,6,7,8],
       "speed": 0.08,
       "loop": false
     },
@@ -12,7 +12,7 @@
       "texture": "attack_west_01_sheet.png",
       "spriteWidth": 88,
       "spriteHeight": 88,
-      "frames": [0,1,2,3,4,5,6,7],
+      "frames": [0,1,2,3,4,5,6,7,8],
       "speed": 0.08,
       "loop": false
     },
@@ -130,6 +130,24 @@
       "spriteHeight": 88,
       "frames": [0],
       "speed": 0.0,
+      "loop": false
+    },
+
+    "knockback_east": {
+      "texture": "goblin_knockback_east_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      "speed": 0.08,
+      "loop": false
+    },
+
+    "knockback_west": {
+      "texture": "goblin_knockback_west_sheet.png",
+      "spriteWidth": 88,
+      "spriteHeight": 88,
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      "speed": 0.08,
       "loop": false
     },
 

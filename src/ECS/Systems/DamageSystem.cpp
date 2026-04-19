@@ -33,6 +33,7 @@
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/CollisionComponent.h"
+#include "ECS/Components/EnemyTag.h"
 
 #include "Engine/Rendering/Direction.h"
 #include "Engine/Core/Logging/Log.h"
@@ -180,6 +181,10 @@ namespace ECS
                 phys.vx = evt.knockbackX;
                 phys.vy = evt.knockbackY;
 
+                // Prevent weird launches from combat knockback
+                if (phys.vy < -80.0f)
+                    phys.vy = -80.0f;
+
                 // -----------------------------------------------------------------
                 // APPLY COMBAT INVINCIBILITY + HURT COOLDOWN
                 // -----------------------------------------------------------------
@@ -205,9 +210,10 @@ namespace ECS
                     auto& face  = components.Get<FacingComponent>(e);
 
                     state.previousState = state.state;
-                    state.state         = PlayerState::Hurt;
+                    state.state         = PlayerState::Knockback;
                     state.stateTimer    = 0.0f;
-                    state.invulnTimer        = stats.combatIFrames;                }
+                    state.invulnTimer   = stats.combatIFrames;
+                }
 
                 // -----------------------------------------------------------------
                 // CONSUME EVENT

@@ -153,6 +153,17 @@ namespace ECS
                             state.stateTimer    = 0.0f;
                             return;
                         }
+
+                        // -------------------------------------------------------------
+                        // KNOCKBACK ANIMATION COMPLETION
+                        // -------------------------------------------------------------
+                        if (state.state == PlayerState::Knockback)
+                        {
+                            state.previousState = state.state;
+                            state.state = PlayerState::Idle;
+                            state.stateTimer = 0.0f;
+                            return;
+                        }
                 
                         // -------------------------------------------------------------
                         // ATTACK ANIMATION COMPLETION
