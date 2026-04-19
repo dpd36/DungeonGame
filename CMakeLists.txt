@@ -103,6 +103,7 @@ set(GAME_SOURCES
     # Game/UI
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/MainMenuScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/MenuUIButton.cpp
 
     # Game/System
     ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
