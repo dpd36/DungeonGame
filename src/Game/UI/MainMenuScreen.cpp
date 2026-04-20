@@ -1,5 +1,7 @@
 #include "Game/UI/MainMenuScreen.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
+#include "ECS/Systems/RendererSystem.h"
+#include "Engine/Rendering/FontSystem.h"
 #include <string>
 
 MainMenuScreen::MainMenuScreen(const char* screenName)
@@ -57,8 +59,49 @@ void MainMenuScreen::OnInput(ECS::UIInputSystem* inputSystem)
 
 void MainMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
 {
-    std::string msg = "MainMenuScreen rendering";
-    Game::DebugOverlay::Get().LogInfo("MainMenuScreen", msg.c_str());
+    int screenW = 0, screenH = 0;
+    rendererSystem->GetLogicalSize(screenW, screenH);
+
+    static const char* labels[] = { "Start Game", "Settings", "Credits", "Exit" };
+    constexpr int itemCount = static_cast<int>(MenuItem::Count);
+
+    const int itemW   = 300;
+    const int itemH   = 60;
+    const int startX  = screenW / 2 - itemW / 2;
+    const int startY  = screenH / 2 - 100;
+
+    // Per-button Y positions — adjust individually as needed
+    const int itemY[itemCount] = {
+        startY + 20,        // Start Game
+        startY + 90,        // Settings
+        startY + 160,       // Credits
+        startY + 230,       // Exit
+    };
+
+    // Title
+    SDL_Rect titleBounds = { 0, startY - 80, screenW, 60 };
+    rendererSystem->DrawTextCentered("title", "Dungeon Game", titleBounds, {148, 177, 67, 255});
+
+    for (int i = 0; i < itemCount; ++i)
+    {
+        bool selected = (static_cast<int>(selectedItem) == i);
+        SDL_Rect rect = { startX, itemY[i], itemW, itemH };
+
+        // Background
+        SDL_Color bgColor = selected ? SDL_Color{232, 166, 85, 220}
+                                     : SDL_Color{40,  40,  60, 200};
+        rendererSystem->DrawFilledRect(rect, bgColor);
+
+        // Border
+        SDL_Color borderColor = selected ? SDL_Color{255, 210, 80, 255}
+                                         : SDL_Color{100, 100, 120, 255};
+        rendererSystem->DrawRect(rect, borderColor);
+
+        // Label
+        SDL_Color textColor = selected ? SDL_Color{132, 57, 46, 255}
+                                       : SDL_Color{200, 200, 200, 255};
+        rendererSystem->DrawTextCentered("default", labels[i], rect, textColor);
+    }
 }
 
 void MainMenuScreen::SelectPrevious()
@@ -71,10 +114,20 @@ void MainMenuScreen::SelectPrevious()
 
 void MainMenuScreen::SelectNext()
 {
-    if (selectedItem == MenuItem::Exit)
-        selectedItem = MenuItem::StartGame;
-    else
-        selectedItem = static_cast<MenuItem>(static_cast<int>(selectedItem) + 1);
+    int next = static_cast<int>(selectedItem) + 1;
+    if (next >= static_cast<int>(MenuItem::Count))
+        next = 0;
+    selectedItem = static_cast<MenuItem>(next);
+}
+
+void MainMenuScreen::SetOnStartGame(std::function<void()> callback)
+{
+    m_onStartGame = std::move(callback);
+}
+
+void MainMenuScreen::SetOnExit(std::function<void()> callback)
+{
+    m_onExit = std::move(callback);
 }
 
 void MainMenuScreen::ActivateSelected()
@@ -83,15 +136,21 @@ void MainMenuScreen::ActivateSelected()
     {
         case MenuItem::StartGame:
             Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Start Game selected");
+            if (m_onStartGame)
+                m_onStartGame();
             break;
         case MenuItem::Settings:
             Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Settings selected");
             break;
         case MenuItem::Exit:
             Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Exit selected");
+            if (m_onExit)
+                m_onExit();
             break;
         case MenuItem::Credits:
             Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Credits selected");
+            break;
+        case MenuItem::Count:
             break;
     }
 }

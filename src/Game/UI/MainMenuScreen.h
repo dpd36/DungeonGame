@@ -3,11 +3,18 @@
 
 #include "Game/UI/UIScreen.h"
 #include "ECS/Systems/UIInputSystem.h"
+#include <functional>
 
 class MainMenuScreen : public UIScreen
 {
     public:
     explicit MainMenuScreen(const char* name);
+
+    // Set the callback invoked when the user selects "Start Game".
+    void SetOnStartGame(std::function<void()> callback);
+
+    // Set the callback invoked when the user selects "Exit".
+    void SetOnExit(std::function<void()> callback);
 
     // Destructor logs destruction for debugging purposes.
     virtual ~MainMenuScreen();
@@ -45,14 +52,17 @@ class MainMenuScreen : public UIScreen
 private:
     enum class MenuItem
     {
-        StartGame = 0,
-        Settings = 1,
-        Exit = 2,
-        Credits = 3
+        StartGame  = 0,
+        Settings   = 1,
+        Credits     = 2,
+        Exit       = 3,
+        Count
     };
 
     MenuItem selectedItem;
- 
+    std::function<void()> m_onStartGame;
+    std::function<void()> m_onExit;
+
     void SelectPrevious();
     void SelectNext();
     void ActivateSelected();
