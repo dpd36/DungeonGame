@@ -95,6 +95,19 @@ namespace Game
         // Returns the FontSystem for text rendering.
         Engine::FontSystem* GetFontSystem() const;
 
+        // Returns the logical render size set by SDL_RenderSetLogicalSize.
+        void GetLogicalSize(int& w, int& h) const;
+
+        // Draws a filled rectangle in the given color.
+        void DrawFilledRect(const SDL_Rect& rect, SDL_Color color) const;
+
+        // Draws a rectangle outline in the given color.
+        void DrawRect(const SDL_Rect& rect, SDL_Color color) const;
+
+        // Draws text centered inside bounds via FontSystem.
+        void DrawTextCentered(const std::string& fontId, const std::string& text,
+                              const SDL_Rect& bounds, SDL_Color color) const;
+
         /**
          * @brief Main render entry point.
          *
