@@ -263,7 +263,11 @@ namespace Game
         auto& inputSystem =
             systemManager.AddSystem<InputSystem>(SystemOrder::Input);
         systemManager.AddSystem<NetworkSystem>(SystemOrder::Network);
-        systemManager.AddSystem<AISystem>(SystemOrder::AI);
+
+        auto& aiSystem =
+            systemManager.AddSystem<AISystem>(SystemOrder::AI);
+        aiSystem.SetCollisionOracle(collisionOracle.get());
+
         systemManager.AddSystem<PhysicsMovementSystem>(SystemOrder::PhysicsMovement);
 
         auto& collisionSystem =

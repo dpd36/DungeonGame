@@ -13,6 +13,7 @@
 #include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
+#include "ECS/Components/AIJumpComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
 #include "ECS/Components/AITargetComponent.h"
@@ -47,6 +48,40 @@ namespace ECS
             dx = 0.0f;
             dy = 0.0f;
         }
+    }
+
+    static bool IsSolidAtAnyLayer(const Game::TilemapCollision* collision,
+                                  int worldX,
+                                  int worldY)
+    {
+        if (!collision)
+            return false;
+
+        for (std::size_t layer = 0; layer < 3; ++layer)
+        {
+            if (collision->IsSolidAtWorld(layer, worldX, worldY))
+            return true;
+        }
+
+        return false;
+    }
+
+    static float GetFrontFootX(const TransformComponent& tr,
+                               const CollisionComponent* col,
+                               Game::Direction::Type dir)
+    {
+        if (!col)
+            return tr.x;
+
+        const float leftEdge  = tr.x + col->offsetX;
+        const float rightEdge = leftEdge + col->width;
+
+        const bool facingRight =
+        dir == Game::Direction::East ||
+        dir == Game::Direction::NorthEast ||
+        dir == Game::Direction::SouthEast;
+
+        return facingRight ? rightEdge : leftEdge;
     }
 
     void AISystem::Update(EntityRegistry& registry,
@@ -113,6 +148,17 @@ namespace ECS
                     {
                         memory.alerted = false;
                     }
+                }
+
+                // -----------------------------------------------------------------------------
+                // JUMP TIMERS (global, not BT-specific)
+                // -----------------------------------------------------------------------------
+                if (components.Has<AIJumpComponent>(e))
+                {
+                    auto& jump = components.Get<AIJumpComponent>(e);
+
+                    if (jump.cooldownTimer > 0.0f)
+                        jump.cooldownTimer = std::max(0.0f, jump.cooldownTimer - dt);
                 }
 
                 // -----------------------------------------------------------------------------
@@ -261,6 +307,8 @@ namespace ECS
 
                     return;
                 }
+
+                TryTriggerAIJump(e, components);
 
                 if (ai.behaviorTree == "Skeleton")
                 {
@@ -582,5 +630,106 @@ namespace ECS
                 }
             }
         );
+    }
+
+    bool AISystem::TryTriggerAIJump(Entity e, ComponentManager& components)
+    {
+        if (!m_collision)
+            return false;
+
+        if (!components.Has<AIJumpComponent>(e) ||
+            !components.Has<TransformComponent>(e) ||
+            !components.Has<PhysicsComponent>(e) ||
+            !components.Has<MovementStatsComponent>(e) ||
+            !components.Has<FacingComponent>(e))
+        {
+            return false;
+        }
+
+        auto& jump  = components.Get<AIJumpComponent>(e);
+        auto& tr    = components.Get<TransformComponent>(e);
+        auto& phys  = components.Get<PhysicsComponent>(e);
+        auto& move  = components.Get<MovementStatsComponent>(e);
+        auto& face  = components.Get<FacingComponent>(e);
+
+        if (!jump.canJump)
+            return false;
+
+        if (jump.cooldownTimer > 0.0f)
+            return false;
+
+        if (!phys.isGrounded)
+            return false;
+
+        if (components.Has<AIStateComponent>(e))
+        {
+            const auto& ai = components.Get<AIStateComponent>(e);
+
+            if (ai.state == AIState::Attack ||
+                ai.state == AIState::Block)
+            {
+                return false;
+            }
+        }
+
+        if (components.Has<HealthComponent>(e))
+        {
+            const auto& health = components.Get<HealthComponent>(e);
+            if (!health.alive)
+                return false;
+        }
+
+        if (components.Has<PlayerStateComponent>(e))
+        {
+            const auto& state = components.Get<PlayerStateComponent>(e);
+            if (state.state == PlayerState::Knockback ||
+                state.state == PlayerState::Dead)
+            {
+                return false;
+            }
+        }
+
+        const CollisionComponent* col =
+            components.Has<CollisionComponent>(e)
+            ? &components.Get<CollisionComponent>(e)
+            : nullptr;
+
+        const bool facingRight =
+            face.dir == Game::Direction::East ||
+            face.dir == Game::Direction::NorthEast ||
+            face.dir == Game::Direction::SouthEast;
+
+        const float dirSign = facingRight ? 1.0f : -1.0f;
+
+        const float frontFootX = GetFrontFootX(tr, col, face.dir);
+        const float feetY = tr.y + 1.0f;
+
+        // Need empty space immediately ahead to qualify as a ledge / gap.
+        const int ledgeProbeX = static_cast<int>(frontFootX + dirSign * 4.0f);
+        if (IsSolidAtAnyLayer(m_collision, ledgeProbeX, static_cast<int>(feetY)))
+            return false;
+
+        // Search for the first landing point within the authored gap window.
+        bool foundLanding = false;
+        for (int gap = static_cast<int>(jump.minGapWidth);
+             gap <= static_cast<int>(jump.maxGapWidth);
+             gap += 4)
+        {
+            const int landingX = static_cast<int>(frontFootX + dirSign * gap);
+
+            if (IsSolidAtAnyLayer(m_collision, landingX, static_cast<int>(feetY)))
+            {
+                foundLanding = true;
+                break;
+            }
+        }
+
+        if (!foundLanding)
+            return false;
+
+        phys.vy = -move.jumpImpulse;
+        phys.isGrounded = false;
+        jump.cooldownTimer = jump.jumpCooldown;
+        return true;
     }
 }
