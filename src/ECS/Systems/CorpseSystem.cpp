@@ -123,13 +123,17 @@ namespace ECS
                 }
 
                 // Give the corpse physics so gravity can pull it down if the entity died midair.
+                // Start from rest so the corpse lands on the nearest platform instead of
+                // inheriting a large downward velocity and skipping through it.
                 if (components.Has<PhysicsComponent>(e))
                 {
                     auto corpsePhys = components.Get<PhysicsComponent>(e);
                     corpsePhys.ax = 0.0f;
                     corpsePhys.ay = 0.0f;
                     corpsePhys.vx = 0.0f;
+                    corpsePhys.vy = 0.0f;
                     corpsePhys.gravityEnabled = true;
+                    corpsePhys.isGrounded = false;
                     components.Add<PhysicsComponent>(corpse, corpsePhys);
                 }
 
