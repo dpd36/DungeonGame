@@ -235,6 +235,17 @@ namespace Game
             c.Add<AIJumpComponent>(e, jump);
         }
 
+        if (c.Has<AIJumpComponent>(e) && c.Has<EnemyTag>(e))
+        {
+            auto& jump = c.Get<AIJumpComponent>(e);
+            const auto& tag = c.Get<EnemyTag>(e);
+
+            if (tag.baseType == "Skeleton" || tag.baseType == "Goblin")
+            {
+                jump.canJump = true;
+            }
+        }
+
         if (!c.Has<AIBlockComponent>(e) &&
         c.Has<EnemyTag>(e))
         {
