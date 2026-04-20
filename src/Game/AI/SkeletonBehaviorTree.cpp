@@ -273,13 +273,19 @@ namespace Game
                 c.Has<ECS::CombatStatsComponent>(self) ? &c.Get<ECS::CombatStatsComponent>(self) : nullptr;
 
             float dx = c.Get<ECS::TransformComponent>(player).x - tr.x;
+            float dy = c.Get<ECS::TransformComponent>(player).y - tr.y;
             float absDx = std::abs(dx);
+            float absDy = std::abs(dy);
             const float stopDistance = ComputeStopDistance(self, player, c);
 
-            // If already attacking, keep attack behavior authoritative.
+            constexpr float ATTACK_VERTICAL_TOLERANCE = 48.0f;
+
+            // If already attacking, keep attack behavior authoritative only while
+            // the player remains in valid attack range on both axes.
             if (ai.state == ECS::AIState::Attack)
             {
-                if (absDx > stopDistance + 4.0f)
+                if (absDx > stopDistance + 4.0f ||
+                    absDy > ATTACK_VERTICAL_TOLERANCE)
                 {
                     if (c.Has<ECS::HitboxComponent>(self))
                         c.Get<ECS::HitboxComponent>(self).active = false;
@@ -299,8 +305,10 @@ namespace Game
                 return true;
             }
 
-            // Enter attack only if in range and cooldown is ready.
-            if (absDx <= stopDistance && (!combat || combat->attackTimer <= 0.0f))
+            // Enter attack only if in range on both X and Y axes and cooldown is ready.
+            if (absDx <= stopDistance &&
+                absDy <= ATTACK_VERTICAL_TOLERANCE &&
+                (!combat || combat->attackTimer <= 0.0f))
             {
                 phys.vx = 0.0f;
                 phys.ax = 0.0f;
