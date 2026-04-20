@@ -145,6 +145,8 @@ namespace Engine
         // ------------------------------------------------------------------------
         // Renderer Creation
         // ------------------------------------------------------------------------
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
+
         mRenderer = SDL_CreateRenderer(
             mWindow,
             -1,
@@ -161,7 +163,6 @@ namespace Engine
         }
 
         SDL_RenderSetLogicalSize(mRenderer, 800, 600);
-        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 
         // ------------------------------------------------------------------------
         // TextureManager Initialization
