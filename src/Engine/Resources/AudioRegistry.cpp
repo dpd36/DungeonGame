@@ -31,42 +31,29 @@ bool AudioRegistry::LoadFromJson(const std::string& fullPath)
     s_sfx.clear();
     s_music.clear();
 
-    if (j.contains("audio") && j["audio"].is_object())
+    if (j.contains("sfx") && j["sfx"].is_object())
     {
-        auto& audio = j["audio"];
-
-        if (audio.contains("sfx") && audio["sfx"].is_object())
+        for (auto& [key, value] : j["sfx"].items())
         {
-            for (auto& [key, value] : audio["sfx"].items())
-            {
-                AudioEntry entry;
-                if (value.is_string())
-                {
-                    entry.path = value;
-                }
-                else
-                {
-                    continue;
-                }
-                s_sfx[key] = entry;
-            }
+            if (!value.is_object() || !value.contains("path"))
+                continue;
+            AudioEntry entry;
+            entry.path = value["path"].get<std::string>();
+            entry.defaultVolume = value.value("volume", 100);
+            s_sfx[key] = entry;
         }
+    }
 
-        if (audio.contains("music") && audio["music"].is_object())
+    if (j.contains("music") && j["music"].is_object())
+    {
+        for (auto& [key, value] : j["music"].items())
         {
-            for (auto& [key, value] : audio["music"].items())
-            {
-                AudioEntry entry;
-                if (value.is_string())
-                {
-                    entry.path = value;
-                }
-                else
-                {
-                    continue;
-                }
-                s_music[key] = entry;
-            }
+            if (!value.is_object() || !value.contains("path"))
+                continue;
+            AudioEntry entry;
+            entry.path = value["path"].get<std::string>();
+            entry.defaultVolume = value.value("volume", 100);
+            s_music[key] = entry;
         }
     }
 
