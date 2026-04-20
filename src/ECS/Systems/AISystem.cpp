@@ -10,6 +10,7 @@
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/PlayerTag.h"
 
+#include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
@@ -102,6 +103,19 @@ namespace ECS
                 ai.stateTimer += dt;
 
                 // -----------------------------------------------------------------------------
+                // MEMORY TIMERS (global, not BT-specific)
+                // -----------------------------------------------------------------------------
+                if (components.Has<AIMemoryComponent>(e))
+                {
+                    auto& memory = components.Get<AIMemoryComponent>(e);
+
+                    if (memory.alerted && memory.timeSinceLastSeen > memory.maxMemoryTime)
+                    {
+                        memory.alerted = false;
+                    }
+                }
+
+                // -----------------------------------------------------------------------------
                 // BLOCK TIMERS (global, not BT-specific)
                 // -----------------------------------------------------------------------------
                 if (components.Has<AIBlockComponent>(e))
@@ -121,6 +135,10 @@ namespace ECS
                 // Optional components
                 AIVisionComponent* vision = components.Has<AIVisionComponent>(e)
                                             ? &components.Get<AIVisionComponent>(e)
+                                            : nullptr;
+
+                AIMemoryComponent* memory = components.Has<AIMemoryComponent>(e)
+                                            ? &components.Get<AIMemoryComponent>(e)
                                             : nullptr;
 
                 AIPatrolComponent* patrol = components.Has<AIPatrolComponent>(e)
@@ -154,7 +172,7 @@ namespace ECS
                 }
 
                 // ------------------------------------------------------------
-                // PLAYER DETECTION
+                // PLAYER DETECTION + MEMORY
                 // ------------------------------------------------------------
                 bool seesPlayer = false;
 
@@ -171,15 +189,31 @@ namespace ECS
                     {
                         seesPlayer = true;
                         vision->loseSightTimer = 0.0f;
-                    
+
                         if (target)
                             target->target = player.id;
+
+                        if (memory)
+                        {
+                            memory->alerted = true;
+                            memory->lastKnownX = playerTr.x;
+                            memory->lastKnownY = playerTr.y;
+                            memory->timeSinceLastSeen = 0.0f;
+                        }
                     }
                     else
                     {
                         vision->loseSightTimer += dt;
-                        if (vision->loseSightTimer > vision->loseSightTime)
-                            seesPlayer = false;
+
+                        if (memory && memory->alerted)
+                        {
+                            memory->timeSinceLastSeen += dt;
+
+                            if (memory->timeSinceLastSeen > memory->maxMemoryTime)
+                            {
+                                memory->alerted = false;
+                            }
+                        }
                     }
                 }
 
@@ -251,6 +285,11 @@ namespace ECS
                             ai.state = AIState::Chase;
                             ai.stateTimer = 0.0f;
                         }
+                        else if (memory && memory->alerted)
+                        {
+                            ai.state = AIState::Alerted;
+                            ai.stateTimer = 0.0f;
+                        }
                         else if (patrol && !patrol->waypoints.empty())
                         {
                             ai.state = AIState::Patrol;
@@ -267,6 +306,13 @@ namespace ECS
                         if (seesPlayer)
                         {
                             ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
+                            break;
+                        }
+
+                        if (memory && memory->alerted)
+                        {
+                            ai.state = AIState::Alerted;
                             ai.stateTimer = 0.0f;
                             break;
                         }
@@ -311,6 +357,57 @@ namespace ECS
                             phys.ax = 0.0f;
                             phys.ay = 0.0f;
                         }
+                        break;
+                    }
+
+                    // --------------------------------------------------------
+                    // ALERTED
+                    // --------------------------------------------------------
+                    case AIState::Alerted:
+                    {
+                        if (seesPlayer)
+                        {
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
+                            break;
+                        }
+
+                        if (!memory || !memory->alerted)
+                        {
+                            ai.state = AIState::Idle;
+                            ai.stateTimer = 0.0f;
+                            break;
+                        }
+
+                        float dx = memory->lastKnownX - tr.x;
+                        constexpr float X_TOLERANCE = 10.0f;
+                        constexpr float ALERTED_SPEED = 110.0f;
+
+                        if (dx > X_TOLERANCE)
+                        {
+                            phys.vx = ALERTED_SPEED;
+                            face.dir = Game::Direction::East;
+                        }
+                        else if (dx < -X_TOLERANCE)
+                        {
+                            phys.vx = -ALERTED_SPEED;
+                            face.dir = Game::Direction::West;
+                        }
+                        else
+                        {
+                            phys.vx = 0.0f;
+                        }
+
+                        phys.ax = 0.0f;
+                        phys.ay = 0.0f;
+
+                        if (std::abs(dx) <= X_TOLERANCE)
+                        {
+                            memory->alerted = false;
+                            ai.state = AIState::Idle;
+                            ai.stateTimer = 0.0f;
+                        }
+
                         break;
                     }
 
@@ -382,7 +479,15 @@ namespace ECS
 
                         if (!seesPlayer)
                         {
-                            ai.state = AIState::Idle;
+                            if (memory && memory->alerted)
+                            {
+                                ai.state = AIState::Alerted;
+                            }
+                            else
+                            {
+                                ai.state = AIState::Idle;
+                            }
+
                             ai.stateTimer = 0.0f;
                         }
 

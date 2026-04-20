@@ -2,7 +2,7 @@
 
 /**
  * @file AISystem.h
- * @brief Entity‑driven AI behavior system (Idle, Patrol, Chase, Attack, Flee).
+ * @brief Entity‑driven AI behavior system (Idle, Patrol, Alerted, Chase, Attack, Flee).
  *
  * CHANGE LOG (SCRUM‑165):
  *  - Rebuilt AI from scratch for ECS architecture (replaces legacy OOP AI).
@@ -46,6 +46,7 @@
 #include "ECS/EntityRegistry.h"
 #include "ECS/ComponentManager.h"
 
+#include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
 #include "ECS/Components/AITargetComponent.h"
