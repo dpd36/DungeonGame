@@ -48,6 +48,7 @@
 
 #include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/AIRangedComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
 #include "ECS/Components/AITargetComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
@@ -99,6 +100,10 @@ namespace ECS
         void MoveAway(Entity e, ComponentManager& c, float tx, float ty, float dt);
 
         bool TryTriggerAIJump(Entity e, ComponentManager& c);
+        bool TryFireProjectile(Entity e,
+                               Entity target,
+                               EntityRegistry& registry,
+                               ComponentManager& components);
 
     private:
         const Game::TilemapCollision* m_collision = nullptr;

@@ -9,9 +9,11 @@
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/EnemyTag.h"
 
 #include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/AIRangedComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/AIJumpComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
@@ -25,6 +27,8 @@
 #include "ECS/Components/PlayerStateComponent.h"
 
 #include "Game/AI/SkeletonBehaviorTree.h"
+#include "Game/World/SpawnConductor.h"
+#include "Game/World/SpawnRequest.h"
 
 #include "Engine/Rendering/Direction.h"
 
@@ -148,6 +152,17 @@ namespace ECS
                     {
                         memory.alerted = false;
                     }
+                }
+
+                // -----------------------------------------------------------------------------
+                // RANGED TIMERS (global, not BT-specific)
+                // -----------------------------------------------------------------------------
+                if (components.Has<AIRangedComponent>(e))
+                {
+                    auto& ranged = components.Get<AIRangedComponent>(e);
+
+                    if (ranged.cooldownTimer > 0.0f)
+                        ranged.cooldownTimer = std::max(0.0f, ranged.cooldownTimer - dt);
                 }
 
                 // -----------------------------------------------------------------------------
@@ -500,22 +515,52 @@ namespace ECS
 
                         constexpr float ATTACK_VERTICAL_TOLERANCE = 48.0f;
 
-                        // Stop before colliding with the player.
-                        // Only enter Attack if the target is close enough on both
-                        // X and Y axes and the attack cooldown has finished.
-                        if (absDx <= stopDistance && absDy <= ATTACK_VERTICAL_TOLERANCE)
+                        AIRangedComponent* ranged =
+                            components.Has<AIRangedComponent>(e)
+                            ? &components.Get<AIRangedComponent>(e)
+                            : nullptr;
+
+                        const bool isRangedMonster =
+                            ranged && ranged->canShoot && !ranged->projectileType.empty();
+
+                        if (isRangedMonster)
                         {
-                            phys.vx = 0.0f;
-                            phys.ax = 0.0f;
-                            phys.ay = 0.0f;
-                        
-                            if (!combat || combat->attackTimer <= 0.0f)
+                            if (absDx >= ranged->minRange &&
+                                absDx <= ranged->maxRange &&
+                                absDy <= ATTACK_VERTICAL_TOLERANCE)
                             {
-                                ai.state = AIState::Attack;
-                                ai.stateTimer = 0.0f;
+                                phys.vx = 0.0f;
+                                phys.ax = 0.0f;
+                                phys.ay = 0.0f;
+
+                                if (ranged->cooldownTimer <= 0.0f)
+                                {
+                                    ai.state = AIState::RangedAttack;
+                                    ai.stateTimer = 0.0f;
+                                }
+
+                                break;
                             }
-                        
-                            break;
+                        }
+                        else
+                        {
+                            // Stop before colliding with the player.
+                            // Only enter Attack if the target is close enough on both
+                            // X and Y axes and the attack cooldown has finished.
+                            if (absDx <= stopDistance && absDy <= ATTACK_VERTICAL_TOLERANCE)
+                            {
+                                phys.vx = 0.0f;
+                                phys.ax = 0.0f;
+                                phys.ay = 0.0f;
+                            
+                                if (!combat || combat->attackTimer <= 0.0f)
+                                {
+                                    ai.state = AIState::Attack;
+                                    ai.stateTimer = 0.0f;
+                                }
+                            
+                                break;
+                            }
                         }
 
                         if (dx > X_TOLERANCE)
@@ -613,6 +658,58 @@ namespace ECS
                     }
 
                     // --------------------------------------------------------
+                    // RANGED ATTACK
+                    // --------------------------------------------------------
+                    case AIState::RangedAttack:
+                    {
+                        AIRangedComponent* ranged =
+                            components.Has<AIRangedComponent>(e)
+                            ? &components.Get<AIRangedComponent>(e)
+                            : nullptr;
+
+                        if (!ranged || !ranged->canShoot || ranged->projectileType.empty())
+                        {
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
+                            break;
+                        }
+
+                        float dx = playerTr.x - tr.x;
+                        float dy = playerTr.y - tr.y;
+                        float absDx = std::abs(dx);
+                        float absDy = std::abs(dy);
+
+                        constexpr float ATTACK_VERTICAL_TOLERANCE = 48.0f;
+
+                        phys.vx = 0.0f;
+                        phys.ax = 0.0f;
+                        phys.ay = 0.0f;
+
+                        face.dir = (dx >= 0.0f) ? Game::Direction::East : Game::Direction::West;
+
+                        if (absDx < ranged->minRange ||
+                            absDx > ranged->maxRange ||
+                            absDy > ATTACK_VERTICAL_TOLERANCE)
+                        {
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
+                            break;
+                        }
+
+                        if (ranged->cooldownTimer <= 0.0f)
+                        {
+                            if (TryFireProjectile(e, player, registry, components))
+                            {
+                                ranged->cooldownTimer = ranged->fireCooldown;
+                            }
+                        }
+
+                        ai.state = AIState::Chase;
+                        ai.stateTimer = 0.0f;
+                        break;
+                    }
+
+                    // --------------------------------------------------------
                     // BLOCK
                     // --------------------------------------------------------
                     case AIState::Block:
@@ -649,6 +746,77 @@ namespace ECS
                 }
             }
         );
+    }
+
+    bool AISystem::TryFireProjectile(Entity e,
+                                     Entity target,
+                                     EntityRegistry& registry,
+                                     ComponentManager& components)
+    {
+        if (!components.Has<AIRangedComponent>(e) ||
+            !components.Has<TransformComponent>(e) ||
+            !components.Has<FacingComponent>(e) ||
+            !components.Has<EnemyTag>(e) ||
+            !components.Has<TransformComponent>(target))
+        {
+            return false;
+        }
+
+        const auto& ranged = components.Get<AIRangedComponent>(e);
+        const auto& tr = components.Get<TransformComponent>(e);
+        const auto& targetTr = components.Get<TransformComponent>(target);
+        const auto& enemyTag = components.Get<EnemyTag>(e);
+
+        if (!ranged.canShoot || ranged.projectileType.empty())
+            return false;
+
+        int projectileEntityId = 0;
+
+        // Map projectile type strings to projectile PMMMXX IDs.
+        // These IDs must exist in ProjectileRegistry / entity data.
+        if (ranged.projectileType == "Arrow")
+            projectileEntityId = 300100;
+        else if (ranged.projectileType == "Fireball")
+            projectileEntityId = 300200;
+        else if (ranged.projectileType == "Spit")
+            projectileEntityId = 300300;
+        else
+            return false;
+
+        float dx = targetTr.x - tr.x;
+        float dy = targetTr.y - tr.y;
+        float len = std::sqrt(dx * dx + dy * dy);
+        if (len <= 0.0001f)
+            return false;
+
+        dx /= len;
+        dy /= len;
+
+        constexpr float PROJECTILE_SPEED = 260.0f;
+        constexpr float MUZZLE_OFFSET = 18.0f;
+
+        Game::SpawnRequest request{};
+        request.entityId = projectileEntityId;
+        request.level = 0;
+        request.source = Game::SpawnSource::Direct;
+        request.useWorldPosition = true;
+        request.worldX = tr.x + dx * MUZZLE_OFFSET;
+        request.worldY = tr.y - 16.0f;
+        request.velocityX = dx * PROJECTILE_SPEED;
+        request.velocityY = dy * PROJECTILE_SPEED;
+
+        // NOTE:
+        // This helper only builds the spawn request. Actual execution path must
+        // be wired where SpawnConductor has access to loader/system data, or
+        // replaced with the project's queued spawn path if available.
+        //
+        // For now, this is intentionally left as a stubbed deterministic path
+        // until ranged projectile IDs/templates exist in data.
+        (void)registry;
+        (void)request;
+        (void)enemyTag;
+
+        return false;
     }
 
     bool AISystem::TryTriggerAIJump(Entity e, ComponentManager& components)

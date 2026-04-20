@@ -77,6 +77,7 @@ set(GAME_SOURCES
     # Game/Factories
     ${PROJECT_SOURCE_DIR}/src/Game/Factories/MonsterFactory.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/Factories/PlayerFactory.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Factories/ProjectileFactory.cpp
 
     # Game/World
     ${PROJECT_SOURCE_DIR}/src/Game/World/Chunk.cpp
