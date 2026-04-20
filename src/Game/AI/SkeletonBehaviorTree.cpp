@@ -3,6 +3,7 @@
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/FacingComponent.h"
+#include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
@@ -89,10 +90,18 @@ namespace Game
                 if (c.Has<ECS::AITargetComponent>(self))
                     c.Get<ECS::AITargetComponent>(self).target = player.id;
 
+                if (c.Has<ECS::AIMemoryComponent>(self))
+                {
+                    auto& memory = c.Get<ECS::AIMemoryComponent>(self);
+                    memory.alerted = true;
+                    memory.lastKnownX = playerTr.x;
+                    memory.lastKnownY = playerTr.y;
+                    memory.timeSinceLastSeen = 0.0f;
+                }
+
                 return true;
             }
 
-            vision.loseSightTimer += 0.0f; // timer is advanced by AISystem
             return false;
         }
 
@@ -311,7 +320,12 @@ namespace Game
                               ECS::Entity player,
                               ECS::ComponentManager& c)
         {
-            if (!CanSeePlayer(self, player, c))
+            const bool seesPlayer = CanSeePlayer(self, player, c);
+
+            ECS::AIMemoryComponent* memory =
+                c.Has<ECS::AIMemoryComponent>(self) ? &c.Get<ECS::AIMemoryComponent>(self) : nullptr;
+
+            if (!seesPlayer && (!memory || !memory->alerted))
                 return false;
 
             auto& ai     = c.Get<ECS::AIStateComponent>(self);
@@ -319,7 +333,14 @@ namespace Game
             auto& phys   = c.Get<ECS::PhysicsComponent>(self);
             auto& facing = c.Get<ECS::FacingComponent>(self);
 
-            float dx = c.Get<ECS::TransformComponent>(player).x - tr.x;
+            float targetX = c.Get<ECS::TransformComponent>(player).x;
+
+            if (!seesPlayer && memory && memory->alerted)
+            {
+                targetX = memory->lastKnownX;
+            }
+
+            float dx = targetX - tr.x;
             float absDx = std::abs(dx);
             const float stopDistance = ComputeStopDistance(self, player, c);
 
@@ -331,7 +352,13 @@ namespace Game
                 phys.vx = 0.0f;
                 phys.ax = 0.0f;
                 phys.ay = 0.0f;
-                ai.state = ECS::AIState::Chase;
+
+                if (!seesPlayer && memory)
+                {
+                    memory->alerted = false;
+                }
+
+                ai.state = seesPlayer ? ECS::AIState::Chase : ECS::AIState::Idle;
                 return true;
             }
 
