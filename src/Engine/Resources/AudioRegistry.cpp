@@ -7,6 +7,9 @@ using json = nlohmann::json;
 std::unordered_map<std::string, AudioEntry> AudioRegistry::s_sfx;
 std::unordered_map<std::string, AudioEntry> AudioRegistry::s_music;
 
+
+// Parses "sfx" and "music" blocks from the given JSON file, populating s_sfx and s_music.
+// Clears both maps before loading. Entries missing a valid "path" field are skipped.
 bool AudioRegistry::LoadFromJson(const std::string& fullPath)
 {
     std::ifstream file(fullPath);
@@ -14,7 +17,7 @@ bool AudioRegistry::LoadFromJson(const std::string& fullPath)
     {
         return false;
     }
-    
+
     json j;
     try
     {
@@ -75,10 +78,22 @@ bool AudioRegistry::LoadFromJson(const std::string& fullPath)
 
 std::optional<AudioEntry> AudioRegistry::GetSfx(const std::string& id)
 {
+    auto it = s_sfx.find(id);
+    if (it != s_sfx.end())
+    {
+        return it->second;
+    }
+    return std::nullopt;
 }
 
 std::optional<AudioEntry> AudioRegistry::GetMusic(const std::string& id)
 {
+    auto it = s_music.find(id);
+    if (it != s_music.end())
+    {
+        return it->second;
+    }
+    return std::nullopt;
 }
 
 const std::unordered_map<std::string, AudioEntry>& AudioRegistry::GetAllSfx()
