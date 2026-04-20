@@ -281,7 +281,7 @@ namespace Game
             constexpr float ATTACK_VERTICAL_TOLERANCE = 48.0f;
 
             // If already attacking, keep attack behavior authoritative only while
-            // the player remains in valid attack range on both axes.
+            // the player remains in valid melee range on both axes.
             if (ai.state == ECS::AIState::Attack)
             {
                 if (absDx > stopDistance + 4.0f ||
@@ -292,7 +292,7 @@ namespace Game
 
                     ai.state = ECS::AIState::Chase;
                     ai.stateTimer = 0.0f;
-                    return true;
+                    return false;
                 }
 
                 if (absDx > stopDistance - 2.0f)
@@ -342,17 +342,22 @@ namespace Game
             auto& facing = c.Get<ECS::FacingComponent>(self);
 
             float targetX = c.Get<ECS::TransformComponent>(player).x;
+            float targetY = c.Get<ECS::TransformComponent>(player).y;
 
             if (!seesPlayer && memory && memory->alerted)
             {
                 targetX = memory->lastKnownX;
+                targetY = memory->lastKnownY;
             }
 
             float dx = targetX - tr.x;
+            float dy = targetY - tr.y;
             float absDx = std::abs(dx);
+            float absDy = std::abs(dy);
             const float stopDistance = ComputeStopDistance(self, player, c);
 
             constexpr float X_TOLERANCE = 10.0f;
+            constexpr float Y_TOLERANCE = 24.0f;
             constexpr float CHASE_SPEED = 110.0f;
 
             if (absDx <= stopDistance)
@@ -363,10 +368,23 @@ namespace Game
 
                 if (!seesPlayer && memory)
                 {
-                    memory->alerted = false;
+                    // Only clear memory once the Skeleton has actually reached
+                    // the last known position on both axes.
+                    if (absDy <= Y_TOLERANCE)
+                    {
+                        memory->alerted = false;
+                        ai.state = ECS::AIState::Idle;
+                    }
+                    else
+                    {
+                        ai.state = ECS::AIState::Chase;
+                    }
+                }
+                else
+                {
+                    ai.state = ECS::AIState::Chase;
                 }
 
-                ai.state = seesPlayer ? ECS::AIState::Chase : ECS::AIState::Idle;
                 return true;
             }
 
@@ -399,6 +417,16 @@ namespace Game
             auto& tr     = c.Get<ECS::TransformComponent>(self);
             auto& phys   = c.Get<ECS::PhysicsComponent>(self);
             auto& facing = c.Get<ECS::FacingComponent>(self);
+
+            if (c.Has<ECS::AIMemoryComponent>(self))
+            {
+                const auto& memory = c.Get<ECS::AIMemoryComponent>(self);
+                if (memory.alerted)
+                {
+                    ai.state = ECS::AIState::Chase;
+                    return false;
+                }
+            }
 
             if (!c.Has<ECS::AIPatrolComponent>(self))
             {

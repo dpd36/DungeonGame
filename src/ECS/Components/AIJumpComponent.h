@@ -20,6 +20,10 @@ namespace ECS
         float minGapWidth = 24.0f;
         float maxGapWidth = 96.0f;
 
+        // Upward platform-jump tuning
+        float minJumpUpHeight = 16.0f;
+        float maxJumpUpHeight = 128.0f;
+
         // Runtime state
         float cooldownTimer = 0.0f;
     };

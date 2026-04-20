@@ -428,7 +428,10 @@ namespace ECS
                         }
 
                         float dx = memory->lastKnownX - tr.x;
+                        float dy = memory->lastKnownY - tr.y;
+
                         constexpr float X_TOLERANCE = 10.0f;
+                        constexpr float Y_TOLERANCE = 24.0f;
                         constexpr float ALERTED_SPEED = 110.0f;
 
                         if (dx > X_TOLERANCE)
@@ -449,7 +452,11 @@ namespace ECS
                         phys.ax = 0.0f;
                         phys.ay = 0.0f;
 
-                        if (std::abs(dx) <= X_TOLERANCE)
+                        // Only disengage after reaching the last known position
+                        // on both axes. If the target was above, keep memory active
+                        // so jump logic can still fire.
+                        if (std::abs(dx) <= X_TOLERANCE &&
+                            std::abs(dy) <= Y_TOLERANCE)
                         {
                             memory->alerted = false;
                             ai.state = AIState::Idle;
@@ -533,6 +540,9 @@ namespace ECS
                         {
                             if (memory && memory->alerted)
                             {
+                                // Stay in pursuit mode while memory is active so
+                                // jump logic still has a chance to advance toward
+                                // the last known target position.
                                 ai.state = AIState::Alerted;
                             }
                             else
@@ -661,6 +671,11 @@ namespace ECS
         auto& move  = components.Get<MovementStatsComponent>(e);
         auto& face  = components.Get<FacingComponent>(e);
 
+        const AIMemoryComponent* memory =
+            components.Has<AIMemoryComponent>(e)
+            ? &components.Get<AIMemoryComponent>(e)
+            : nullptr;
+
         if (!jump.canJump)
             return false;
 
@@ -713,13 +728,69 @@ namespace ECS
         const float frontFootX = GetFrontFootX(tr, col, face.dir);
         const float feetY = tr.y + 1.0f;
 
-        // Need empty space immediately ahead to qualify as a ledge / gap.
+        // Determine whether the current target is meaningfully above us.
+        float targetY = tr.y;
+        if (memory && memory->alerted)
+            targetY = memory->lastKnownY;
+
+        const float targetAboveBy = tr.y - targetY;
+        const bool targetIsAbove =
+            targetAboveBy >= jump.minJumpUpHeight &&
+            targetAboveBy <= jump.maxJumpUpHeight;
+
+        // ---------------------------------------------------------------------
+        // MODE 1: Jump up to a higher platform if the target is above.
+        // ---------------------------------------------------------------------
+        if (targetIsAbove)
+        {
+            bool foundUpwardLanding = false;
+
+            for (int rise = static_cast<int>(jump.minJumpUpHeight);
+                 rise <= static_cast<int>(jump.maxJumpUpHeight);
+                 rise += 4)
+            {
+                for (int forward = static_cast<int>(jump.minGapWidth);
+                     forward <= static_cast<int>(jump.maxGapWidth);
+                     forward += 4)
+                {
+                    const int landingX = static_cast<int>(frontFootX + dirSign * forward);
+                    const int landingY = static_cast<int>(feetY - rise);
+
+                    // Need a solid landing surface at the higher position.
+                    if (!IsSolidAtAnyLayer(m_collision, landingX, landingY))
+                        continue;
+
+                    // Need empty space in front of the monster so this is an actual
+                    // upward jump opportunity, not just a wall immediately ahead.
+                    const int clearanceX = static_cast<int>(frontFootX + dirSign * 4.0f);
+                    if (IsSolidAtAnyLayer(m_collision, clearanceX, static_cast<int>(feetY)))
+                        continue;
+
+                    foundUpwardLanding = true;
+                    break;
+                }
+
+                if (foundUpwardLanding)
+                    break;
+            }
+
+            if (foundUpwardLanding)
+            {
+                phys.vy = -move.jumpImpulse * 0.35f;
+                phys.isGrounded = false;
+                jump.cooldownTimer = jump.jumpCooldown;
+                return true;
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // MODE 2: Forward gap jump at the current platform height.
+        // ---------------------------------------------------------------------
         const int ledgeProbeX = static_cast<int>(frontFootX + dirSign * 4.0f);
         if (IsSolidAtAnyLayer(m_collision, ledgeProbeX, static_cast<int>(feetY)))
             return false;
 
-        // Search for the first landing point within the authored gap window.
-        bool foundLanding = false;
+        bool foundGapLanding = false;
         for (int gap = static_cast<int>(jump.minGapWidth);
              gap <= static_cast<int>(jump.maxGapWidth);
              gap += 4)
@@ -728,12 +799,12 @@ namespace ECS
 
             if (IsSolidAtAnyLayer(m_collision, landingX, static_cast<int>(feetY)))
             {
-                foundLanding = true;
+                foundGapLanding = true;
                 break;
             }
         }
 
-        if (!foundLanding)
+        if (!foundGapLanding)
             return false;
 
         phys.vy = -move.jumpImpulse * 0.35f;
