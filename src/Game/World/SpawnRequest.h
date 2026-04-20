@@ -51,5 +51,14 @@ namespace Game
         int gridY = 0;      ///< Tile coordinate (not world-space)
 
         SpawnSource source = SpawnSource::Direct;
+
+        // Runtime/world-space spawn path (used for projectiles)
+        bool useWorldPosition = false;
+        float worldX = 0.0f;
+        float worldY = 0.0f;
+
+        // Optional projectile launch metadata
+        float velocityX = 0.0f;
+        float velocityY = 0.0f;
     };
 } // namespace Game

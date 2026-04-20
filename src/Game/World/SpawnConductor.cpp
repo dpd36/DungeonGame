@@ -21,7 +21,7 @@
  * ============================================================================
  */
 
-#include "Game/World/SpawnConductor.h"
+#include "SpawnConductor.h"
 #include "Game/World/SpawnRequest.h"
 
 #include "ECS/EntityRegistry.h"
@@ -30,6 +30,7 @@
 
 #include "Game/Factories/MonsterFactory.h"
 #include "Game/Factories/PlayerFactory.h"
+#include "Game/Factories/ProjectileFactory.h"
 
 #include "Game/World/EntityLoader.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
@@ -102,6 +103,28 @@ void SpawnConductor::Execute(const SpawnRequest&    request,
     {
         loader.LoadInto(entity, *templateJson);
     }
+    else if (def->category == "Projectile")
+    {
+        const float spawnX = request.useWorldPosition
+            ? request.worldX
+            : static_cast<float>(request.gridX * tilemap.GetTileWidth());
+
+        const float spawnY = request.useWorldPosition
+            ? request.worldY
+            : static_cast<float>(request.gridY * tilemap.GetTileHeight());
+
+        ProjectileFactory::CreateInto(entity,
+                                      registry,
+                                      components,
+                                      loader,
+                                      *def,
+                                      *templateJson,
+                                      level,
+                                      spawnX,
+                                      spawnY,
+                                      request.velocityX,
+                                      request.velocityY);
+    }
     else
     {
         Log::Error("spawn",
@@ -114,18 +137,21 @@ void SpawnConductor::Execute(const SpawnRequest&    request,
     // ----------------------------------------------------------------------
     // 6. Ensure TransformComponent exists
     // ----------------------------------------------------------------------
-    if (!components.Has<ECS::TransformComponent>(entity))
+    if (def->category != "Projectile")
     {
-        ECS::TransformComponent t{};
-        t.x = worldX;
-        t.y = worldY;
-        components.Add(entity, t);
-    }
-    else
-    {
-        auto& transform = components.Get<ECS::TransformComponent>(entity);
-        transform.x = worldX;
-        transform.y = worldY;
+        if (!components.Has<ECS::TransformComponent>(entity))
+        {
+            ECS::TransformComponent t{};
+            t.x = worldX;
+            t.y = worldY;
+            components.Add(entity, t);
+        }
+        else
+        {
+            auto& transform = components.Get<ECS::TransformComponent>(entity);
+            transform.x = worldX;
+            transform.y = worldY;
+        }
     }
 
     Log::Info("spawn",
