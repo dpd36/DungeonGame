@@ -162,7 +162,9 @@ namespace Game
         if (screenStack.empty())
             return;
 
-        auto& active = screenStack.back();
+        // Copy the shared_ptr so the screen stays alive even if OnInput()
+        // triggers a callback that calls PopScreen() mid-update.
+        auto active = screenStack.back();
 
         // Update logic
         active->OnUpdate(dt);
@@ -171,9 +173,14 @@ namespace Game
         if (inputSystem)
             active->OnInput(inputSystem);
 
-        // Render UI
-        if (rendererSystem)
-            active->OnRender(rendererSystem);
+    }
+
+    void UIManager::Render() const
+    {
+        if (screenStack.empty() || !rendererSystem)
+            return;
+
+        screenStack.back()->OnRender(rendererSystem);
     }
 
     // ========================================================================
@@ -203,8 +210,8 @@ namespace Game
         if (!sdl)
             return;
 
-        SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(sdl, 0, 0, 0, 120);
+        SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_NONE);
+        SDL_SetRenderDrawColor(sdl, 0, 0, 0, 255);
 
         SDL_Rect fullScreenRect{ 0, 0, screenWidth, screenHeight };
         SDL_RenderFillRect(sdl, &fullScreenRect);

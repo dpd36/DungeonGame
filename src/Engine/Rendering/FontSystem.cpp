@@ -70,7 +70,7 @@ namespace Engine
         if (it == m_fonts.end())
             return;
 
-        SDL_Surface* surface = TTF_RenderUTF8_Blended(it->second, text.c_str(), color);
+        SDL_Surface* surface = TTF_RenderUTF8_Solid(it->second, text.c_str(), color);
         if (!surface)
             return;
 

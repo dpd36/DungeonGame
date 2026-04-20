@@ -77,6 +77,10 @@ namespace Game
         // Called once per frame by GameControlLoop.
         void Update(float dt);
 
+        // Renders the active UIScreen via RendererSystem.
+        // Must be called from GameControlLoop::Render(), after RenderOverlay().
+        void Render() const;
+
         // ---------------------------------------------------------------------
         // HandleEvent
         // ---------------------------------------------------------------------
