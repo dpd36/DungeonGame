@@ -37,6 +37,7 @@
 #include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
+#include "ECS/Components/AIJumpComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
 #include "ECS/Components/AITargetComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
@@ -221,6 +222,17 @@ namespace Game
             AITargetComponent tgt{};
             tgt.target = INVALID_ENTITY;
             c.Add<AITargetComponent>(e, tgt);
+        }
+
+        if (!c.Has<AIJumpComponent>(e))
+        {
+            AIJumpComponent jump{};
+            jump.canJump = false;
+            jump.jumpCooldown = 0.75f;
+            jump.minGapWidth = 24.0f;
+            jump.maxGapWidth = 96.0f;
+            jump.cooldownTimer = 0.0f;
+            c.Add<AIJumpComponent>(e, jump);
         }
 
         if (!c.Has<AIBlockComponent>(e) &&
