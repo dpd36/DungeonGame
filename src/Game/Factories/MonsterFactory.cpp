@@ -35,6 +35,7 @@
 
 // ECS Components
 #include "ECS/Components/AIMemoryComponent.h"
+#include "ECS/Components/AIRangedComponent.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/AIJumpComponent.h"
@@ -222,6 +223,18 @@ namespace Game
             AITargetComponent tgt{};
             tgt.target = INVALID_ENTITY;
             c.Add<AITargetComponent>(e, tgt);
+        }
+
+        if (!c.Has<AIRangedComponent>(e))
+        {
+            AIRangedComponent ranged{};
+            ranged.canShoot = false;
+            ranged.minRange = 80.0f;
+            ranged.maxRange = 220.0f;
+            ranged.fireCooldown = 1.25f;
+            ranged.projectileType = "";
+            ranged.cooldownTimer = 0.0f;
+            c.Add<AIRangedComponent>(e, ranged);
         }
 
         if (!c.Has<AIJumpComponent>(e))

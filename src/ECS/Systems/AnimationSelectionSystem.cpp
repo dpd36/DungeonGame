@@ -179,6 +179,29 @@ namespace ECS
                 
                         return;
                     }
+
+                    // ------------------------------------------------------------
+                    // AI RANGED ATTACK ANIMATION
+                    // ------------------------------------------------------------
+                    if (aiState.state == AIState::RangedAttack)
+                    {
+                        if (dir == Game::Direction::East)
+                        {
+                            if (sprite.animations.count("ranged_attack_east"))
+                                ApplyAnimation(sprite, "ranged_attack_east");
+                            else
+                                ApplyAnimation(sprite, "idle_east");
+                        }
+                        else
+                        {
+                            if (sprite.animations.count("ranged_attack_west"))
+                                ApplyAnimation(sprite, "ranged_attack_west");
+                            else
+                                ApplyAnimation(sprite, "idle_west");
+                        }
+
+                        return;
+                    }
                 
                     // ------------------------------------------------------------
                     // AI MOVEMENT / IDLE
