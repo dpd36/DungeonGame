@@ -107,7 +107,7 @@ void MainMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
 void MainMenuScreen::SelectPrevious()
 {
     if (selectedItem == MenuItem::StartGame)
-        selectedItem = MenuItem::Credits;
+        selectedItem = MenuItem::Exit;
     else
         selectedItem = static_cast<MenuItem>(static_cast<int>(selectedItem) - 1);
 }
