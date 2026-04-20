@@ -172,7 +172,7 @@ target_link_libraries(dungeon_game PRIVATE
 # ------------------------------------------------------------
 add_custom_command(TARGET dungeon_game POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${PROJECT_SOURCE_DIR}/src/assets
+        ${PROJECT_SOURCE_DIR}/Assets
         $<TARGET_FILE_DIR:dungeon_game>/assets
 )
 
