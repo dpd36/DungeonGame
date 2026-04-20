@@ -1,5 +1,6 @@
 #include "Game/UI/MenuUIButton.h"
 #include "ECS/Systems/RendererSystem.h"
+#include "Engine/Rendering/FontSystem.h"
 
 MenuUIButton::MenuUIButton(std::string           label,
                            SDL_Rect              bounds,
@@ -42,6 +43,11 @@ void MenuUIButton::OnRender(Game::RendererSystem* rendererSystem, bool isSelecte
         SDL_RenderDrawRect(sdl, &m_bounds);
     }
 
-    // TODO: render label text once a FontSystem is available.
-    // FontSystem::DrawText(sdl, GetLabel(), m_bounds.x + 8, m_bounds.y + 8);
+    // Draw label text via FontSystem if available.
+    Engine::FontSystem* fonts = rendererSystem->GetFontSystem();
+    if (fonts && fonts->HasFont(m_fontId))
+    {
+        SDL_Color textColor{255, 255, 255, 255};
+        fonts->DrawTextCentered(m_fontId, GetLabel(), m_bounds, textColor);
+    }
 }

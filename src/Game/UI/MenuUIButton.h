@@ -3,6 +3,7 @@
 #include "Game/UI/UIButton.h"
 #include <SDL2/SDL.h>
 #include <functional>
+#include <string>
 
 // ============================================================================
 //  MenuUIButton
@@ -43,6 +44,11 @@ public:
     // TODO: draw label text once a FontSystem is available.
     void OnRender(Game::RendererSystem* rendererSystem, bool isSelected) override;
 
+    // The font ID to use for label text (must be loaded in FontSystem before rendering).
+    // Defaults to "default". Change via SetFontId().
+    void SetFontId(const std::string& fontId) { m_fontId = fontId; }
+    const std::string& GetFontId() const      { return m_fontId; }
+
     const SDL_Rect& GetBounds() const { return m_bounds; }
 
 private:
@@ -50,4 +56,5 @@ private:
     std::function<void()> m_onActivate;
     SDL_Color             m_normalColor;
     SDL_Color             m_highlightedColor;
+    std::string           m_fontId = "default";
 };
