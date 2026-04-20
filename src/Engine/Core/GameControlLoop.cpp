@@ -267,6 +267,7 @@ namespace Game
         auto& aiSystem =
             systemManager.AddSystem<AISystem>(SystemOrder::AI);
         aiSystem.SetCollisionOracle(collisionOracle.get());
+        aiSystem.SetSpawner(&g_Spawner);
 
         systemManager.AddSystem<PhysicsMovementSystem>(SystemOrder::PhysicsMovement);
 

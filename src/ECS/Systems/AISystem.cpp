@@ -27,7 +27,6 @@
 #include "ECS/Components/PlayerStateComponent.h"
 
 #include "Game/AI/SkeletonBehaviorTree.h"
-#include "Game/World/SpawnConductor.h"
 #include "Game/World/SpawnRequest.h"
 
 #include "Engine/Rendering/Direction.h"
@@ -795,6 +794,9 @@ namespace ECS
         constexpr float PROJECTILE_SPEED = 260.0f;
         constexpr float MUZZLE_OFFSET = 18.0f;
 
+        if (!m_spawner)
+            return false;
+
         Game::SpawnRequest request{};
         request.entityId = projectileEntityId;
         request.level = 0;
@@ -804,19 +806,15 @@ namespace ECS
         request.worldY = tr.y - 16.0f;
         request.velocityX = dx * PROJECTILE_SPEED;
         request.velocityY = dy * PROJECTILE_SPEED;
+        request.gridX = 0;
+        request.gridY = 0;
 
-        // NOTE:
-        // This helper only builds the spawn request. Actual execution path must
-        // be wired where SpawnConductor has access to loader/system data, or
-        // replaced with the project's queued spawn path if available.
-        //
-        // For now, this is intentionally left as a stubbed deterministic path
-        // until ranged projectile IDs/templates exist in data.
+        m_spawner->QueueSpawn(request);
+
         (void)registry;
-        (void)request;
         (void)enemyTag;
 
-        return false;
+        return true;
     }
 
     bool AISystem::TryTriggerAIJump(Entity e, ComponentManager& components)

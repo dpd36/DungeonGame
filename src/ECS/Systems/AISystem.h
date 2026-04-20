@@ -48,6 +48,7 @@
 
 #include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
+#include "Game/World/Spawner.h"
 #include "ECS/Components/AIRangedComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
 #include "ECS/Components/AITargetComponent.h"
@@ -72,6 +73,11 @@ namespace ECS
         void SetCollisionOracle(const Game::TilemapCollision* oracle)
         {
             m_collision = oracle;
+        }
+
+        void SetSpawner(Game::Spawner* spawner)
+        {
+            m_spawner = spawner;
         }
 
         /**
@@ -107,5 +113,6 @@ namespace ECS
 
     private:
         const Game::TilemapCollision* m_collision = nullptr;
+        Game::Spawner* m_spawner = nullptr;
     };
 }
