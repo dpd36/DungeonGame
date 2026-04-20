@@ -31,45 +31,42 @@ bool AudioRegistry::LoadFromJson(const std::string& fullPath)
     s_sfx.clear();
     s_music.clear();
 
-    if (j.contains("sfx") && j["sfx"].is_object())
+    if (j.contains("audio") && j["audio"].is_object())
     {
-        for (auto& [key, value] : j["sfx"].items())
-        {
-            AudioEntry entry;
-            if (value.contains("path") && value["path"].is_string())
-            {
-                entry.path = value["path"];
-            }
-            else
-            {
-                continue;
-            }
-            if (value.contains("volume") && value["volume"].is_number_integer())
-            {
-                entry.defaultVolume = value["volume"];
-            }
-            s_sfx[key] = entry;
-        }
-    }
+        auto& audio = j["audio"];
 
-    if (j.contains("music") && j["music"].is_object())
-    {
-        for (auto& [key, value] : j["music"].items())
+        if (audio.contains("sfx") && audio["sfx"].is_object())
         {
-            AudioEntry entry;
-            if (value.contains("path") && value["path"].is_string())
+            for (auto& [key, value] : audio["sfx"].items())
             {
-                entry.path = value["path"];
+                AudioEntry entry;
+                if (value.is_string())
+                {
+                    entry.path = value;
+                }
+                else
+                {
+                    continue;
+                }
+                s_sfx[key] = entry;
             }
-            else
+        }
+
+        if (audio.contains("music") && audio["music"].is_object())
+        {
+            for (auto& [key, value] : audio["music"].items())
             {
-                continue;
+                AudioEntry entry;
+                if (value.is_string())
+                {
+                    entry.path = value;
+                }
+                else
+                {
+                    continue;
+                }
+                s_music[key] = entry;
             }
-            if (value.contains("volume") && value["volume"].is_number_integer())
-            {
-                entry.defaultVolume = value["volume"];
-            }
-            s_music[key] = entry;
         }
     }
 
@@ -98,8 +95,10 @@ std::optional<AudioEntry> AudioRegistry::GetMusic(const std::string& id)
 
 const std::unordered_map<std::string, AudioEntry>& AudioRegistry::GetAllSfx()
 {
+    return s_sfx;
 }
 
 const std::unordered_map<std::string, AudioEntry>& AudioRegistry::GetAllMusic()
 {
+    return s_music;
 }

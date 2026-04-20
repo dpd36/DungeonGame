@@ -44,6 +44,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/DebugConfigLoader.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/Tileset.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/TilesetRegistry.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/AudioRegistry.cpp
 
     # ECS Core
     ${PROJECT_SOURCE_DIR}/src/ECS/EntityRegistry.cpp
