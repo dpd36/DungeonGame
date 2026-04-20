@@ -194,6 +194,7 @@ namespace Game
 
         void Run();
         void Shutdown();
+        void Quit() { running = false; }
         void RequestHitstop(float seconds);
 
         // Fully clears the current runtime world.

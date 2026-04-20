@@ -203,6 +203,7 @@
 #include "Engine/Core/Logging/Log.h"
 #include "Engine/Rendering/TextureManager.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
+#include "Engine/Paths.h"
 
 using namespace ECS;
 
@@ -332,10 +333,28 @@ namespace Game
         Log::Debug("GameControlLoop::Init - ECS systems registered with pre-loaded world");
         Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
 
+        // Load default UI font
+        const std::string fontPath = GetProjectPath("build/assets/Fonts/Groovy Pixel Demo.ttf");
+        if (!renderer->GetFontSystem().LoadFont("default", fontPath, 25))
+            Log::Info("GameLoop", "[GameLoop] Warning: default font failed to load");
+
+        if (!renderer->GetFontSystem().LoadFont("title", fontPath, 66))
+            Log::Info("GameLoop", "[GameLoop] Warning: title font failed to load");
+
         // UIManager gets pushes main menu
         auto mainMenu = std::make_shared<MainMenuScreen>("Main Menu");
+        mainMenu->SetOnStartGame([this]()
+        {
+            uiManagerInstance->PopScreen();
+            ExitUIMode();
+        });
+        mainMenu->SetOnExit([this]()
+        {
+            Quit();
+        });
         uiManagerInstance->PushScreen(mainMenu);
-        Log::Info("GameLoop", "[GameLoop] MainMenuScreen pushed to UIManager");
+        m_mode = GameMode::UI;
+        Log::Info("GameLoop", "[GameLoop] MainMenuScreen pushed to UIManager; starting in UI mode");
 
         // STATIC SPAWNS
         Log::Info("GameLoop", "Processing static spawns from LoadedGame...");
@@ -390,10 +409,10 @@ namespace Game
                 continue;
             }
         
-            accumulator += dt;
-        
-            while (accumulator >= PHYSICS_STEP)
+            if (m_mode == GameMode::Gameplay)
             {
+                accumulator += dt;
+
                 while (accumulator >= PHYSICS_STEP)
                 {
                     FixedUpdate(PHYSICS_STEP);
@@ -484,12 +503,13 @@ namespace Game
         // World rendering (always runs)
         systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
 
-        // UI overlay on top of world when in UI mode
+        // UI overlay + screens on top of world when in UI mode
         if (m_mode == GameMode::UI && uiManagerInstance)
         {
             uiManagerInstance->RenderOverlay(renderer,
                                              renderer->GetLogicalWidth(),
                                              renderer->GetLogicalHeight());
+            uiManagerInstance->Render();
         }
 
         DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
