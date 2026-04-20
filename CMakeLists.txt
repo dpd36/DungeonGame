@@ -32,6 +32,7 @@ set(GAME_SOURCES
 
     # Engine/Rendering
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Camera.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/FontSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Renderer.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TextureManager.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TileRenderer.cpp
