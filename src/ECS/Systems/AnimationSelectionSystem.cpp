@@ -260,7 +260,6 @@ namespace ECS
                                 // then begin the authored knockback animation.
                                 delaySkeletonKnockbackAnim = combat.hurtCooldown > 0.10f;
                             }
-                        }
 
                         if (combat.hurtCooldown > 0.0f && !delaySkeletonKnockbackAnim)
                         {
