@@ -509,8 +509,9 @@ namespace Game
     {
         renderer->Clear();
 
-        // World rendering (always runs)
-        systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
+        // World rendering (only in Gameplay mode)
+        if (m_mode == GameMode::Gameplay)
+            systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
 
         // UI overlay + screens on top of world when in UI mode
         if (m_mode == GameMode::UI && uiManagerInstance)
