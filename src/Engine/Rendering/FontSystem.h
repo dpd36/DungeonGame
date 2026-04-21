@@ -79,6 +79,11 @@ namespace Engine
         SDL_Point MeasureText(const std::string& fontId,
                               const std::string& text) const;
 
+        // Renders text to a new SDL_Texture and returns it.
+        SDL_Texture* RenderTextToTexture(const std::string& fontId,
+                                 const std::string& text,
+                                 SDL_Color color);
+
     private:
         SDL_Renderer*                              m_renderer = nullptr;
         std::unordered_map<std::string, TTF_Font*> m_fonts;

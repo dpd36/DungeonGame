@@ -114,4 +114,28 @@ namespace Engine
         return {w, h};
     }
 
+    SDL_Texture* FontSystem::RenderTextToTexture(const std::string& fontId,
+                                                const std::string& text,
+                                                SDL_Color color)
+    {
+        if (!m_renderer || text.empty())
+            return nullptr;
+
+        auto it = m_fonts.find(fontId);
+        if (it == m_fonts.end())
+            return nullptr;
+
+        // Render text to surface
+        SDL_Surface* surface = TTF_RenderUTF8_Solid(it->second, text.c_str(), color);
+        if (!surface)
+            return nullptr;
+
+        // Convert to texture
+        SDL_Texture* texture = SDL_CreateTextureFromSurface(m_renderer, surface);
+        SDL_FreeSurface(surface);
+
+        return texture; // caller owns it and must SDL_DestroyTexture()
+    }
+
+
 } // namespace Engine
