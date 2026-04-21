@@ -1,4 +1,4 @@
-#include "Game/World/Spawner.h"
+#include "Spawner.h"
 #include "Game/World/SpawnRequest.h"
 
 namespace Game
@@ -15,6 +15,11 @@ namespace Game
         req.gridY    = gridY;
 
         m_queue.push_back(req);
+    }
+
+    void Spawner::QueueSpawn(const SpawnRequest& request)
+    {
+        m_queue.push_back(request);
     }
 
     bool Spawner::HasPending() const

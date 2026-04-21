@@ -20,6 +20,8 @@ namespace Game
                         SpawnSource source,
                         int gridX, int gridY);
 
+        void QueueSpawn(const SpawnRequest& request);
+
         bool HasPending() const;
 
         // Returns all pending spawns and clears the queue

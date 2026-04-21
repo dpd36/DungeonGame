@@ -48,6 +48,8 @@
 
 #include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
+#include "Game/World/Spawner.h"
+#include "ECS/Components/AIRangedComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
 #include "ECS/Components/AITargetComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
@@ -71,6 +73,11 @@ namespace ECS
         void SetCollisionOracle(const Game::TilemapCollision* oracle)
         {
             m_collision = oracle;
+        }
+
+        void SetSpawner(Game::Spawner* spawner)
+        {
+            m_spawner = spawner;
         }
 
         /**
@@ -99,8 +106,13 @@ namespace ECS
         void MoveAway(Entity e, ComponentManager& c, float tx, float ty, float dt);
 
         bool TryTriggerAIJump(Entity e, ComponentManager& c);
+        bool TryFireProjectile(Entity e,
+                               Entity target,
+                               EntityRegistry& registry,
+                               ComponentManager& components);
 
     private:
         const Game::TilemapCollision* m_collision = nullptr;
+        Game::Spawner* m_spawner = nullptr;
     };
 }

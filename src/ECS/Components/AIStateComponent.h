@@ -10,6 +10,7 @@ namespace ECS
         Alerted,
         Chase,
         Attack,
+        RangedAttack,
         Block,
         Flee
     };
