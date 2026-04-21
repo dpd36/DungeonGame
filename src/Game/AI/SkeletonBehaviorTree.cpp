@@ -27,6 +27,72 @@ namespace Game
 {
     namespace SkeletonBehaviorTree
     {
+        static void ApplyShieldContactBox(ECS::Entity self, ECS::ComponentManager& c)
+        {
+            if (!c.Has<ECS::AIBlockComponent>(self) ||
+                !c.Has<ECS::HurtboxComponent>(self) ||
+                !c.Has<ECS::FacingComponent>(self))
+            {
+                return;
+            }
+
+            auto& block   = c.Get<ECS::AIBlockComponent>(self);
+            auto& hurtbox = c.Get<ECS::HurtboxComponent>(self);
+            const auto& facing = c.Get<ECS::FacingComponent>(self);
+
+            if (!block.shieldContactAdjusted)
+            {
+                block.originalHurtboxOffsetX = hurtbox.offsetX;
+                block.originalHurtboxOffsetY = hurtbox.offsetY;
+                block.originalHurtboxWidth   = hurtbox.width;
+                block.originalHurtboxHeight  = hurtbox.height;
+                block.shieldContactAdjusted  = true;
+            }
+
+            // Tiny vertical shield strip during ACTIVE block only.
+            hurtbox.width  = 8.0f;
+            hurtbox.height = 18.0f;
+            hurtbox.offsetY = -12.0f;
+
+            const bool facingRight =
+                facing.dir == Game::Direction::East ||
+                facing.dir == Game::Direction::NorthEast ||
+                facing.dir == Game::Direction::SouthEast;
+
+            if (facingRight)
+            {
+                // Small strip near the shield face on east-facing block
+                hurtbox.offsetX = 6.0f;
+            }
+            else
+            {
+                // Mirrored strip for west-facing block
+                hurtbox.offsetX = -14.0f;
+            }
+        }
+
+        static void RestoreShieldContactBox(ECS::Entity self, ECS::ComponentManager& c)
+        {
+            if (!c.Has<ECS::AIBlockComponent>(self) ||
+                !c.Has<ECS::HurtboxComponent>(self))
+            {
+                return;
+            }
+
+            auto& block   = c.Get<ECS::AIBlockComponent>(self);
+            auto& hurtbox = c.Get<ECS::HurtboxComponent>(self);
+
+            if (!block.shieldContactAdjusted)
+                return;
+
+            hurtbox.offsetX = block.originalHurtboxOffsetX;
+            hurtbox.offsetY = block.originalHurtboxOffsetY;
+            hurtbox.width   = block.originalHurtboxWidth;
+            hurtbox.height  = block.originalHurtboxHeight;
+
+            block.shieldContactAdjusted = false;
+        }
+
         static bool DeadNode(ECS::Entity self, ECS::ComponentManager& c)
         {
             if (!c.Has<ECS::HealthComponent>(self))
@@ -35,6 +101,8 @@ namespace Game
             auto& health = c.Get<ECS::HealthComponent>(self);
             if (health.alive)
                 return false;
+
+            RestoreShieldContactBox(self, c);
 
             auto& phys = c.Get<ECS::PhysicsComponent>(self);
             phys.vx = 0.0f;
@@ -55,6 +123,8 @@ namespace Game
             auto& combat = c.Get<ECS::CombatStatsComponent>(self);
             if (combat.hurtCooldown <= 0.0f && combat.invincibilityTimer <= 0.0f)
                 return false;
+
+            RestoreShieldContactBox(self, c);
 
             auto& phys = c.Get<ECS::PhysicsComponent>(self);
             phys.ax = 0.0f;
@@ -191,23 +261,30 @@ namespace Game
                 phys.ax = 0.0f;
                 phys.ay = 0.0f;
 
+                if (block.inWindup || block.inRecovery)
+                {
+                    RestoreShieldContactBox(self, c);
+                }
+
                 if (c.Has<ECS::HitboxComponent>(self))
                     c.Get<ECS::HitboxComponent>(self).active = false;
 
-                // Wind-up finished -> enter active blocking window.
                 if (block.inWindup && block.windupTimer <= 0.0f)
                 {
                     block.inWindup = false;
                     block.activeTimer = block.blockDuration;
                     block.justStartedBlock = false;
+
+                    ApplyShieldContactBox(self, c);
                     return true;
                 }
 
-                // Active block finished -> enter recovery.
                 if (!block.inWindup &&
                     !block.inRecovery &&
                     block.activeTimer <= 0.0f)
                 {
+                    RestoreShieldContactBox(self, c);
+
                     block.inRecovery = true;
                     block.recoveryTimer = block.blockRecovery;
                     return true;
@@ -218,6 +295,7 @@ namespace Game
                 {
                     block.inRecovery = false;
                     block.justStartedBlock = false;
+                    RestoreShieldContactBox(self, c);
 
                     const float dx = c.Get<ECS::TransformComponent>(player).x - c.Get<ECS::TransformComponent>(self).x;
                     const float absDx = std::abs(dx);
@@ -270,6 +348,8 @@ namespace Game
 
             if (c.Has<ECS::HitboxComponent>(self))
                 c.Get<ECS::HitboxComponent>(self).active = false;
+
+            RestoreShieldContactBox(self, c);
 
             ai.state = ECS::AIState::Block;
             ai.stateTimer = 0.0f;
