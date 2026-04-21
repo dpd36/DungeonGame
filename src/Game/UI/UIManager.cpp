@@ -218,8 +218,8 @@ namespace Game
         if (!sdl)
             return;
 
-        SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_NONE);
-        SDL_SetRenderDrawColor(sdl, 0, 0, 0, 255);
+        SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(sdl, 0, 0, 0, 128);
 
         SDL_Rect fullScreenRect{ 0, 0, screenWidth, screenHeight };
         SDL_RenderFillRect(sdl, &fullScreenRect);
