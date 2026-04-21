@@ -8,6 +8,7 @@
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
+#include "ECS/Components/MovementModeComponent.h"
 #include "Engine/Rendering/Direction.h"
 
 /**
