@@ -194,9 +194,29 @@ namespace Game
                 if (c.Has<ECS::HitboxComponent>(self))
                     c.Get<ECS::HitboxComponent>(self).active = false;
 
-                if (block.activeTimer <= 0.0f)
+                // Wind-up finished -> enter active blocking window.
+                if (block.inWindup && block.windupTimer <= 0.0f)
                 {
-                    block.activeTimer = 0.0f;
+                    block.inWindup = false;
+                    block.activeTimer = block.blockDuration;
+                    block.justStartedBlock = false;
+                    return true;
+                }
+
+                // Active block finished -> enter recovery.
+                if (!block.inWindup &&
+                    !block.inRecovery &&
+                    block.activeTimer <= 0.0f)
+                {
+                    block.inRecovery = true;
+                    block.recoveryTimer = block.blockRecovery;
+                    return true;
+                }
+
+                // Recovery finished -> choose next state.
+                if (block.inRecovery && block.recoveryTimer <= 0.0f)
+                {
+                    block.inRecovery = false;
                     block.justStartedBlock = false;
 
                     const float dx = c.Get<ECS::TransformComponent>(player).x - c.Get<ECS::TransformComponent>(self).x;
@@ -254,8 +274,13 @@ namespace Game
             ai.state = ECS::AIState::Block;
             ai.stateTimer = 0.0f;
 
-            block.activeTimer = block.blockDuration;
             block.cooldownTimer = block.blockCooldown;
+            block.windupTimer = block.blockWindup;
+            block.activeTimer = 0.0f;
+            block.recoveryTimer = 0.0f;
+
+            block.inWindup = true;
+            block.inRecovery = false;
             block.justStartedBlock = true;
 
             return true;
@@ -297,7 +322,7 @@ namespace Game
                 }
 
                 if (absDx > stopDistance - 2.0f)
-                    phys.vx = (dx > 0 ? 1.0f : -1.0f) * 40.0f;
+                    phys.vx = (dx > 0 ? 1.0f : -1.0f) * 12.0f;
                 else
                     phys.vx = 0.0f;
 
@@ -359,7 +384,7 @@ namespace Game
 
             constexpr float X_TOLERANCE = 10.0f;
             constexpr float Y_TOLERANCE = 24.0f;
-            constexpr float CHASE_SPEED = 110.0f;
+            constexpr float CHASE_SPEED = 95.0f;
 
             if (absDx <= stopDistance)
             {

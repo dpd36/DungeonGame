@@ -195,11 +195,14 @@ namespace ECS
                     if (block.cooldownTimer > 0.0f)
                         block.cooldownTimer = std::max(0.0f, block.cooldownTimer - dt);
 
+                    if (block.windupTimer > 0.0f)
+                        block.windupTimer = std::max(0.0f, block.windupTimer - dt);
+
                     if (block.activeTimer > 0.0f)
                         block.activeTimer = std::max(0.0f, block.activeTimer - dt);
 
-                    if (block.impactAnimTimer > 0.0f)
-                        block.impactAnimTimer = std::max(0.0f, block.impactAnimTimer - dt);
+                    if (block.recoveryTimer > 0.0f)
+                        block.recoveryTimer = std::max(0.0f, block.recoveryTimer - dt);
                 }
 
                 // Optional components
@@ -566,7 +569,7 @@ namespace ECS
                         float dist = std::hypot(dx, dy);
 
                         constexpr float X_TOLERANCE = 10.0f;
-                        constexpr float CHASE_SPEED = 110.0f;
+                        constexpr float CHASE_SPEED = 95.0f;
 
                         // Compute a stop distance based on the monster's hitbox reach
                         // plus the player's hurtbox half-width.
@@ -745,7 +748,7 @@ namespace ECS
                             // Allow a small forward drift during attack so the goblin can still connect
                             if (absDx > stopDistance - 2.0f)
                             {
-                                phys.vx = (dx > 0 ? 1.0f : -1.0f) * 40.0f;
+                                phys.vx = (dx > 0 ? 1.0f : -1.0f) * 12.0f;
                             }
                             else
                             {
@@ -832,6 +835,41 @@ namespace ECS
                         phys.vx = 0.0f;
                         phys.ax = 0.0f;
                         phys.ay = 0.0f;
+
+                        if (components.Has<HitboxComponent>(e))
+                            components.Get<HitboxComponent>(e).active = false;
+
+                        if (components.Has<AIBlockComponent>(e))
+                        {
+                            auto& block = components.Get<AIBlockComponent>(e);
+
+                            // Wind-up finished -> enter active block window.
+                            if (block.inWindup && block.windupTimer <= 0.0f)
+                            {
+                                block.inWindup = false;
+                                block.activeTimer = block.blockDuration;
+                                block.justStartedBlock = false;
+                            }
+
+                            // Active window finished -> enter recovery.
+                            else if (!block.inWindup &&
+                                     !block.inRecovery &&
+                                     block.activeTimer <= 0.0f)
+                            {
+                                block.inRecovery = true;
+                                block.recoveryTimer = block.blockRecovery;
+                            }
+
+                            // Recovery finished -> return to chase.
+                            else if (block.inRecovery &&
+                                     block.recoveryTimer <= 0.0f)
+                            {
+                                block.inRecovery = false;
+                                ai.state = AIState::Chase;
+                                ai.stateTimer = 0.0f;
+                            }
+                        }
+
                         break;
                     }
 
