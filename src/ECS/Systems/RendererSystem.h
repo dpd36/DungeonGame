@@ -108,6 +108,9 @@ namespace Game
         void DrawTextCentered(const std::string& fontId, const std::string& text,
                               const SDL_Rect& bounds, SDL_Color color) const;
 
+        // Draws a texture centered inside bounds.
+        void DrawTextureCentered(SDL_Texture* texture, const SDL_Rect& bounds) const;
+
         /**
          * @brief Main render entry point.
          *

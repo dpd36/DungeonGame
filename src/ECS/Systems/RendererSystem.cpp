@@ -229,6 +229,29 @@ namespace Game
             fonts->DrawTextCentered(fontId, text, bounds, color);
     }
 
+    void RendererSystem::DrawTextureCentered(SDL_Texture* texture, const SDL_Rect& bounds) const
+    {
+        if (!texture)
+            return;
+
+        SDL_Renderer* sdl = GetSDLRenderer();
+        if (!sdl)
+            return;
+
+        int texW = 0, texH = 0;
+        SDL_QueryTexture(texture, nullptr, nullptr, &texW, &texH);
+
+        SDL_Rect dst;
+        dst.w = texW;
+        dst.h = texH;
+
+        // Center inside bounds
+        dst.x = bounds.x + (bounds.w - texW) / 2;
+        dst.y = bounds.y + (bounds.h - texH) / 2;
+
+        SDL_RenderCopy(sdl, texture, nullptr, &dst);
+    }
+
     void RendererSystem::Update(ECS::EntityRegistry& registry,
                                 ECS::ComponentManager& components,
                                 float /*dt*/)
