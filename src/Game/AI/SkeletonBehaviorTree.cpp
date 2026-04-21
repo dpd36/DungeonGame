@@ -271,8 +271,6 @@ namespace Game
                     block.inWindup = false;
                     block.activeTimer = block.blockDuration;
                     block.justStartedBlock = false;
-                    return true;
-                }
 
                     ApplyShieldContactBox(self, c);
                     return true;
@@ -281,7 +279,6 @@ namespace Game
                     ApplyShieldContactBox(self, c);
                     return true;
                 }
-
                 if (!block.inWindup &&
                     !block.inRecovery &&
                     block.activeTimer <= 0.0f)
