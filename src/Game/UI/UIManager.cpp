@@ -1,17 +1,48 @@
+/**
+ * ============================================================================
+ * @file UIManager.cpp
+ * @brief Runtime UI stack manager for the DungeonGame engine.
+ *
+ * OVERVIEW
+ * --------
+ * UIManager owns the runtime UI stack:
+ *   • Push / pop UIScreens
+ *   • Modal vs non-modal behavior
+ *   • Input routing (SDL → UIInputSystem → UIScreen)
+ *   • Update propagation (top-down until modal)
+ *   • Render layering (bottom → top)
+ *   • ESC dismissal rules
+ *
+ * UIManager is a GAME-LEVEL system, not an ECS system.
+ * It is driven explicitly by GameControlLoop.
+ *
+ * FONT + TEXT SYSTEM INTEGRATION (NEW)
+ * ------------------------------------
+ * - RendererSystem owns FontSystem.
+ * - UITextCache depends on FontSystem for text rendering.
+ * - UITextCache must be initialized BEFORE any UIScreen renders text.
+ * - UIManager now auto-initializes UITextCache when RendererSystem is injected.
+ *
+ * This preserves all architectural invariants:
+ *   • SystemLoader loads fonts (file I/O)
+ *   • RendererSystem owns FontSystem
+ *   • UIManager wires UI runtime systems
+ *   • UIScreens never perform file I/O
+ *
+ * ============================================================================
+ */
+
 #include "Game/UI/UIManager.h"
+#include "Game/UI/UITextCache.h"            //  for auto-init
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include <SDL.h>
 
 namespace Game
 {
-    // ========================================================================
-    //  UIManager Destructor
-    // ------------------------------------------------------------------------
-    //  Ensures all active screens receive OnExit() before shutdown.
-    //  This prevents dangling UI state, unflushed transitions, and
-    //  incomplete teardown of UI resources.
-    // ========================================================================
+    // ============================================================================
+    //  Destructor
+    // ============================================================================
     UIManager::~UIManager()
     {
         for (auto& screen : screenStack)
@@ -21,57 +52,55 @@ namespace Game
         DebugOverlay::Get().LogInfo("UIManager", "UIManager destroyed");
     }
 
-    // ========================================================================
-    //  Dependency Injection: InputSystem
-    // ------------------------------------------------------------------------
-    //  UIManager does NOT own the InputSystem. It only receives a pointer
-    //  so it can route UI input to the active UIScreen.
-    //
-    //  Architectural Note:
-    //  - InputSystem remains the single source of truth for SDL input.
-    //  - UIManager only consumes input; it never polls SDL directly.
-    // ========================================================================
+    // ============================================================================
+    //  Dependency Injection
+    // ============================================================================
     void UIManager::SetInputSystem(ECS::UIInputSystem* inputSystem)
     {
         this->inputSystem = inputSystem;
-        if (this->inputSystem)
+        if (inputSystem)
             DebugOverlay::Get().LogInfo("UIManager", "InputSystem injected");
     }
 
-    // ========================================================================
-    //  Dependency Injection: RendererSystem
-    // ------------------------------------------------------------------------
-    //  RendererSystem is a GAME-LEVEL rendering orchestrator (not ECS),
-    //  historically located in ECS/Systems but living in the Game namespace.
-    //
-    //  UIManager uses RendererSystem to render UI screens, while the
-    //  overlay uses Engine::Renderer directly for low-level SDL calls.
-    //
-    //  Architectural Note:
-    //  - RendererSystem is not moved during this sprint.
-    //  - UIManager must treat it as a game-level dependency.
-    // ========================================================================
     void UIManager::SetRendererSystem(Game::RendererSystem* rendererSys)
     {
         rendererSystem = rendererSys;
-        if (rendererSystem)
+
+        if (rendererSys)
+        {
             DebugOverlay::Get().LogInfo("UIManager", "RendererSystem injected");
+
+            // --------------------------------------------------------------------
+            //  UITextCache Auto‑Initialization (NEW)
+            // --------------------------------------------------------------------
+            //  UI text rendering depends on:
+            //      • RendererSystem (for texture creation)
+            //      • FontSystem     (owned by RendererSystem)
+            //
+            //  UITextCache must be initialized BEFORE any UIScreen attempts to
+            //  render text. By initializing here, we guarantee:
+            //
+            //      • GameControlLoop does NOT need to know about UITextCache
+            //      • SystemLoader loads fonts → RendererSystem owns FontSystem
+            //      • UIManager wires RendererSystem → UITextCache becomes ready
+            //      • UIScreens can safely call GetTexture() immediately
+            //
+            //  This preserves all architectural invariants:
+            //      - No gameplay subsystem performs file I/O
+            //      - UIManager owns UI runtime behavior
+            //      - SystemLoader owns asset loading
+            //      - RendererSystem owns FontSystem
+            // --------------------------------------------------------------------
+            UITextCache::Get().Init(rendererSys);
+
+            DebugOverlay::Get().LogInfo("UIManager",
+                "UITextCache initialized with RendererSystem");
+        }
     }
 
-    // ========================================================================
+    // ============================================================================
     //  PushScreen
-    // ------------------------------------------------------------------------
-    //  Adds a new UIScreen to the top of the stack.
-    //  Calls OnEnter() so the screen can initialize its state.
-    //
-    //  Example use cases:
-    //  - Pause menu
-    //  - Inventory screen
-    //  - Dialogue window
-    //  - Settings menu
-    //
-    //  Only the top screen receives input, update, and render calls.
-    // ========================================================================
+    // ============================================================================
     void UIManager::PushScreen(std::shared_ptr<UIScreen> screen)
     {
         if (!screen)
@@ -84,14 +113,9 @@ namespace Game
             "Screen pushed. Stack size: " + std::to_string(screenStack.size()));
     }
 
-    // ========================================================================
+    // ============================================================================
     //  PopScreen
-    // ------------------------------------------------------------------------
-    //  Removes the top UIScreen from the stack.
-    //  Calls OnExit() so the screen can clean up its state.
-    //
-    //  If the stack becomes empty, UI mode ends automatically.
-    // ========================================================================
+    // ============================================================================
     void UIManager::PopScreen()
     {
         if (screenStack.empty())
@@ -104,10 +128,11 @@ namespace Game
             "Screen popped. Stack size: " + std::to_string(screenStack.size()));
     }
 
-        void UIManager::ClearScreens()
+    // ============================================================================
+    //  ClearScreens
+    // ============================================================================
+    void UIManager::ClearScreens()
     {
-        // We pop from the top until nothing is left.
-        // This gives every screen a chance to clean itself up.
         while (!screenStack.empty())
         {
             screenStack.back()->OnExit();
@@ -117,110 +142,88 @@ namespace Game
         DebugOverlay::Get().LogInfo("UIManager", "All UI screens cleared");
     }
 
-    // ========================================================================
+    // ============================================================================
     //  HandleEvent
-    // ------------------------------------------------------------------------
-    //  Handles SDL events BEFORE they reach the game.
-    //
-    //  Current behavior:
-    //  - ESC closes the top screen.
-    //  - Returns true if the UI consumed the event.
-    //
-    //  Architectural Note:
-    //  - This is Eli’s ESC behavior merged into Jayden’s UI system.
-    //  - GameControlLoop should check this BEFORE gameplay input.
-    // ========================================================================
+    // ============================================================================
     bool UIManager::HandleEvent(const SDL_Event& e)
     {
+        if (screenStack.empty())
+            return false;
+
+        auto top = screenStack.back();
+
+        // ------------------------------------------------------------
+        // ESC dismissal logic
+        // ------------------------------------------------------------
         if (e.type == SDL_KEYDOWN &&
             e.key.repeat == 0 &&
             e.key.keysym.sym == SDLK_ESCAPE)
         {
-            // Only pop if the top screen allows ESC dismissal.
-            if (!screenStack.empty() && screenStack.back()->IsEscDismissible())
+            if (top->IsEscDismissible())
+            {
                 PopScreen();
+                return true; // ESC was consumed by UI
+            }
 
-            // Always consume the event while any UI screen is active.
-            return !screenStack.empty();
+            return true; // ESC is blocked by modal or non-dismissable screen
         }
 
-        // Forward all other events to the top screen only.
-        if (!screenStack.empty())
-        {
-            screenStack.back()->OnEvent(e);
-            return true; // UI is active; consume the event
-        }
+        // ------------------------------------------------------------
+        // Forward all other events to the top screen
+        // ------------------------------------------------------------
+        const bool consumed = top->OnEvent(e);
 
-        return false;
+        // UI always consumes events while active.
+        return true;
     }
 
-    // ========================================================================
+    // ============================================================================
     //  Update
-    // ------------------------------------------------------------------------
-    //  Drives the active UIScreen:
-    //  - OnUpdate(dt)
-    //  - OnInput(inputSystem)
-    //  - OnRender(rendererSystem)
-    //
-    //  Only the top screen is updated.
-    //
-    //  Architectural Note:
-    //  - UIManager is NOT an ECS system.
-    //  - GameControlLoop calls UIManager::Update() after world rendering.
-    // ========================================================================
+    // ============================================================================
     void UIManager::Update(float dt)
     {
         if (screenStack.empty())
             return;
 
-        // Input always goes only to the top screen.
-        // Copy the shared_ptr so the screen stays alive even if OnInput()
-        // triggers a callback that calls PopScreen() mid-update.
+        // Copy shared_ptr to keep screen alive if callbacks pop screens.
         auto top = screenStack.back();
+
+        // Top screen always receives input + update.
         top->OnUpdate(dt);
         if (inputSystem)
             top->OnInput(inputSystem);
 
+        // Modal screens block update propagation.
         if (top->IsModal())
-            return; // modal screen: block update propagation to screens below
+            return;
 
-        // Non-modal top: propagate OnUpdate() downward until a modal screen.
-        // Input is NOT propagated — only the top screen receives input.
+        // Non-modal: propagate update downward until a modal is encountered.
         for (int i = static_cast<int>(screenStack.size()) - 2; i >= 0; --i)
         {
-            screenStack[i]->OnUpdate(dt);
-            if (screenStack[i]->IsModal())
+            auto& s = screenStack[i];
+            s->OnUpdate(dt);
+
+            if (s->IsModal())
                 break;
         }
     }
 
+    // ============================================================================
+    //  Render
+    // ============================================================================
     void UIManager::Render() const
     {
         if (screenStack.empty() || !rendererSystem)
             return;
 
-        // Render all screens bottom-to-top so overlays and dialogs appear
-        // correctly on top of the screens below them.
+        // Render bottom → top
         for (const auto& screen : screenStack)
             screen->OnRender(rendererSystem);
     }
 
-    // ========================================================================
+    // ============================================================================
     //  RenderOverlay
-    // ------------------------------------------------------------------------
-    //  Draws a dark transparent fullscreen overlay.
-    //
-    //  Purpose:
-    //  - Indicates the game is in UI mode.
-    //  - Dim the world behind menus.
-    //
-    //  Uses Engine::Renderer directly because:
-    //  - Overlay is a low-level SDL draw
-    //  - RendererSystem handles world + UI screen rendering
-    //  - Overlay must be drawn AFTER world render but BEFORE UI screens
-    //
-    //  This is Eli’s overlay logic merged into the unified UI system.
-    // ========================================================================
+    // ============================================================================
     void UIManager::RenderOverlay(Engine::Renderer* renderer,
                                   int screenWidth,
                                   int screenHeight) const
@@ -237,5 +240,13 @@ namespace Game
 
         SDL_Rect fullScreenRect{ 0, 0, screenWidth, screenHeight };
         SDL_RenderFillRect(sdl, &fullScreenRect);
+    }
+
+    // ============================================================================
+    //  HasActiveScreen
+    // ============================================================================
+    bool UIManager::HasActiveScreen() const
+    {
+        return !screenStack.empty();
     }
 }

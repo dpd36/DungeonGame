@@ -24,12 +24,27 @@ namespace Game
     //  - Engine::Renderer is used only for low-level overlay drawing.
     //
     //  Responsibilities:
-    //  - Manage UI screen stack (push/pop)
+    //  - Manage UI screen stack (push/pop/clear)
     //  - Drive UIScreen lifecycle (OnEnter/OnExit/OnUpdate/OnInput/OnRender)
-    //  - Handle ESC key to close screens
+    //  - Handle ESC key according to screen rules (IsEscDismissible)
+    //  - Support modal vs non-modal screens (IsModal)
     //  - Render a dark transparent overlay behind UI
     //
-    //  Only the top screen is active at any time.
+    //  Only the top screen receives input. Updates propagate downward until
+    //  a modal screen is encountered. Rendering is bottom → top.
+    //
+    //  TEXT SYSTEM INTEGRATION (NEW)
+    //  -----------------------------
+    //  - RendererSystem owns FontSystem.
+    //  - UITextCache depends on FontSystem for text rendering.
+    //  - UITextCache must be initialized BEFORE any UIScreen renders text.
+    //  - UIManager now auto-initializes UITextCache inside SetRendererSystem().
+    //
+    //  This preserves all architectural invariants:
+    //      • SystemLoader loads fonts (file I/O)
+    //      • RendererSystem owns FontSystem
+    //      • UIManager wires UI runtime systems
+    //      • UIScreens never perform file I/O
     // =========================================================================
     class UIManager
     {
@@ -42,7 +57,12 @@ namespace Game
         // ---------------------------------------------------------------------
         // UIManager does not own these systems. They are injected by
         // GameControlLoop and must remain valid for the lifetime of UIManager.
-        void SetInputSystem(ECS::UIInputSystem* UIInputSystem);
+        //
+        // SetRendererSystem:
+        //   - Injects RendererSystem.
+        //   - Automatically initializes UITextCache with RendererSystem.
+        //   - Ensures UIScreens can safely render text immediately.
+        void SetInputSystem(ECS::UIInputSystem* inputSystem);
         void SetRendererSystem(Game::RendererSystem* rendererSys);
 
         // ---------------------------------------------------------------------
@@ -56,29 +76,36 @@ namespace Game
         //   - Removes the top UIScreen.
         //   - Calls OnExit() before removal.
         //
+        // ClearScreens:
+        //   - Calls OnExit() on all screens and empties the stack.
+        //
         // HasActiveScreen:
         //   - Returns true if any UI screen is active.
         void PushScreen(std::shared_ptr<UIScreen> screen);
         void PopScreen();
-        bool HasActiveScreen() const { return !screenStack.empty(); }
-        
-        // Removes every screen from the stack in a safe order.
-        // This helps ClearWorld() leave UI mode clean with no old menus left behind.
         void ClearScreens();
+        bool HasActiveScreen() const;
 
         // ---------------------------------------------------------------------
         // Update
         // ---------------------------------------------------------------------
-        // Drives the active UIScreen:
-        //   - OnUpdate(dt)
-        //   - OnInput(inputSystem)
-        //   - OnRender(rendererSystem)
+        // Drives the UI stack once per frame:
+        //   - Top screen:
+        //       • OnUpdate(dt)
+        //       • OnInput(inputSystem) (if injected)
+        //   - Non-modal screens below:
+        //       • OnUpdate(dt) (propagated downward until a modal is hit)
         //
-        // Called once per frame by GameControlLoop.
+        // Input is only delivered to the top screen. Modal screens block
+        // update propagation to screens below.
         void Update(float dt);
 
-        // Renders the active UIScreen via RendererSystem.
-        // Must be called from GameControlLoop::Render(), after RenderOverlay().
+        // ---------------------------------------------------------------------
+        // Render
+        // ---------------------------------------------------------------------
+        // Renders all UIScreens via RendererSystem, bottom → top.
+        //
+        // Called from GameControlLoop::Render(), after RenderOverlay().
         void Render() const;
 
         // ---------------------------------------------------------------------
@@ -86,9 +113,16 @@ namespace Game
         // ---------------------------------------------------------------------
         // Processes SDL events before gameplay input.
         //
-        // Current behavior:
-        //   - ESC closes the top screen.
-        //   - Returns true if UI consumed the event.
+        // Behavior:
+        //   - If no screens are active: returns false.
+        //   - ESC:
+        //       • If top screen IsEscDismissible() → PopScreen() and return true.
+        //       • Otherwise → return true (ESC is blocked by UI).
+        //   - All other events:
+        //       • Forwarded to top->OnEvent(e).
+        //       • UIManager currently always returns true while UI is active.
+        //
+        // Hybrid UI/gameplay input can be added later by changing this contract.
         bool HandleEvent(const SDL_Event& e);
 
         // ---------------------------------------------------------------------
@@ -100,7 +134,7 @@ namespace Game
         //   - Overlay is a low-level SDL draw
         //   - RendererSystem handles world + UI screen rendering
         //
-        // Called by GameControlLoop before UIManager::Update().
+        // Called by GameControlLoop before UIManager::Render().
         void RenderOverlay(Engine::Renderer* renderer,
                            int screenWidth,
                            int screenHeight) const;
@@ -110,7 +144,7 @@ namespace Game
         std::vector<std::shared_ptr<UIScreen>> screenStack;
 
         // Injected dependencies (not owned)
-        ECS::UIInputSystem* inputSystem = nullptr;
+        ECS::UIInputSystem*   inputSystem    = nullptr;
         Game::RendererSystem* rendererSystem = nullptr;
     };
 }
