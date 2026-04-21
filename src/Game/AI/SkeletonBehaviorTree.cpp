@@ -4,6 +4,7 @@
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
 #include "ECS/Components/AITargetComponent.h"
@@ -11,6 +12,9 @@
 #include "ECS/Components/HitboxComponent.h"
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/HurtboxComponent.h"
+#include "ECS/Components/PlayerStateComponent.h"
+
+#include "Game/World/Random.h"
 
 #include "Engine/Rendering/Direction.h"
 
@@ -112,6 +116,139 @@ namespace Game
             }
 
             return attackReach + playerHalfWidth + 1.0f;
+        }
+
+        static bool IsPlayerAttackIncoming(ECS::Entity player,
+                                           ECS::ComponentManager& c)
+        {
+            if (!c.Has<ECS::PlayerStateComponent>(player))
+                return false;
+
+            const auto& state = c.Get<ECS::PlayerStateComponent>(player);
+
+            // React to the player's attack state itself, not only the narrow
+            // hitbox-active window, so Skeleton can raise its shield during
+            // attack startup while already in melee range.
+            return state.state == ECS::PlayerState::Attack;
+        }
+
+        static bool IsFacingIncomingAttack(ECS::Entity self,
+                                           ECS::Entity player,
+                                           ECS::ComponentManager& c)
+        {
+            if (!c.Has<ECS::TransformComponent>(self) ||
+                !c.Has<ECS::TransformComponent>(player) ||
+                !c.Has<ECS::FacingComponent>(self))
+            {
+                return false;
+            }
+
+            const auto& selfTr = c.Get<ECS::TransformComponent>(self);
+            const auto& playerTr = c.Get<ECS::TransformComponent>(player);
+            const auto& facing = c.Get<ECS::FacingComponent>(self);
+
+            const float dx = playerTr.x - selfTr.x;
+
+            if (dx >= 0.0f)
+            {
+                return facing.dir == Game::Direction::East ||
+                facing.dir == Game::Direction::NorthEast ||
+                facing.dir == Game::Direction::SouthEast;
+            }
+
+            return facing.dir == Game::Direction::West ||
+            facing.dir == Game::Direction::NorthWest ||
+            facing.dir == Game::Direction::SouthWest;
+        }
+
+        static bool BlockNode(ECS::Entity self,
+                              ECS::Entity player,
+                              ECS::ComponentManager& c)
+        {
+            if (!c.Has<ECS::AIBlockComponent>(self))
+                return false;
+
+            auto& ai = c.Get<ECS::AIStateComponent>(self);
+            auto& phys = c.Get<ECS::PhysicsComponent>(self);
+            auto& block = c.Get<ECS::AIBlockComponent>(self);
+
+            if (!block.canBlock)
+                return false;
+
+            if (ai.state == ECS::AIState::Block)
+            {
+                phys.vx = 0.0f;
+                phys.ax = 0.0f;
+                phys.ay = 0.0f;
+
+                if (c.Has<ECS::HitboxComponent>(self))
+                    c.Get<ECS::HitboxComponent>(self).active = false;
+
+                if (block.activeTimer <= 0.0f)
+                {
+                    block.activeTimer = 0.0f;
+                    block.justStartedBlock = false;
+
+                    const float dx = c.Get<ECS::TransformComponent>(player).x - c.Get<ECS::TransformComponent>(self).x;
+                    const float absDx = std::abs(dx);
+                    const float stopDistance = ComputeStopDistance(self, player, c);
+
+                    ECS::CombatStatsComponent* combat =
+                        c.Has<ECS::CombatStatsComponent>(self)
+                        ? &c.Get<ECS::CombatStatsComponent>(self)
+                        : nullptr;
+
+                    if (absDx <= stopDistance && (!combat || combat->attackTimer <= 0.0f))
+                    {
+                        ai.state = ECS::AIState::Attack;
+                    }
+                    else
+                    {
+                        ai.state = ECS::AIState::Chase;
+                    }
+
+                    ai.stateTimer = 0.0f;
+                }
+
+                return true;
+            }
+
+            if (block.cooldownTimer > 0.0f)
+                return false;
+
+            if (!IsPlayerAttackIncoming(player, c))
+                return false;
+
+            if (!IsFacingIncomingAttack(self, player, c))
+                return false;
+
+            const float dx = c.Get<ECS::TransformComponent>(player).x - c.Get<ECS::TransformComponent>(self).x;
+            const float absDx = std::abs(dx);
+            const float stopDistance = ComputeStopDistance(self, player, c);
+
+            // Only allow shield raise if the Skeleton is already within its own
+            // melee attack range of the player.
+            if (absDx > stopDistance)
+                return false;
+
+            if (!Random::Chance(block.blockChance))
+                return false;
+
+            phys.vx = 0.0f;
+            phys.ax = 0.0f;
+            phys.ay = 0.0f;
+
+            if (c.Has<ECS::HitboxComponent>(self))
+                c.Get<ECS::HitboxComponent>(self).active = false;
+
+            ai.state = ECS::AIState::Block;
+            ai.stateTimer = 0.0f;
+
+            block.activeTimer = block.blockDuration;
+            block.cooldownTimer = block.blockCooldown;
+            block.justStartedBlock = true;
+
+            return true;
         }
 
         static bool AttackNode(ECS::Entity self,
@@ -296,9 +433,10 @@ namespace Game
                   float dt)
         {
             // Root selector:
-            // Dead -> Knockback -> Attack -> Chase -> Patrol/Idle
+            // Dead -> Knockback -> Block -> Attack -> Chase -> Patrol/Idle
             if (DeadNode(self, c))                 return true;
             if (KnockbackNode(self, c))            return true;
+            if (BlockNode(self, player, c))    return true;
             if (AttackNode(self, player, c))       return true;
             if (ChaseNode(self, player, c))        return true;
             if (PatrolOrIdleNode(self, c, dt))     return true;

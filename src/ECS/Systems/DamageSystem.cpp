@@ -26,6 +26,8 @@
 
 #include "ECS/Components/DamageEventComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
+#include "ECS/Components/AIBlockComponent.h"
+#include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/CombatStatsComponent.h"
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
@@ -33,10 +35,40 @@
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/CollisionComponent.h"
+#include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/EnemyTag.h"
 
 #include "Engine/Rendering/Direction.h"
 #include "Engine/Core/Logging/Log.h"
+
+static bool IsHitFromFront(ECS::Entity target,
+                           ECS::Entity source,
+                           ECS::ComponentManager& components)
+{
+    if (!components.Has<ECS::TransformComponent>(target) ||
+        !components.Has<ECS::TransformComponent>(source) ||
+        !components.Has<ECS::FacingComponent>(target))
+    {
+        return false;
+    }
+
+    const auto& targetTr = components.Get<ECS::TransformComponent>(target);
+    const auto& sourceTr = components.Get<ECS::TransformComponent>(source);
+    const auto& facing   = components.Get<ECS::FacingComponent>(target);
+
+    float dx = sourceTr.x - targetTr.x;
+
+    if (dx >= 0.0f)
+    {
+        return facing.dir == Game::Direction::East ||
+        facing.dir == Game::Direction::NorthEast ||
+        facing.dir == Game::Direction::SouthEast;
+    }
+
+    return facing.dir == Game::Direction::West ||
+    facing.dir == Game::Direction::NorthWest ||
+    facing.dir == Game::Direction::SouthWest;
+}
 
 namespace ECS
 {
@@ -67,6 +99,44 @@ namespace ECS
                 {
                     components.Remove<DamageEventComponent>(e);
                     return;
+                }
+
+                // -----------------------------------------------------------------
+                // BLOCK CHECK
+                // -----------------------------------------------------------------
+                if (components.Has<AIBlockComponent>(e) &&
+                    components.Has<AIStateComponent>(e))
+                {
+                    auto& block = components.Get<AIBlockComponent>(e);
+                    auto& ai    = components.Get<AIStateComponent>(e);
+
+                    if (block.canBlock &&
+                        ai.state == AIState::Block &&
+                        block.activeTimer > 0.0f)
+                    {
+                        if (IsHitFromFront(e, evt.source, components))
+                        {
+                            if (m_requestHitstop)
+                            {
+                                m_requestHitstop(0.02f);
+                            }
+
+                            block.impactAnimTimer = 0.16f;
+                            block.activeTimer = std::max(block.activeTimer, 0.35f);
+
+                            block.activeTimer = std::max(block.activeTimer, 0.35f);
+
+                            if (components.Has<HitboxComponent>(evt.source))
+                            {
+                                auto& sourceHitbox = components.Get<HitboxComponent>(evt.source);
+                                sourceHitbox.active = false;
+                                sourceHitbox.blockedThisSwing = true;
+                            }
+
+                            components.Remove<DamageEventComponent>(e);
+                            return;
+                        }
+                    }
                 }
 
                 // -----------------------------------------------------------------

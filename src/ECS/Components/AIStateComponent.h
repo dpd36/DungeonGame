@@ -9,6 +9,7 @@ namespace ECS
         Patrol,
         Chase,
         Attack,
+        Block,
         Flee
     };
 

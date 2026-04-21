@@ -103,7 +103,7 @@
         "texture": "skeleton_idle_block_east.png",
         "spriteWidth": 256,
         "spriteHeight": 256,
-        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "frames": [0],
         "speed": 0.08,
         "loop": true
       },
@@ -112,7 +112,7 @@
         "texture": "skeleton_idle_block_west.png",
         "spriteWidth": 256,
         "spriteHeight": 256,
-        "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        "frames": [0],
         "speed": 0.08,
         "loop": true
       },

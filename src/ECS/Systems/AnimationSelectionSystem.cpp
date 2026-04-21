@@ -13,6 +13,7 @@
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
 
 namespace ECS
@@ -119,6 +120,52 @@ namespace ECS
                 
                     Game::Direction::Type dir = ToHorizontal(facing.dir);
                     float speed = phys ? std::abs(phys->vx) : 0.0f;
+
+                    // ------------------------------------------------------------
+                    // AI BLOCK ANIMATION
+                    // ------------------------------------------------------------
+                    if (aiState.state == AIState::Block)
+                    {
+                        bool playImpactBlockAnim = false;
+
+                        if (components.Has<AIBlockComponent>(e))
+                        {
+                            auto& block = components.Get<AIBlockComponent>(e);
+
+                            if (block.justStartedBlock)
+                            {
+                                playImpactBlockAnim = true;
+
+                                if (sprite.currentAnimation == (dir == Game::Direction::East ? "block_east" : "block_west") &&
+                                    sprite.currentFrame > 0)
+                                {
+                                    block.justStartedBlock = false;
+                                }
+                            }
+
+                            if (block.impactAnimTimer > 0.0f)
+                            {
+                                playImpactBlockAnim = true;
+                            }
+                        }
+
+                        if (playImpactBlockAnim)
+                        {
+                            if (dir == Game::Direction::East)
+                                ApplyAnimation(sprite, "block_east");
+                            else
+                                ApplyAnimation(sprite, "block_west");
+                        }
+                        else
+                        {
+                            if (dir == Game::Direction::East)
+                                ApplyAnimation(sprite, "idle_block_east");
+                            else
+                                ApplyAnimation(sprite, "idle_block_west");
+                        }
+
+                        return;
+                    }
                 
                     // ------------------------------------------------------------
                     // AI ATTACK ANIMATION

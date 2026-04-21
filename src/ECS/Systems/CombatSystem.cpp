@@ -80,19 +80,27 @@ namespace ECS
                 {
                     hitbox.active = false;
                     hitbox.hitCooldown = 0.0f;
+                    hitbox.blockedThisSwing = false;
                 }
                 else if (hitbox.activeStartFrame >= 0 && hitbox.activeEndFrame >= 0)
                 {
                     const bool inActiveWindow =
                         sprite.currentFrame >= hitbox.activeStartFrame &&
                         sprite.currentFrame <= hitbox.activeEndFrame;
-        
+
                     if (inActiveWindow)
                     {
-                        if (!hitbox.active)
-                            hitbox.hitCooldown = 0.0f;
-        
-                        hitbox.active = true;
+                        if (hitbox.blockedThisSwing)
+                        {
+                            hitbox.active = false;
+                        }
+                        else
+                        {
+                            if (!hitbox.active)
+                                hitbox.hitCooldown = 0.0f;
+
+                            hitbox.active = true;
+                        }
                     }
                     else
                     {
