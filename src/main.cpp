@@ -74,6 +74,15 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    // ------------------------------------------------------------
+    // 3. Load all engine/game fonts (SystemLoader resolves absolute paths)
+    // ------------------------------------------------------------
+    if (!systemLoader.LoadFonts(engineRenderer.GetFontSystem()))
+    {
+        std::cerr << "Failed to load fonts.\n";
+        return 1;
+    }
+
     /* // TEMP: run determinism test only after registries are loaded
     RunLevelGeneratorDeterminismTest();
     return 0; */
