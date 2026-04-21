@@ -136,12 +136,15 @@ namespace Game
             e.key.repeat == 0 &&
             e.key.keysym.sym == SDLK_ESCAPE)
         {
-            PopScreen();
-            return true; // UI consumed the event
+            // Only pop if the top screen allows ESC dismissal.
+            if (!screenStack.empty() && screenStack.back()->IsEscDismissible())
+                PopScreen();
+
+            // Always consume the event while any UI screen is active.
+            return !screenStack.empty();
         }
 
-        // Forward all other events to the active screen so it can handle
-        // keydown/keyup, mouse, controller, text input, etc.
+        // Forward all other events to the top screen only.
         if (!screenStack.empty())
         {
             screenStack.back()->OnEvent(e);
@@ -170,17 +173,25 @@ namespace Game
         if (screenStack.empty())
             return;
 
+        // Input always goes only to the top screen.
         // Copy the shared_ptr so the screen stays alive even if OnInput()
         // triggers a callback that calls PopScreen() mid-update.
-        auto active = screenStack.back();
-
-        // Update logic
-        active->OnUpdate(dt);
-
-        // Input routing
+        auto top = screenStack.back();
+        top->OnUpdate(dt);
         if (inputSystem)
-            active->OnInput(inputSystem);
+            top->OnInput(inputSystem);
 
+        if (top->IsModal())
+            return; // modal screen: block update propagation to screens below
+
+        // Non-modal top: propagate OnUpdate() downward until a modal screen.
+        // Input is NOT propagated — only the top screen receives input.
+        for (int i = static_cast<int>(screenStack.size()) - 2; i >= 0; --i)
+        {
+            screenStack[i]->OnUpdate(dt);
+            if (screenStack[i]->IsModal())
+                break;
+        }
     }
 
     void UIManager::Render() const
@@ -188,7 +199,10 @@ namespace Game
         if (screenStack.empty() || !rendererSystem)
             return;
 
-        screenStack.back()->OnRender(rendererSystem);
+        // Render all screens bottom-to-top so overlays and dialogs appear
+        // correctly on top of the screens below them.
+        for (const auto& screen : screenStack)
+            screen->OnRender(rendererSystem);
     }
 
     // ========================================================================
