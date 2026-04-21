@@ -140,6 +140,14 @@ namespace Game
             return true; // UI consumed the event
         }
 
+        // Forward all other events to the active screen so it can handle
+        // keydown/keyup, mouse, controller, text input, etc.
+        if (!screenStack.empty())
+        {
+            screenStack.back()->OnEvent(e);
+            return true; // UI is active; consume the event
+        }
+
         return false;
     }
 

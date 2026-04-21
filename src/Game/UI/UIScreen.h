@@ -2,6 +2,7 @@
 #define UIScreen_h
 
 // Forward declarations to avoid heavy includes.
+union SDL_Event;   // Defined in SDL2/SDL.h — forward-declared to avoid pulling in SDL here.
 // UIScreen interacts with these systems but does not own them.
 namespace Game
 {
@@ -74,6 +75,16 @@ public:
     // - Updating timers
     // - Driving transitions
     virtual void OnUpdate(float dT) = 0;
+
+    // ------------------------------------------------------------------------
+    // Event Handling
+    // ------------------------------------------------------------------------
+    // Called once per SDL event routed from UIManager::HandleEvent().
+    // Receives raw SDL events (keydown, keyup, mouse, controller, text, etc.).
+    //
+    // Default implementation does nothing.
+    // Override this to handle event-driven input (e.g. text input, mouse clicks).
+    virtual void OnEvent(const SDL_Event& e) {}
 
     // ------------------------------------------------------------------------
     // Input Handling
