@@ -268,7 +268,7 @@ namespace Game
                 block.minReactionTime = 0.0f;
 
                 block.blockWindup = 0.20f;
-                block.blockRecovery = 0.68f;
+                block.blockRecovery = 0.40f;
 
                 block.cooldownTimer = 0.0f;
                 block.windupTimer = 0.0f;
