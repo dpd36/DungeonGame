@@ -49,7 +49,7 @@
     },
 
     "Collision": {
-      "width": 18.0,
+      "width": 22.0,
       "height": 55.0,
       "isSolid": true,
       "offsetX": -9.0,
@@ -57,7 +57,7 @@
     },
 
     "Hurtbox": {
-      "width": 18.0,
+      "width": 22.0,
       "height": 55.0,
       "offsetX": -9.0,
       "offsetY": -4.0,
@@ -70,7 +70,7 @@
     "Hitbox": {
       "width": 22.0,
       "height": 40.0,
-      "offsetX": 20.0,
+      "offsetX": 22.0,
       "offsetY": -30.0,
       "active": false,
       "team": 0,

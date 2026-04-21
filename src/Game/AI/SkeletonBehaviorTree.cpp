@@ -125,7 +125,7 @@ namespace Game
                                        std::abs(hitbox.offsetX + hitbox.width));
             }
 
-            return attackReach + playerHalfWidth + 1.0f;
+            return attackReach + playerHalfWidth - 6.0f;
         }
 
         static bool IsPlayerAttackIncoming(ECS::Entity player,
