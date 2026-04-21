@@ -22,6 +22,9 @@ class MainMenuScreen : public UIScreen
     // Set the callback invoked when the user selects "Exit".
     void SetOnExit(std::function<void()> callback);
 
+    // The main menu has no "back" state — ESC must not dismiss it.
+    virtual bool IsEscDismissible() const override { return false; }
+
     // Destructor logs destruction for debugging purposes.
     virtual ~MainMenuScreen();
 

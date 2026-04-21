@@ -50,6 +50,24 @@ public:
     virtual ~UIScreen() = default;
 
     // ------------------------------------------------------------------------
+    // Modal Behavior
+    // ------------------------------------------------------------------------
+    // IsModal:
+    //   Returns true if this screen blocks OnUpdate() from propagating to
+    //   screens below it in the stack. Default: true.
+    //
+    //   Override to false for non-modal overlays (e.g. HUD tooltips, floating
+    //   panels) that allow underlying screens to keep updating.
+    //
+    // IsEscDismissible:
+    //   Returns true if pressing ESC should pop this screen. Default: true.
+    //
+    //   Override to false for screens that must not be skipped with ESC
+    //   (e.g. main menu, confirmation dialogs requiring explicit choice).
+    virtual bool IsModal() const { return true; }
+    virtual bool IsEscDismissible() const { return true; }
+
+    // ------------------------------------------------------------------------
     // Lifecycle: Enter
     // ------------------------------------------------------------------------
     // Called when the screen is pushed onto the UIManager stack.
