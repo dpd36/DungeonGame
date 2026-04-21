@@ -7,6 +7,10 @@ namespace ECS
     {
         if (keys)
             std::memcpy(prevKeys, keys, SDL_NUM_SCANCODES);
+    }
+
+    void UIInputSystem::Update()
+    {
         keys = SDL_GetKeyboardState(nullptr);
     }
 

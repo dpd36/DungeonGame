@@ -8,6 +8,7 @@ namespace ECS
     {
     public:
         void BeginFrame();
+        void Update();
 
         bool IsKeyPressed(SDL_Scancode key) const;
         bool IsKeyHeld(SDL_Scancode key) const;

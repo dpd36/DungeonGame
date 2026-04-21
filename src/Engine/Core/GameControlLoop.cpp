@@ -466,6 +466,7 @@ namespace Game
         else if (m_mode == GameMode::UI && uiManagerInstance)
         {
             // Only UI logic runs in UI mode; gameplay is frozen.
+            uiInputSystem.Update();
             uiManagerInstance->Update(dt);
         }
 
