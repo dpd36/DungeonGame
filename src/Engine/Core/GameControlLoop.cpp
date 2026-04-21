@@ -13,6 +13,7 @@
  *   • Rendering pipeline
  *   • Runtime entity spawning (SpawnConductor)
  *   • UI runtime system (UIManager + UIScreens)
+ *   • Menu flow (Main Menu, Pause Menu, confirmation dialogs)
  *   • Future: event-driven systems (triggers, timers, scripts)
  *   • Future: audio system
  *
@@ -59,6 +60,10 @@
  * UI is a runtime overlay system:
  *   • CURRENT:
  *       - UIManager + UIScreen stack
+ *       - UIScreen navigation (keyboard-driven selection + activation)
+ *       - UIButton-based widgets (MenuUIButton)
+ *       - UITextCache-based text rendering (pre-rendered, cached textures)
+ *       - MainMenuScreen, PauseMenuScreen, ConfirmationDialogScreen
  *       - UI mode that freezes gameplay logic/physics
  *       - UI overlay rendering after world, before DebugOverlay
  *   • FUTURE:
@@ -66,19 +71,25 @@
  *       - Inventory UI
  *       - Dialogue boxes
  *       - Quest log
+ *       - More reusable dialog types (text input, multi-option, etc.)
  *
  * Runs AFTER world rendering, BEFORE DebugOverlay.
  *
  * ---------------------------------------------------------------------------
- * 4. MENU / GAME STATE SYSTEM (FUTURE — LOGIC + RENDER)
+ * 4. MENU / GAME STATE SYSTEM (CURRENT + FUTURE — LOGIC + RENDER)
  * ---------------------------------------------------------------------------
  * Handles:
- *   • Pause menu
- *   • Settings menu
- *   • Save/load screens
+ *   • Main menu (entry point)
+ *   • Pause menu (ESC from gameplay)
+ *   • Confirmation dialogs (Quit to Main Menu, Exit Game, etc.)
+ *   • Settings menu (future)
+ *   • Save/load screens (future)
  *   • Game state transitions (loading, paused, running)
  *
- * Integrates with input + rendering.
+ * Integrates with input + rendering via:
+ *   • GameMode (Gameplay vs UI)
+ *   • UIManager screen stack
+ *   • UIScreen callbacks (std::function-based)
  *
  * ---------------------------------------------------------------------------
  * 5. EVENT SYSTEM (FUTURE — LOGIC PHASE)
@@ -163,6 +174,12 @@
  * ALL runtime systems — logic, physics, rendering, audio, UI, events,
  * scripting, particles, lighting, post-processing — belong here.
  *
+ * The UI and menu systems are integrated as first-class runtime systems:
+ *   • GameMode controls whether gameplay or UI logic runs.
+ *   • UIManager owns a stack of UIScreens (MainMenu, Pause, dialogs, etc.).
+ *   • UIScreens expose callbacks (std::function) for game-level actions.
+ *   • World rendering continues behind UI to support overlays.
+ *
  * This documentation ensures that future contributors understand not only
  * the current architecture, but the intended long-term structure.
  *
@@ -195,6 +212,10 @@
 #include "ECS/Systems/UIInputSystem.h"
 
 #include "Game/UI/UIManager.h"
+#include "Game/UI/MainMenuScreen.h"
+#include "Game/UI/PauseMenuScreen.h"
+#include "Game/UI/ConfirmationDialogScreen.h"
+#include "Game/UI/UITextCache.h"
 #include "Game/World/SpawnConductor.h"
 #include "Game/World/Spawner.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
@@ -224,7 +245,6 @@ namespace Game
     GameControlLoop::GameControlLoop(Engine::Renderer* renderer)
         : renderer(renderer)
         , tilemap()
-        //, uiManager(nullptr)
         , m_mode(GameMode::Gameplay)
         , running(false)
         , accumulator(0.0f)
@@ -241,9 +261,15 @@ namespace Game
     //
     // UIManager is a GAME-LEVEL runtime system, not an ECS system. It is owned
     // directly by GameControlLoop and updated/rendered explicitly.
+    //
+    // This method also wires the initial MainMenuScreen using the new UI
+    // architecture:
+    //   • MainMenuScreen is a UIScreen with MenuUIButton-based entries.
+    //   • Callbacks (m_onStartGame, m_onSettings, etc.) are std::function fields.
+    //   • GameControlLoop wires these callbacks to game-level actions.
     // ============================================================================
     bool GameControlLoop::Init(LoadedGame game,
-                               SystemLoader* systemLoader)
+                            SystemLoader* systemLoader)
     {
         g_SystemLoader = systemLoader;
         entityLoader = std::make_unique<Game::EntityLoader>(
@@ -325,43 +351,43 @@ namespace Game
         // ------------------------------------------------------------------------
         // UIManager wiring (GAME-LEVEL, not an ECS system)
         // ------------------------------------------------------------------------
+        Log::Debug("GameControlLoop::Init - ECS systems registered with pre-loaded world");
+
         uiManagerInstance = std::make_unique<Game::UIManager>();
         uiManagerInstance->SetInputSystem(&uiInputSystem);
         uiManagerInstance->SetRendererSystem(&rendererSystem);
-       // uiManager = uiManagerInstance.get();
 
-        Log::Debug("GameControlLoop::Init - ECS systems registered with pre-loaded world");
         Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
 
-        // Load default UI font
-        const std::string fontPath = GetProjectPath("build/assets/Fonts/Groovy Pixel Demo.ttf");
-        if (!renderer->GetFontSystem().LoadFont("default", fontPath, 25))
-            Log::Info("GameLoop", "[GameLoop] Warning: default font failed to load");
-
-        if (!renderer->GetFontSystem().LoadFont("title", fontPath, 66))
-            Log::Info("GameLoop", "[GameLoop] Warning: title font failed to load");
-
-        // UIManager gets pushes main menu
+        // ------------------------------------------------------------------------
+        // Main Menu wiring (UIScreen-based, callback-driven)
+        // ------------------------------------------------------------------------
         auto mainMenu = std::make_shared<MainMenuScreen>("Main Menu");
-        mainMenu->SetOnStartGame([this]()
+
+        mainMenu->m_onStartGame = [this]
         {
             uiManagerInstance->PopScreen();
             ExitUIMode();
-        });
-        mainMenu->SetOnSettings([this]()
+        };
+
+        mainMenu->m_onSettings = [this]
         {
             Log::Info("GameLoop", "[GameLoop] Settings selected — no settings screen yet");
-        });
-        mainMenu->SetOnCredits([this]()
+        };
+
+        mainMenu->m_onCredits = [this]
         {
             Log::Info("GameLoop", "[GameLoop] Credits selected — no credits screen yet");
-        });
-        mainMenu->SetOnExit([this]()
+        };
+
+        mainMenu->m_onExit = [this]
         {
             Quit();
-        });
+        };
+
         uiManagerInstance->PushScreen(mainMenu);
         m_mode = GameMode::UI;
+
         Log::Info("GameLoop", "[GameLoop] MainMenuScreen pushed to UIManager; starting in UI mode");
 
         // STATIC SPAWNS
@@ -379,6 +405,7 @@ namespace Game
         return true;
     }
 
+
     // ============================================================================
     // Run
     // ----------------------------------------------------------------------------
@@ -387,6 +414,11 @@ namespace Game
     //   - Runs fixed-step physics in Gameplay mode
     //   - Runs logic or UI depending on GameMode
     //   - Renders world + UI + debug overlay
+    //
+    // UI mode:
+    //   - Gameplay logic/physics are frozen.
+    //   - UIManager::Update() drives UIScreens (MainMenu, Pause, dialogs).
+    //   - World still renders behind UI for overlay-style menus.
     // ============================================================================
     void GameControlLoop::Run()
     {
@@ -399,11 +431,11 @@ namespace Game
             double deltaSeconds = (current - prevCounter) / freq;
             uiInputSystem.BeginFrame();
             prevCounter         = current;
-        
+
             float dt = static_cast<float>(deltaSeconds);
-        
+
             ProcessInput();
-        
+
             // ------------------------------------------------------------
             // HITSTOP — freeze gameplay but keep rendering
             // ------------------------------------------------------------
@@ -412,11 +444,11 @@ namespace Game
                 hitstopTimer -= dt;
                 if (hitstopTimer < 0.0f)
                     hitstopTimer = 0.0f;
-        
+
                 Render();
                 continue;
             }
-        
+
             if (m_mode == GameMode::Gameplay)
             {
                 accumulator += dt;
@@ -427,7 +459,7 @@ namespace Game
                     accumulator -= PHYSICS_STEP;
                 }
             }
-        
+
             Update(dt);
             Render();
         }
@@ -448,6 +480,10 @@ namespace Game
     //
     // In both modes:
     //   - Cleans up destroyed entities
+    //
+    // Note:
+    //   UI input is handled via UIInputSystem and UIManager in UI mode.
+    //   Gameplay input is handled by InputSystem in ECS during logic update.
     // ============================================================================
     void GameControlLoop::Update(float dt)
     {
@@ -493,25 +529,28 @@ namespace Game
         systemManager.UpdateAll(g_EntityRegistry, g_ComponentManager, fixedDt);
     }
 
-    // ============================================================================
+        // ============================================================================
     // Render
     // ----------------------------------------------------------------------------
     // Render order:
-    //   1. World (RendererSystem via ECS)
+    //   1. World (RendererSystem via ECS) — in BOTH Gameplay and UI modes
     //   2. UI overlay + UI screens (UI mode only)
     //   3. DebugOverlay
     //   4. Present
     //
     // UI overlay is drawn using Engine::Renderer directly, while UIScreens
-    // render via RendererSystem inside UIManager::Update().
+    // render via RendererSystem inside UIManager::Render().
+    //
+    // This ensures:
+    //   - Menus (pause, inventory, dialogue) can show the world behind them.
+    //   - Main menu can still be adapted later to show a background world.
     // ============================================================================
     void GameControlLoop::Render() const
     {
         renderer->Clear();
 
-        // World rendering (only in Gameplay mode)
-        if (m_mode == GameMode::Gameplay)
-            systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
+        // World rendering in BOTH modes so UI can overlay on top of gameplay.
+        systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
 
         // UI overlay + screens on top of world when in UI mode
         if (m_mode == GameMode::UI && uiManagerInstance)
@@ -536,8 +575,19 @@ namespace Game
     //       • If UI consumes the event, gameplay does NOT see it.
     //       • UI mode exits only when UIManager has no active screens.
     //   - Gameplay mode:
-    //       • ESC enters UI mode.
+    //       • ESC enters UI mode and pushes PauseMenuScreen.
     //       • All other input is handled by InputSystem in ECS.
+    //
+    // UI flow:
+    //   - Main menu is pushed during Init() and runs in UI mode.
+    //   - ESC from gameplay pushes PauseMenuScreen.
+    //   - PauseMenuScreen can:
+    //       • Resume → ExitUIMode()
+    //       • Settings → placeholder log
+    //       • Quit to Main Menu → ConfirmationDialogScreen
+    //   - ConfirmationDialogScreen:
+    //       • Yes → ClearWorld + push MainMenuScreen + stay in UI mode
+    //       • No  → Pop dialog only
     // ============================================================================
     void GameControlLoop::ProcessInput()
     {
@@ -570,14 +620,79 @@ namespace Game
                 continue;
             }
 
-
-            // Gameplay mode: ESC enters UI mode.
+            // Gameplay mode: ESC enters UI mode and pushes PauseMenuScreen.
             if (m_mode == GameMode::Gameplay &&
                 e.type == SDL_KEYDOWN &&
                 e.key.repeat == 0 &&
                 e.key.keysym.sym == SDLK_ESCAPE)
             {
                 EnterUIMode();
+
+                auto pauseMenu = std::make_shared<PauseMenuScreen>();
+
+                // Resume: pop pause menu and return to gameplay.
+                pauseMenu->m_onResume = [this]
+                {
+                    uiManagerInstance->PopScreen();
+                    ExitUIMode();
+                };
+
+                // Settings: placeholder for future settings screen.
+                pauseMenu->m_onSettings = [this]
+                {
+                    Log::Info("GameLoop", "[GameLoop] PauseMenu → Settings selected (not implemented)");
+                };
+
+                // Quit to Main Menu: push confirmation dialog.
+                pauseMenu->m_onQuitToMain = [this]
+                {
+                    auto confirm = std::make_shared<ConfirmationDialogScreen>("Quit to Main Menu?");
+
+                    // YES: clear world, rebuild main menu, stay in UI mode.
+                    confirm->m_onYes = [this]
+                    {
+                        uiManagerInstance->ClearScreens();
+                        ExitUIMode();
+                        ClearWorld();
+
+                        // Re-push main menu after world reset.
+                        auto mainMenu = std::make_shared<MainMenuScreen>("Main Menu");
+
+                        mainMenu->m_onStartGame = [this]
+                        {
+                            uiManagerInstance->PopScreen();
+                            ExitUIMode();
+                        };
+
+                        mainMenu->m_onSettings = [this]
+                        {
+                            Log::Info("GameLoop", "[GameLoop] Settings selected — no settings screen yet");
+                        };
+
+                        mainMenu->m_onCredits = [this]
+                        {
+                            Log::Info("GameLoop", "[GameLoop] Credits selected — no credits screen yet");
+                        };
+
+                        mainMenu->m_onExit = [this]
+                        {
+                            Quit();
+                        };
+
+                        uiManagerInstance->PushScreen(mainMenu);
+                        EnterUIMode();
+                    };
+
+                    // NO: close dialog only, stay on pause menu.
+                    confirm->m_onNo = [this]
+                    {
+                        uiManagerInstance->PopScreen();
+                    };
+
+                    uiManagerInstance->PushScreen(confirm);
+                };
+
+                uiManagerInstance->PushScreen(pauseMenu);
                 continue;
             }
 
@@ -604,7 +719,8 @@ namespace Game
     // EnterUIMode:
     //   - Switches to UI mode.
     //   - Clears physics accumulator to avoid time drift.
-    //   - FUTURE: Pushes an initial UIScreen (e.g., PauseMenuScreen).
+    //   - Does NOT push any screens by itself; callers are responsible for
+    //     pushing the appropriate UIScreen (MainMenu, PauseMenu, etc.).
     //
     // ExitUIMode:
     //   - Returns to Gameplay mode.
@@ -615,9 +731,6 @@ namespace Game
     {
         m_mode = GameMode::UI;
         accumulator = 0.0f;
-
-        // FUTURE: Push a default UI screen here, e.g.:
-        // uiManager->PushScreen(std::make_shared<PauseMenuScreen>());
     }
 
     void GameControlLoop::ExitUIMode()
@@ -626,11 +739,25 @@ namespace Game
         accumulator = 0.0f;
     }
 
-        void GameControlLoop::ClearWorld()
+    // ============================================================================
+    // ClearWorld
+    // ----------------------------------------------------------------------------
+    // Resets the current world and all runtime state that depends on it:
+    //   - Clears UI screens and exits UI mode safely.
+    //   - Clears ECS entities and components.
+    //   - Resets world containers (tilemap, worldGrid).
+    //   - Rebuilds collision oracle and reconnects systems.
+    //   - Resets camera and keeps viewport consistent with renderer.
+    //
+    // This is the foundation for "New Game", "Load Game", and similar flows.
+    //
+    // Note:
+    //   This function does NOT push any UI screens. Callers are responsible
+    //   for pushing MainMenuScreen or other UIScreens after world reset.
+    // ============================================================================
+    void GameControlLoop::ClearWorld()
     {
         Log::Info("GameLoop", "[GameLoop] ClearWorld() -- destroying ECS entities...");
-
-      
 
         // Make sure UI screens are removed first.
         // This prevents old pause/menu screens from staying alive by mistake.
@@ -639,16 +766,15 @@ namespace Game
             uiManagerInstance->ClearScreens();
         }
 
-      // Reset mode safely through the proper transition path
+        // Reset mode safely through the proper transition path
         if (m_mode == GameMode::UI)
         {
              ExitUIMode(); // Handles both mode + accumulator safely
         }
         else
         {
-        accumulator = 0.0f; // Still reset physics if already in gameplay
+            accumulator = 0.0f; // Still reset physics if already in gameplay
         }
-
 
         // Remove all ECS data in a deterministic way.
         // First we clear components, then we reset the registry IDs.
