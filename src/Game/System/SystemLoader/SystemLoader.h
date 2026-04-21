@@ -20,10 +20,12 @@
  *   • Load tile metadata
  *   • Load biome spawn rules
  *   • Load chunk system (registry + templates) via LoadChunkRegistry
+ *   • Load SceneLayerSchema.json (unified layer registry)
  *   • Load EntityDataIndex.json
  *   • Load entityConfig JSON templates
  *   • Load sprite metadata + textures
  *   • Load debug configuration
+ *   • Load engine/game fonts (NEW)
  *   • Save entity templates and metadata
  *
  * NON‑RESPONSIBILITIES
@@ -34,6 +36,20 @@
  *   • Entity instantiation
  *   • Runtime file access
  *   • SpriteSheet construction
+ *
+ * FONT LOADING (NEW)
+ * ------------------
+ * Fonts are engine assets and must be loaded by SystemLoader.
+ *
+ *   - SystemLoader resolves the absolute <assetsRoot>/Fonts/ directory.
+ *   - LoadSystemFonts performs all file I/O and loads fonts into FontSystem.
+ *   - RendererSystem owns FontSystem.
+ *   - UIManager auto‑initializes UITextCache once RendererSystem is injected.
+ *
+ * This ensures:
+ *   • No UI subsystem performs file I/O
+ *   • GameControlLoop does NOT load fonts
+ *   • FontSystem is fully populated before any UIScreen renders text
  *
  * ============================================================================
  */
@@ -46,6 +62,11 @@
 #include "Game/System/SystemLoader/LoadEntityTemplates.h"
 #include "Game/System/SystemLoader/LoadSceneLayers.h"
 #include "Game/System/EntityDataEntry.h"
+
+namespace Engine
+{
+    class FontSystem;
+}
 
 namespace Game
 {
@@ -62,10 +83,35 @@ namespace Game
         /**
          * @brief Perform full engine data initialization.
          * @param assetsRoot Root directory of the game's asset folder.
+         *
+         * Example:
+         *     Initialize("src/Assets");
+         *
+         * This resolves:
+         *     metadataRoot = <absolute>/src/Assets
+         *     dataRoot     = <metadataRoot>/Data
+         *     debugRoot    = <metadataRoot>/Debug
+         *     registryRoot = <metadataRoot>/Data/Registries
          */
         bool Initialize(const std::string& assetsRoot);
 
-        // Saving operations (SystemLoader is the only subsystem allowed to write files)
+        /**
+         * @brief Load all engine/game fonts into FontSystem.
+         *
+         * Must be called AFTER Initialize(), from a place that owns FontSystem
+         * (typically the renderer bootstrap).
+         *
+         * Fonts live under:
+         *     <metadataRoot>/Fonts/
+         *
+         * @param fontSystem Reference to the global FontSystem instance.
+         * @return true if all fonts loaded successfully.
+         */
+        bool LoadFonts(Engine::FontSystem& fontSystem);
+
+        // ---------------------------------------------------------------------
+        // Saving operations (SystemLoader is the only subsystem allowed to write)
+        // ---------------------------------------------------------------------
         bool SaveSettings(const std::string& path, const json& settings);
         bool SaveChunk(const std::string& path, const ChunkTemplate& chunk);
         bool SaveBiomeRules(const std::string& path, const json& biomeRules);
@@ -73,7 +119,9 @@ namespace Game
         bool SaveEntityTemplate(int id, const json& data);
         bool SaveEntityDataEntry(const EntityDataEntry& entry);
 
-        // Entity definition loading (runtime)
+        // ---------------------------------------------------------------------
+        // Runtime entity definition loading
+        // ---------------------------------------------------------------------
         void LoadEntityDefinition(int fullId);
         void SetPlayerEntityId(int fullId);
 
@@ -85,6 +133,7 @@ namespace Game
 
         const EntityDataIndex& GetEntityDataIndex() const { return entityIndex; }
 
+        // Unified layer registry (SceneLayerSchema.json)
         static const LayerRegistry& GetLayerRegistry();
 
     private:
@@ -97,7 +146,7 @@ namespace Game
         std::string debugRoot;
         std::string registryRoot;
         std::string layerSchemaRoot;
-        
+
         // Preloaded entityConfig JSON templates
         std::unordered_map<int, json> entityTemplates;
     };

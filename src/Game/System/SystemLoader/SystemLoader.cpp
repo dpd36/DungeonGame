@@ -23,6 +23,14 @@
  *   SystemLoader::GetLayerRegistry(), ensuring a single source of truth for
  *   layer ordering and semantics.
  *
+ * FONT LOADING (NEW)
+ * ------------------
+ * - Fonts are engine assets and must be loaded by SystemLoader.
+ * - LoadSystemFonts receives the resolved absolute assets root.
+ * - GameControlLoop no longer loads fonts directly.
+ * - UI systems (UITextCache, UIScreens) rely on FontSystem being populated
+ *   BEFORE any UI rendering occurs.
+ *
  * ============================================================================
  */
 
@@ -37,8 +45,10 @@
 #include "Game/System/SystemLoader/LoadEntityDataIndex.h"
 #include "Game/System/SystemLoader/LoadEntityTemplates.h"
 #include "Game/System/SystemLoader/LoadSceneLayers.h"
+#include "Game/System/SystemLoader/LoadSystemFonts.h"
 
 #include "Engine/Rendering/TextureManager.h"
+#include "Engine/Rendering/FontSystem.h"
 #include "Engine/Core/Logging/Log.h"
 #include "Engine/Paths.h"
 
@@ -82,7 +92,7 @@ namespace Game
         //
         // Resolve all root directories to absolute paths.
         //
-        metadataRoot    = GetProjectPath(metadataFileRoot);
+        metadataRoot    = GetProjectPath(metadataFileRoot);     // e.g. "src/Assets"
         dataRoot        = JoinPath(metadataRoot, "Data");
         debugRoot       = JoinPath(metadataRoot, "Debug");
         registryRoot    = JoinPath(metadataRoot, "Data/Registries");
@@ -140,24 +150,12 @@ namespace Game
         // ---------------------------------------------------------------------
         const std::string entityIndexPath = JoinPath(dataRoot, "EntityDataIndex.json");
 
-        std::cout << "SystemLoader: Attempting to load EntityDataIndex.json from ABSOLUTE path: "
-                  << entityIndexPath << "\n";
-
         if (!entityIndex.Load(entityIndexPath))
         {
             Log::Error("SystemLoader",
                        "Failed to load EntityDataIndex.json from '%s'",
                        entityIndexPath.c_str());
             return false;
-        }
-
-        // Debug print
-        std::cout << "SystemLoader: entityIndex after Load() = "
-                  << entityIndex.GetAll().size() << "\n";
-
-        for (auto& [id, entry] : entityIndex.GetAll())
-        {
-            std::cout << "  ID: " << id << "  name: " << entry.name << "\n";
         }
 
         // Resolve all entity paths to absolute
@@ -217,6 +215,30 @@ namespace Game
 
         Log::Info("SystemLoader", "All systems loaded successfully.");
         return true;
+    }
+
+    // -------------------------------------------------------------------------
+    // LoadFonts (NEW)
+    // -------------------------------------------------------------------------
+    // Loads all engine/game fonts using the resolved metadataRoot.
+    //
+    // Fonts live under:
+    //     <metadataRoot>/Fonts/
+    //
+    // This keeps font loading consistent with all other asset loading rules:
+    // - SystemLoader resolves absolute paths.
+    // - Loader modules perform actual I/O.
+    // - No gameplay subsystem performs file I/O.
+    //
+    // Must be called AFTER Initialize(), from a place that owns FontSystem
+    // (typically the renderer bootstrap).
+    // -------------------------------------------------------------------------
+    bool SystemLoader::LoadFonts(Engine::FontSystem& fontSystem)
+    {
+        // EXACTLY like every other loader: SystemLoader resolves the root.
+        const std::string fontsRoot = JoinPath(metadataRoot, "Fonts");
+
+        return LoadSystemFonts::Load(fontsRoot, fontSystem);
     }
 
     // -------------------------------------------------------------------------
