@@ -266,20 +266,22 @@ namespace Game
                 if (c.Has<ECS::HitboxComponent>(self))
                     c.Get<ECS::HitboxComponent>(self).active = false;
 
-                // Wind-up finished -> enter active blocking window.
                 if (block.inWindup && block.windupTimer <= 0.0f)
                 {
                     block.inWindup = false;
                     block.activeTimer = block.blockDuration;
                     block.justStartedBlock = false;
+
+                    ApplyShieldContactBox(self, c);
                     return true;
                 }
 
-                // Active block finished -> enter recovery.
                 if (!block.inWindup &&
                     !block.inRecovery &&
                     block.activeTimer <= 0.0f)
                 {
+                    RestoreShieldContactBox(self, c);
+
                     block.inRecovery = true;
                     block.recoveryTimer = block.blockRecovery;
                     return true;
@@ -290,6 +292,7 @@ namespace Game
                 {
                     block.inRecovery = false;
                     block.justStartedBlock = false;
+                    RestoreShieldContactBox(self, c);
 
                     const float dx = c.Get<ECS::TransformComponent>(player).x - c.Get<ECS::TransformComponent>(self).x;
                     const float absDx = std::abs(dx);

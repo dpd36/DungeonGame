@@ -279,6 +279,12 @@ namespace Game
                 block.inWindup = false;
                 block.inRecovery = false;
 
+                block.shieldContactAdjusted = false;
+                block.originalHurtboxOffsetX = 0.0f;
+                block.originalHurtboxOffsetY = 0.0f;
+                block.originalHurtboxWidth = 0.0f;
+                block.originalHurtboxHeight = 0.0f;
+
                 c.Add<AIBlockComponent>(e, block);
             }
         }
