@@ -114,6 +114,13 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    // Provide a factory so GameControlLoop can rebuild the world when the
+    // player starts a new game after returning to the main menu.
+    game.SetWorldFactory([&]() -> Game::LoadedGame
+    {
+        return loader.BuildFromChunk(*chunkPtr);
+    });
+
     // ---------------------------------------------------------
     // ENTER GAME LOOP
     // ---------------------------------------------------------

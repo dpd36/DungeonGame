@@ -272,18 +272,11 @@ namespace Game
                             SystemLoader* systemLoader)
     {
         g_SystemLoader = systemLoader;
-        entityLoader = std::make_unique<Game::EntityLoader>(
-            g_EntityRegistry,
-            g_ComponentManager,
-            renderer->GetTextureManager()
-        );
 
         Log::Info("GameLoop","[GameLoop] Entering game loop init...");
         DebugOverlay::Get().ApplyConfig(DebugConfig::Get());
 
-        tilemap         = std::move(game.tilemap);
-        worldGrid       = std::move(game.worldGrid);
-        collisionOracle = std::make_unique<TilemapCollision>(&worldGrid);
+        LoadWorld(std::move(game));
 
         int screenW = renderer->GetLogicalWidth();
         int screenH = renderer->GetLogicalHeight();
@@ -389,18 +382,6 @@ namespace Game
         m_mode = GameMode::UI;
 
         Log::Info("GameLoop", "[GameLoop] MainMenuScreen pushed to UIManager; starting in UI mode");
-
-        // STATIC SPAWNS
-        Log::Info("GameLoop", "Processing static spawns from LoadedGame...");
-        for (const auto& req : game.pendingSpawns)
-        {
-            SpawnConductor::Execute(req,
-                                    g_EntityRegistry,
-                                    g_ComponentManager,
-                                    *entityLoader,
-                                    *g_SystemLoader,
-                                    tilemap);
-        }
 
         return true;
     }
@@ -549,8 +530,13 @@ namespace Game
     {
         renderer->Clear();
 
-        // World rendering in BOTH modes so UI can overlay on top of gameplay.
-        systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
+        // World rendering: always in Gameplay mode; in UI mode only after gameplay
+        // has started so the pause menu can show the world behind it, but the
+        // initial main menu does not reveal spawned entities.
+        if (m_mode == GameMode::Gameplay || m_gameplayStarted)
+        {
+            systemManager.UpdateRenderSystems(g_EntityRegistry, g_ComponentManager, 0.0f);
+        }
 
         // UI overlay + screens on top of world when in UI mode
         if (m_mode == GameMode::UI && uiManagerInstance)
@@ -661,6 +647,8 @@ namespace Game
                         mainMenu->m_onStartGame = [this]
                         {
                             uiManagerInstance->PopScreen();
+                            if (m_worldFactory)
+                                LoadWorld(m_worldFactory());
                             ExitUIMode();
                         };
 
@@ -733,10 +721,59 @@ namespace Game
         accumulator = 0.0f;
     }
 
+    void GameControlLoop::SetWorldFactory(std::function<Game::LoadedGame()> factory)
+    {
+        m_worldFactory = std::move(factory);
+    }
+
     void GameControlLoop::ExitUIMode()
     {
         m_mode = GameMode::Gameplay;
         accumulator = 0.0f;
+        m_gameplayStarted = true;
+    }
+
+    // ============================================================================
+    // LoadWorld
+    // ----------------------------------------------------------------------------
+    // Installs a freshly constructed world into the runtime without rebuilding
+    // ECS systems. Called when the player starts a new game after the world was
+    // previously cleared by ClearWorld().
+    //
+    // ClearWorld() reconnects all system pointers to the stable member addresses
+    // (&tilemap, &worldGrid) before this is called, so only entityLoader and
+    // the pending spawns need to be (re)initialised here.
+    // ============================================================================
+    void GameControlLoop::LoadWorld(Game::LoadedGame game)
+    {
+        Log::Info("GameLoop", "[GameLoop] LoadWorld() -- installing new world...");
+
+        tilemap   = std::move(game.tilemap);
+        worldGrid = std::move(game.worldGrid);
+
+        collisionOracle = std::make_unique<Game::TilemapCollision>(&worldGrid);
+
+        if (auto* cs = systemManager.GetSystem<ECS::CollisionSystem>())
+            cs->SetCollisionOracle(collisionOracle.get());
+
+        entityLoader = std::make_unique<Game::EntityLoader>(
+            g_EntityRegistry,
+            g_ComponentManager,
+            renderer->GetTextureManager()
+        );
+
+        Log::Info("GameLoop", "[GameLoop] LoadWorld() -- processing static spawns...");
+        for (const auto& req : game.pendingSpawns)
+        {
+            SpawnConductor::Execute(req,
+                                    g_EntityRegistry,
+                                    g_ComponentManager,
+                                    *entityLoader,
+                                    *g_SystemLoader,
+                                    tilemap);
+        }
+
+        Log::Info("GameLoop", "[GameLoop] LoadWorld() -- world ready.");
     }
 
     // ============================================================================

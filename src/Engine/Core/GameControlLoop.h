@@ -157,6 +157,7 @@
  * ============================================================================
  */
 
+#include <functional>
 #include <memory>
 #include <SDL.h>
 
@@ -201,6 +202,11 @@ namespace Game
         // This is used when leaving gameplay and going back to the main menu.
         void ClearWorld();
 
+        // Registers the factory used to build a fresh world when the player
+        // starts a new game after returning to the main menu.
+        void SetWorldFactory(std::function<Game::LoadedGame()> factory);
+
+
         enum class GameMode
         {
             Gameplay,
@@ -217,6 +223,7 @@ namespace Game
         void Render() const;
         void EnterUIMode();
         void ExitUIMode();
+        void LoadWorld(Game::LoadedGame game);
 
         // Currently a no-op; kept for future spawn debug overlays
         void DrawSpawnDebugOverlay(SDL_Renderer* sdlRenderer) const;
@@ -246,5 +253,12 @@ namespace Game
         Uint64 prevCounter  = 0;
         double freq         = 0.0;
         float hitstopTimer = 0.0f;
+        // True once the player has entered gameplay at least once.
+        // Used to suppress world rendering behind the initial main menu.
+        bool   m_gameplayStarted  = false;
+
+        // Factory for rebuilding the world when the player starts a new game
+        // after returning to the main menu.
+        std::function<Game::LoadedGame()> m_worldFactory;
     };
 } // namespace Game
