@@ -784,7 +784,7 @@ namespace ECS
                                                    std::abs(hitbox->offsetX + hitbox->width));
                         }
                     
-                        const float stopDistance = attackReach + playerHalfWidth - 4.0f;
+                        const float stopDistance = attackReach + playerHalfWidth - 6.0f;
                         constexpr float ATTACK_VERTICAL_TOLERANCE = 48.0f;
                     
                         if (isAirborneMover)
