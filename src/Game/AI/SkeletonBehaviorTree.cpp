@@ -5,6 +5,7 @@
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/MovementModeComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
@@ -388,19 +389,60 @@ namespace Game
                 return true;
             }
 
-            if (dx > X_TOLERANCE)
+            bool isAirborneMover = false;
+            if (c.Has<ECS::MovementModeComponent>(self))
             {
-                phys.vx = CHASE_SPEED;
-                facing.dir = Game::Direction::East;
+                const auto& mode = c.Get<ECS::MovementModeComponent>(self);
+                isAirborneMover =
+                    mode.mode == ECS::MovementMode::Flying ||
+                    mode.mode == ECS::MovementMode::Hovering;
             }
-            else if (dx < -X_TOLERANCE)
+
+            if (isAirborneMover)
             {
-                phys.vx = -CHASE_SPEED;
-                facing.dir = Game::Direction::West;
+                float mx = dx;
+                float my = dy;
+
+                float len = std::sqrt(mx * mx + my * my);
+                if (len > 0.001f)
+                {
+                    mx /= len;
+                    my /= len;
+                }
+                else
+                {
+                    mx = 0.0f;
+                    my = 0.0f;
+                }
+
+                if (absDx <= X_TOLERANCE && absDy <= Y_TOLERANCE)
+                {
+                    phys.vx = 0.0f;
+                    phys.vy = 0.0f;
+                }
+                else
+                {
+                    phys.vx = mx * CHASE_SPEED;
+                    phys.vy = my * CHASE_SPEED;
+                    facing.dir = Game::Direction::FromVector(mx, my);
+                }
             }
             else
             {
-                phys.vx = 0.0f;
+                if (dx > X_TOLERANCE)
+                {
+                    phys.vx = CHASE_SPEED;
+                    facing.dir = Game::Direction::East;
+                }
+                else if (dx < -X_TOLERANCE)
+                {
+                    phys.vx = -CHASE_SPEED;
+                    facing.dir = Game::Direction::West;
+                }
+                else
+                {
+                    phys.vx = 0.0f;
+                }
             }
 
             phys.ax = 0.0f;
