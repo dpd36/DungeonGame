@@ -13,6 +13,12 @@ class MainMenuScreen : public UIScreen
     // Set the callback invoked when the user selects "Start Game".
     void SetOnStartGame(std::function<void()> callback);
 
+    // Set the callback invoked when the user selects "Settings".
+    void SetOnSettings(std::function<void()> callback);
+
+    // Set the callback invoked when the user selects "Credits".
+    void SetOnCredits(std::function<void()> callback);
+
     // Set the callback invoked when the user selects "Exit".
     void SetOnExit(std::function<void()> callback);
 
@@ -61,6 +67,8 @@ private:
 
     MenuItem selectedItem;
     std::function<void()> m_onStartGame;
+    std::function<void()> m_onSettings;
+    std::function<void()> m_onCredits;
     std::function<void()> m_onExit;
 
     void SelectPrevious();

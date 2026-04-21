@@ -348,6 +348,14 @@ namespace Game
             uiManagerInstance->PopScreen();
             ExitUIMode();
         });
+        mainMenu->SetOnSettings([this]()
+        {
+            Log::Info("GameLoop", "[GameLoop] Settings selected — no settings screen yet");
+        });
+        mainMenu->SetOnCredits([this]()
+        {
+            Log::Info("GameLoop", "[GameLoop] Credits selected — no credits screen yet");
+        });
         mainMenu->SetOnExit([this]()
         {
             Quit();

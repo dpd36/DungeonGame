@@ -125,6 +125,16 @@ void MainMenuScreen::SetOnStartGame(std::function<void()> callback)
     m_onStartGame = std::move(callback);
 }
 
+void MainMenuScreen::SetOnSettings(std::function<void()> callback)
+{
+    m_onSettings = std::move(callback);
+}
+
+void MainMenuScreen::SetOnCredits(std::function<void()> callback)
+{
+    m_onCredits = std::move(callback);
+}
+
 void MainMenuScreen::SetOnExit(std::function<void()> callback)
 {
     m_onExit = std::move(callback);
@@ -141,6 +151,8 @@ void MainMenuScreen::ActivateSelected()
             break;
         case MenuItem::Settings:
             Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Settings selected");
+            if (m_onSettings)
+                m_onSettings();
             break;
         case MenuItem::Exit:
             Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Exit selected");
@@ -149,6 +161,8 @@ void MainMenuScreen::ActivateSelected()
             break;
         case MenuItem::Credits:
             Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "Credits selected");
+            if (m_onCredits)
+                m_onCredits();
             break;
         case MenuItem::Count:
             break;
