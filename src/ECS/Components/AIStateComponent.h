@@ -7,6 +7,7 @@ namespace ECS
     {
         Idle,
         Patrol,
+        Alerted,
         Chase,
         Attack,
         Block,

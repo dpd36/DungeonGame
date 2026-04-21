@@ -34,6 +34,7 @@
 #include "MonsterFactory.h"
 
 // ECS Components
+#include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
@@ -202,6 +203,17 @@ namespace Game
             vision.loseSightTime = 1.0f;
             vision.loseSightTimer = 0.0f;
             c.Add<AIVisionComponent>(e, vision);
+        }
+
+        if (!c.Has<AIMemoryComponent>(e))
+        {
+            AIMemoryComponent memory{};
+            memory.alerted = false;
+            memory.lastKnownX = 0.0f;
+            memory.lastKnownY = 0.0f;
+            memory.timeSinceLastSeen = 0.0f;
+            memory.maxMemoryTime = 1.5f;
+            c.Add<AIMemoryComponent>(e, memory);
         }
 
         if (!c.Has<AITargetComponent>(e))
