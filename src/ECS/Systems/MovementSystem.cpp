@@ -1,5 +1,6 @@
 #include "MovementSystem.h"
 #include "ECS/Components/PlayerStateComponent.h"
+#include "ECS/Components/MovementModeComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
 #include "Engine/Rendering/Direction.h"
 

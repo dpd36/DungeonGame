@@ -2,6 +2,7 @@
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/InputComponent.h"
+#include "ECS/Components/MovementModeComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
@@ -128,6 +129,16 @@ namespace ECS
         components.ForEach<PhysicsComponent>(
             [&](Entity e, PhysicsComponent& phys)
             {
+                if (components.Has<MovementModeComponent>(e))
+                {
+                    const auto& movementMode = components.Get<MovementModeComponent>(e);
+                    if (movementMode.mode == MovementMode::Flying ||
+                        movementMode.mode == MovementMode::Hovering)
+                    {
+                        return;
+                    }
+                }
+
                 if (!phys.gravityEnabled)
                     return;
 

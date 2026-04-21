@@ -54,6 +54,7 @@
 #include "ECS/Components/AITargetComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
 #include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/MovementModeComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/FacingComponent.h"

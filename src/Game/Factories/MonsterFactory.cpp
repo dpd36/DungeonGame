@@ -48,6 +48,7 @@
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/CombatStatsComponent.h"
+#include "ECS/Components/MovementModeComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
 #include "ECS/Components/EnemyTag.h"
 #include "ECS/Components/CollisionComponent.h"
@@ -223,6 +224,13 @@ namespace Game
             AITargetComponent tgt{};
             tgt.target = INVALID_ENTITY;
             c.Add<AITargetComponent>(e, tgt);
+        }
+
+        if (!c.Has<MovementModeComponent>(e))
+        {
+            MovementModeComponent mode{};
+            mode.mode = MovementMode::Grounded;
+            c.Add<MovementModeComponent>(e, mode);
         }
 
         if (!c.Has<AIRangedComponent>(e))

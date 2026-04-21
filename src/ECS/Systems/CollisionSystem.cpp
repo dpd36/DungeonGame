@@ -6,6 +6,7 @@
 #include "Engine/Core/Logging/Log.h"
 #include "ECS/Components/PlayerTag.h"
 #include "ECS/Components/EnemyTag.h"
+#include "ECS/Components/MovementModeComponent.h"
 
 #include <algorithm>
 #include <cmath>
@@ -117,9 +118,19 @@ namespace ECS
 
     // 1) Reset grounded for this fixed step.
     components.ForEach<PhysicsComponent>(
-        [&](Entity, PhysicsComponent& phys)
+        [&](Entity e, PhysicsComponent& phys)
         {
             phys.isGrounded = false;
+
+            if (components.Has<MovementModeComponent>(e))
+            {
+                const auto& mode = components.Get<MovementModeComponent>(e);
+                if (mode.mode == MovementMode::Flying ||
+                    mode.mode == MovementMode::Hovering)
+                {
+                    phys.isGrounded = false;
+                }
+            }
         }
     );
 
@@ -130,18 +141,30 @@ namespace ECS
             if (!components.Has<TransformComponent>(e))
                 return;
 
-            auto& transform = components.Get<TransformComponent>(e);
-            PhysicsComponent* phys =
-                components.Has<PhysicsComponent>(e)
-                ? &components.Get<PhysicsComponent>(e)
-                : nullptr;
-
-            SpriteComponent* sprite =
-                components.Has<SpriteComponent>(e)
-                ? &components.Get<SpriteComponent>(e)
-                : nullptr;
-
-            ResolveTileCollisions(e, transform, phys, col, sprite);
+                auto& transform = components.Get<TransformComponent>(e);
+                PhysicsComponent* phys =
+                    components.Has<PhysicsComponent>(e)
+                    ? &components.Get<PhysicsComponent>(e)
+                    : nullptr;
+    
+                if (components.Has<MovementModeComponent>(e))
+                {
+                    const auto& mode = components.Get<MovementModeComponent>(e);
+                    if (mode.mode == MovementMode::Flying ||
+                        mode.mode == MovementMode::Hovering)
+                    {
+                        if (phys)
+                            phys->isGrounded = false;
+                        return;
+                    }
+                }
+    
+                SpriteComponent* sprite =
+                    components.Has<SpriteComponent>(e)
+                    ? &components.Get<SpriteComponent>(e)
+                    : nullptr;
+    
+                ResolveTileCollisions(e, transform, phys, col, sprite);
         }
     );
 
@@ -160,6 +183,17 @@ namespace ECS
 
             auto& phys = components.Get<PhysicsComponent>(e);
             auto& transform = components.Get<TransformComponent>(e);
+
+            if (components.Has<MovementModeComponent>(e))
+            {
+                const auto& mode = components.Get<MovementModeComponent>(e);
+                if (mode.mode == MovementMode::Flying ||
+                    mode.mode == MovementMode::Hovering)
+                {
+                    phys.isGrounded = false;
+                    return;
+                }
+            }
 
             const int playerFeetX = static_cast<int>(transform.x);
             const int playerFeetY = static_cast<int>(transform.y + 1.0f);

@@ -6,6 +6,7 @@
 #include "AISystem.h"
 
 #include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/MovementModeComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/PlayerTag.h"
@@ -85,6 +86,15 @@ namespace ECS
         dir == Game::Direction::SouthEast;
 
         return facingRight ? rightEdge : leftEdge;
+    }
+
+    static bool IsAirMovementMode(const MovementModeComponent* movementMode)
+    {
+        if (!movementMode)
+            return false;
+
+        return movementMode->mode == MovementMode::Flying ||
+               movementMode->mode == MovementMode::Hovering;
     }
 
     void AISystem::Update(EntityRegistry& registry,
@@ -216,6 +226,13 @@ namespace ECS
                                             ? &components.Get<AITargetComponent>(e)
                                             : nullptr;
 
+                MovementModeComponent* movementMode =
+                                            components.Has<MovementModeComponent>(e)
+                                            ? &components.Get<MovementModeComponent>(e)
+                                            : nullptr;
+                        
+                const bool isAirborneMover = IsAirMovementMode(movementMode);
+
                 CombatStatsComponent* combat = components.Has<CombatStatsComponent>(e)
                                                ? &components.Get<CombatStatsComponent>(e)
                                                : nullptr;
@@ -322,7 +339,10 @@ namespace ECS
                     return;
                 }
 
-                TryTriggerAIJump(e, components);
+                if (!isAirborneMover)
+                {
+                    TryTriggerAIJump(e, components);
+                }
 
                 if (ai.behaviorTree == "Skeleton")
                 {
@@ -387,37 +407,69 @@ namespace ECS
                             float ty = patrol->originY + localY;
 
                             float dx = tx - tr.x;
+                            float dy = ty - tr.y;
                             constexpr float X_TOLERANCE = 6.0f;
-                            constexpr float PATROL_ACCEL = 60.0f;
-
+                            constexpr float Y_TOLERANCE = 6.0f;
                             constexpr float PATROL_SPEED = 80.0f;
 
-                            if (dx > X_TOLERANCE)
+                            if (isAirborneMover)
                             {
-                                phys.vx = PATROL_SPEED;
-                                face.dir = Game::Direction::East;
-                                patrol->waitTimer = 0.0f;
-                            }
-                            else if (dx < -X_TOLERANCE)
-                            {
-                                phys.vx = -PATROL_SPEED;
-                                face.dir = Game::Direction::West;
-                                patrol->waitTimer = 0.0f;
+                                float mx = dx;
+                                float my = dy;
+                                Normalize(mx, my);
+
+                                if (std::abs(dx) > X_TOLERANCE || std::abs(dy) > Y_TOLERANCE)
+                                {
+                                    phys.vx = mx * PATROL_SPEED;
+                                    phys.vy = my * PATROL_SPEED;
+                                    face.dir = Game::Direction::FromVector(mx, my);
+                                    patrol->waitTimer = 0.0f;
+                                }
+                                else
+                                {
+                                    phys.vx = 0.0f;
+                                    phys.vy = 0.0f;
+
+                                    patrol->waitTimer += dt;
+                                    if (patrol->waitTimer > 1.0f)
+                                    {
+                                        patrol->current = (patrol->current + 1) % patrol->waypoints.size();
+                                        patrol->waitTimer = 0.0f;
+                                    }
+                                }
+
+                                phys.ax = 0.0f;
+                                phys.ay = 0.0f;
                             }
                             else
                             {
-                                phys.vx = 0.0f;
-
-                                patrol->waitTimer += dt;
-                                if (patrol->waitTimer > 1.0f)
+                                if (dx > X_TOLERANCE)
                                 {
-                                    patrol->current = (patrol->current + 1) % patrol->waypoints.size();
+                                    phys.vx = PATROL_SPEED;
+                                    face.dir = Game::Direction::East;
                                     patrol->waitTimer = 0.0f;
                                 }
-                            }
+                                else if (dx < -X_TOLERANCE)
+                                {
+                                    phys.vx = -PATROL_SPEED;
+                                    face.dir = Game::Direction::West;
+                                    patrol->waitTimer = 0.0f;
+                                }
+                                else
+                                {
+                                    phys.vx = 0.0f;
 
-                            phys.ax = 0.0f;
-                            phys.ay = 0.0f;
+                                    patrol->waitTimer += dt;
+                                    if (patrol->waitTimer > 1.0f)
+                                    {
+                                        patrol->current = (patrol->current + 1) % patrol->waypoints.size();
+                                        patrol->waitTimer = 0.0f;
+                                    }
+                                }
+
+                                phys.ax = 0.0f;
+                                phys.ay = 0.0f;
+                            }
                         }
                         break;
                     }
@@ -448,23 +500,47 @@ namespace ECS
                         constexpr float Y_TOLERANCE = 24.0f;
                         constexpr float ALERTED_SPEED = 110.0f;
 
-                        if (dx > X_TOLERANCE)
+                        if (isAirborneMover)
                         {
-                            phys.vx = ALERTED_SPEED;
-                            face.dir = Game::Direction::East;
-                        }
-                        else if (dx < -X_TOLERANCE)
-                        {
-                            phys.vx = -ALERTED_SPEED;
-                            face.dir = Game::Direction::West;
+                            float mx = dx;
+                            float my = dy;
+                            Normalize(mx, my);
+
+                            if (std::abs(dx) > X_TOLERANCE || std::abs(dy) > Y_TOLERANCE)
+                            {
+                                phys.vx = mx * ALERTED_SPEED;
+                                phys.vy = my * ALERTED_SPEED;
+                                face.dir = Game::Direction::FromVector(mx, my);
+                            }
+                            else
+                            {
+                                phys.vx = 0.0f;
+                                phys.vy = 0.0f;
+                            }
+
+                            phys.ax = 0.0f;
+                            phys.ay = 0.0f;
                         }
                         else
                         {
-                            phys.vx = 0.0f;
-                        }
+                            if (dx > X_TOLERANCE)
+                            {
+                                phys.vx = ALERTED_SPEED;
+                                face.dir = Game::Direction::East;
+                            }
+                            else if (dx < -X_TOLERANCE)
+                            {
+                                phys.vx = -ALERTED_SPEED;
+                                face.dir = Game::Direction::West;
+                            }
+                            else
+                            {
+                                phys.vx = 0.0f;
+                            }
 
-                        phys.ax = 0.0f;
-                        phys.ay = 0.0f;
+                            phys.ax = 0.0f;
+                            phys.ay = 0.0f;
+                        }
 
                         // Only disengage after reaching the last known position
                         // on both axes. If the target was above, keep memory active
@@ -562,23 +638,39 @@ namespace ECS
                             }
                         }
 
-                        if (dx > X_TOLERANCE)
+                        if (isAirborneMover)
                         {
-                            phys.vx = CHASE_SPEED;
-                            face.dir = Game::Direction::East;
-                        }
-                        else if (dx < -X_TOLERANCE)
-                        {
-                            phys.vx = -CHASE_SPEED;
-                            face.dir = Game::Direction::West;
+                            float mx = dx;
+                            float my = dy;
+                            Normalize(mx, my);
+
+                            phys.vx = mx * CHASE_SPEED;
+                            phys.vy = my * CHASE_SPEED;
+                            face.dir = Game::Direction::FromVector(mx, my);
+
+                            phys.ax = 0.0f;
+                            phys.ay = 0.0f;
                         }
                         else
                         {
-                            phys.vx = 0.0f;
-                        }
+                            if (dx > X_TOLERANCE)
+                            {
+                                phys.vx = CHASE_SPEED;
+                                face.dir = Game::Direction::East;
+                            }
+                            else if (dx < -X_TOLERANCE)
+                            {
+                                phys.vx = -CHASE_SPEED;
+                                face.dir = Game::Direction::West;
+                            }
+                            else
+                            {
+                                phys.vx = 0.0f;
+                            }
 
-                        phys.ax = 0.0f;
-                        phys.ay = 0.0f;
+                            phys.ax = 0.0f;
+                            phys.ay = 0.0f;
+                        }
 
                         if (!seesPlayer)
                         {
@@ -627,18 +719,42 @@ namespace ECS
                         const float stopDistance = attackReach + playerHalfWidth + 1.0f;
                         constexpr float ATTACK_VERTICAL_TOLERANCE = 48.0f;
                     
-                        // Allow a small forward drift during attack so the goblin can still connect
-                        if (absDx > stopDistance - 2.0f)
+                        if (isAirborneMover)
                         {
-                            phys.vx = (dx > 0 ? 1.0f : -1.0f) * 40.0f;
+                            float mx = dx;
+                            float my = dy;
+                            Normalize(mx, my);
+
+                            if (absDx > stopDistance - 2.0f || absDy > 6.0f)
+                            {
+                                phys.vx = mx * 40.0f;
+                                phys.vy = my * 40.0f;
+                                face.dir = Game::Direction::FromVector(mx, my);
+                            }
+                            else
+                            {
+                                phys.vx = 0.0f;
+                                phys.vy = 0.0f;
+                            }
+
+                            phys.ax = 0.0f;
+                            phys.ay = 0.0f;
                         }
                         else
                         {
-                            phys.vx = 0.0f;
+                            // Allow a small forward drift during attack so the goblin can still connect
+                            if (absDx > stopDistance - 2.0f)
+                            {
+                                phys.vx = (dx > 0 ? 1.0f : -1.0f) * 40.0f;
+                            }
+                            else
+                            {
+                                phys.vx = 0.0f;
+                            }
+                        
+                            phys.ax = 0.0f;
+                            phys.ay = 0.0f;
                         }
-                    
-                        phys.ax = 0.0f;
-                        phys.ay = 0.0f;
                     
                         // If player moved out of valid attack range on either axis,
                         // resume chase.
@@ -841,6 +957,16 @@ namespace ECS
             components.Has<AIMemoryComponent>(e)
             ? &components.Get<AIMemoryComponent>(e)
             : nullptr;
+
+        if (components.Has<MovementModeComponent>(e))
+        {
+            const auto& mode = components.Get<MovementModeComponent>(e);
+            if (mode.mode == MovementMode::Flying ||
+                mode.mode == MovementMode::Hovering)
+            {
+                return false;
+            }
+        }    
 
         if (!jump.canJump)
             return false;

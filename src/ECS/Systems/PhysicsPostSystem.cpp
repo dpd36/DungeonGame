@@ -1,7 +1,8 @@
 // PhysicsPostSystem.cpp
-#include "ECS/Systems/PhysicsPostSystem.h"
+#include "PhysicsPostSystem.h"
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/MovementModeComponent.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 
 /**
@@ -40,6 +41,13 @@ namespace ECS
             {
                 if (!phys.isGrounded)
                     return;
+
+                if (components.Has<MovementModeComponent>(e))
+                {
+                    const auto& mode = components.Get<MovementModeComponent>(e);
+                    if (mode.mode != MovementMode::Grounded)
+                        return;
+                }
 
                 if (!components.Has<TransformComponent>(e))
                     return;
@@ -89,6 +97,13 @@ namespace ECS
             {
                 if (!phys.isGrounded)
                     return;
+
+                if (components.Has<MovementModeComponent>(e))
+                {
+                    const auto& mode = components.Get<MovementModeComponent>(e);
+                    if (mode.mode != MovementMode::Grounded)
+                        return;
+                }
 
                 if (!components.Has<TransformComponent>(e))
                     return;
