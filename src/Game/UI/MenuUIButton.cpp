@@ -1,6 +1,6 @@
 #include "Game/UI/MenuUIButton.h"
+#include "Game/UI/UITextCache.h"
 #include "ECS/Systems/RendererSystem.h"
-#include "Engine/Rendering/FontSystem.h"
 
 MenuUIButton::MenuUIButton(std::string           label,
                            SDL_Rect              bounds,
@@ -30,24 +30,34 @@ void MenuUIButton::OnRender(Game::RendererSystem* rendererSystem, bool isSelecte
     if (!sdl)
         return;
 
-    const SDL_Color& color = isSelected ? m_highlightedColor : m_normalColor;
-
+    // Background
+    const SDL_Color& bg = isSelected ? m_highlightedColor : m_normalColor;
     SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(sdl, color.r, color.g, color.b, color.a);
+    SDL_SetRenderDrawColor(sdl, bg.r, bg.g, bg.b, bg.a);
     SDL_RenderFillRect(sdl, &m_bounds);
 
-    // Draw a border when selected
-    if (isSelected)
-    {
-        SDL_SetRenderDrawColor(sdl, 200, 200, 255, 255);
-        SDL_RenderDrawRect(sdl, &m_bounds);
-    }
+    // Border
+    SDL_SetRenderDrawColor(sdl, 200, 200, 255, 255);
+    SDL_RenderDrawRect(sdl, &m_bounds);
 
-    // Draw label text via FontSystem if available.
-    Engine::FontSystem* fonts = rendererSystem->GetFontSystem();
-    if (fonts && fonts->HasFont(m_fontId))
-    {
-        SDL_Color textColor{255, 255, 255, 255};
-        fonts->DrawTextCentered(m_fontId, GetLabel(), m_bounds, textColor);
-    }
+    // ---------------------------------------------------------------------
+    // TEXT RENDERING (via UITextCache)
+    // ---------------------------------------------------------------------
+    SDL_Color textColor = isSelected
+        ? SDL_Color{255, 255, 255, 255}
+        : SDL_Color{220, 220, 220, 255};
+
+    // Unique cache key per button + state
+    std::string key = GetLabel();
+    key += isSelected ? "_sel" : "_norm";
+
+    SDL_Texture* tex = UITextCache::Get().GetTexture(
+        key,
+        m_fontId,
+        GetLabel(),
+        textColor
+    );
+
+    if (tex)
+        rendererSystem->DrawTextureCentered(tex, m_bounds);
 }
