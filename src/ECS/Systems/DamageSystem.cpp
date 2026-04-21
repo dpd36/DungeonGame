@@ -121,7 +121,7 @@ namespace ECS
                         {
                             if (m_requestHitstop)
                             {
-                                m_requestHitstop(0.2f);
+                                m_requestHitstop(0.08f);
                             }
 
                             if (components.Has<HitboxComponent>(evt.source))
