@@ -279,13 +279,22 @@ namespace Game
                 AIBlockComponent block{};
                 block.canBlock = true;
                 block.blockChance = 1.0f;
-                block.blockCooldown = 1.0f;
-                block.blockDuration = 0.45f;
+                block.blockCooldown = 1.45f;
+                block.blockDuration = 0.40f;
                 block.minReactionTime = 0.0f;
+
+                block.blockWindup = 0.20f;
+                block.blockRecovery = 0.68f;
+
                 block.cooldownTimer = 0.0f;
+                block.windupTimer = 0.0f;
                 block.activeTimer = 0.0f;
-                block.impactAnimTimer = 0.0f;
+                block.recoveryTimer = 0.0f;
+
                 block.justStartedBlock = false;
+                block.inWindup = false;
+                block.inRecovery = false;
+
                 c.Add<AIBlockComponent>(e, block);
             }
         }

@@ -27,11 +27,19 @@ namespace ECS
         float blockDuration = 0.0f;
         float minReactionTime = 0.0f;
 
+        // Readability tuning
+        float blockWindup = 0.20f;
+        float blockRecovery = 0.68f;
+
         // Runtime state
         float cooldownTimer = 0.0f;
+        float windupTimer = 0.0f;
         float activeTimer = 0.0f;
-        float impactAnimTimer = 0.0f;
+        float recoveryTimer = 0.0f;
+
         bool justStartedBlock = false;
+        bool inWindup = false;
+        bool inRecovery = false;
     };
 }
 
