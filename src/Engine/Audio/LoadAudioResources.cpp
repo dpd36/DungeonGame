@@ -1,17 +1,57 @@
 #include "LoadAudioResources.h"
 #include "AudioRegistry.h"
 #include "AudioManager.h"
-#include "ResourceLoader.h"
 
-bool LoadAudioResources(const std::string& dataRoot, AudioManager& audioManager)
+#include <SDL_mixer.h>
+
+namespace Game
+{
+
+bool LoadAudioResources(const std::string& registryPath,
+                       const std::string& audioFilesBaseDir,
+                       AudioManager& audioManager)
 {
     // Load audio metadata from JSON
-    std::string registryPath = dataRoot + "/AudioRegistry.json";
     if (!AudioRegistry::LoadFromJson(registryPath))
     {
         return false;
     }
 
-    // Convert AudioRegistry metadata into SDL_mixer handles and register with AudioManager
-    return Game::ResourceLoader::LoadAllAudio(audioManager, dataRoot);
+    bool allSuccess = true;
+
+    // Load all SFX
+    const auto& sfxMap = AudioRegistry::GetAllSfx();
+    for (const auto& [id, entry] : sfxMap)
+    {
+        std::string fullPath = audioFilesBaseDir + "/" + entry.path;
+        
+        Mix_Chunk* sfxHandle = Mix_LoadWAV(fullPath.c_str());
+        if (!sfxHandle)
+        {
+            allSuccess = false;
+            continue;
+        }
+
+        audioManager.RegisterSFX(id, static_cast<void*>(sfxHandle));
+    }
+
+    // Load all Music
+    const auto& musicMap = AudioRegistry::GetAllMusic();
+    for (const auto& [id, entry] : musicMap)
+    {
+        std::string fullPath = audioFilesBaseDir + "/" + entry.path;
+        
+        Mix_Music* musicHandle = Mix_LoadMUS(fullPath.c_str());
+        if (!musicHandle)
+        {
+            allSuccess = false;
+            continue;
+        }
+
+        audioManager.RegisterMusic(id, static_cast<void*>(musicHandle));
+    }
+
+    return allSuccess;
 }
+
+} // namespace Game
