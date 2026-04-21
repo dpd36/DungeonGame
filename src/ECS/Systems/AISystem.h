@@ -57,6 +57,8 @@
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/CombatStatsComponent.h"
 #include "ECS/Components/HitboxComponent.h"
+#include "ECS/Components/AIJumpComponent.h"
+#include "Engine/Physics/TilemapCollision.h"
 
 namespace ECS
 {
@@ -65,6 +67,11 @@ namespace ECS
     public:
         // AI is variable‑step logic
         AISystem() : ECS::System(ECS::SystemPhase::Logic) {}
+
+        void SetCollisionOracle(const Game::TilemapCollision* oracle)
+        {
+            m_collision = oracle;
+        }
 
         /**
          * @brief Updates AI behavior for all entities with AIStateComponent.
@@ -90,5 +97,10 @@ namespace ECS
         bool CanSeeTarget(Entity e, ComponentManager& c, Entity target);
         void MoveToward(Entity e, ComponentManager& c, float tx, float ty, float dt);
         void MoveAway(Entity e, ComponentManager& c, float tx, float ty, float dt);
+
+        bool TryTriggerAIJump(Entity e, ComponentManager& c);
+
+    private:
+        const Game::TilemapCollision* m_collision = nullptr;
     };
 }

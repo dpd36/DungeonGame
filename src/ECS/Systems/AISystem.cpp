@@ -13,6 +13,7 @@
 #include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
+#include "ECS/Components/AIJumpComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
 #include "ECS/Components/AITargetComponent.h"
@@ -47,6 +48,40 @@ namespace ECS
             dx = 0.0f;
             dy = 0.0f;
         }
+    }
+
+    static bool IsSolidAtAnyLayer(const Game::TilemapCollision* collision,
+                                  int worldX,
+                                  int worldY)
+    {
+        if (!collision)
+            return false;
+
+        for (std::size_t layer = 0; layer < 3; ++layer)
+        {
+            if (collision->IsSolidAtWorld(layer, worldX, worldY))
+            return true;
+        }
+
+        return false;
+    }
+
+    static float GetFrontFootX(const TransformComponent& tr,
+                               const CollisionComponent* col,
+                               Game::Direction::Type dir)
+    {
+        if (!col)
+            return tr.x;
+
+        const float leftEdge  = tr.x + col->offsetX;
+        const float rightEdge = leftEdge + col->width;
+
+        const bool facingRight =
+        dir == Game::Direction::East ||
+        dir == Game::Direction::NorthEast ||
+        dir == Game::Direction::SouthEast;
+
+        return facingRight ? rightEdge : leftEdge;
     }
 
     void AISystem::Update(EntityRegistry& registry,
@@ -113,6 +148,17 @@ namespace ECS
                     {
                         memory.alerted = false;
                     }
+                }
+
+                // -----------------------------------------------------------------------------
+                // JUMP TIMERS (global, not BT-specific)
+                // -----------------------------------------------------------------------------
+                if (components.Has<AIJumpComponent>(e))
+                {
+                    auto& jump = components.Get<AIJumpComponent>(e);
+
+                    if (jump.cooldownTimer > 0.0f)
+                        jump.cooldownTimer = std::max(0.0f, jump.cooldownTimer - dt);
                 }
 
                 // -----------------------------------------------------------------------------
@@ -262,6 +308,8 @@ namespace ECS
                     return;
                 }
 
+                TryTriggerAIJump(e, components);
+
                 if (ai.behaviorTree == "Skeleton")
                 {
                     Game::SkeletonBehaviorTree::Tick(
@@ -380,7 +428,10 @@ namespace ECS
                         }
 
                         float dx = memory->lastKnownX - tr.x;
+                        float dy = memory->lastKnownY - tr.y;
+
                         constexpr float X_TOLERANCE = 10.0f;
+                        constexpr float Y_TOLERANCE = 24.0f;
                         constexpr float ALERTED_SPEED = 110.0f;
 
                         if (dx > X_TOLERANCE)
@@ -401,7 +452,11 @@ namespace ECS
                         phys.ax = 0.0f;
                         phys.ay = 0.0f;
 
-                        if (std::abs(dx) <= X_TOLERANCE)
+                        // Only disengage after reaching the last known position
+                        // on both axes. If the target was above, keep memory active
+                        // so jump logic can still fire.
+                        if (std::abs(dx) <= X_TOLERANCE &&
+                            std::abs(dy) <= Y_TOLERANCE)
                         {
                             memory->alerted = false;
                             ai.state = AIState::Idle;
@@ -441,10 +496,14 @@ namespace ECS
 
                         const float stopDistance = attackReach + playerHalfWidth + 1.0f;
                         const float absDx = std::abs(dx);
+                        const float absDy = std::abs(dy);
+
+                        constexpr float ATTACK_VERTICAL_TOLERANCE = 48.0f;
 
                         // Stop before colliding with the player.
-                        // Only enter Attack if the attack cooldown has finished.
-                        if (absDx <= stopDistance)
+                        // Only enter Attack if the target is close enough on both
+                        // X and Y axes and the attack cooldown has finished.
+                        if (absDx <= stopDistance && absDy <= ATTACK_VERTICAL_TOLERANCE)
                         {
                             phys.vx = 0.0f;
                             phys.ax = 0.0f;
@@ -481,6 +540,9 @@ namespace ECS
                         {
                             if (memory && memory->alerted)
                             {
+                                // Stay in pursuit mode while memory is active so
+                                // jump logic still has a chance to advance toward
+                                // the last known target position.
                                 ai.state = AIState::Alerted;
                             }
                             else
@@ -500,7 +562,9 @@ namespace ECS
                     case AIState::Attack:
                     {
                         float dx = playerTr.x - tr.x;
+                        float dy = playerTr.y - tr.y;
                         float absDx = std::abs(dx);
+                        float absDy = std::abs(dy);
                     
                         float playerHalfWidth = 10.0f;
                         if (components.Has<HurtboxComponent>(player))
@@ -517,6 +581,7 @@ namespace ECS
                         }
                     
                         const float stopDistance = attackReach + playerHalfWidth + 1.0f;
+                        constexpr float ATTACK_VERTICAL_TOLERANCE = 48.0f;
                     
                         // Allow a small forward drift during attack so the goblin can still connect
                         if (absDx > stopDistance - 2.0f)
@@ -531,8 +596,10 @@ namespace ECS
                         phys.ax = 0.0f;
                         phys.ay = 0.0f;
                     
-                        // If player moved back out of range, resume chase
-                        if (absDx > stopDistance + 4.0f)
+                        // If player moved out of valid attack range on either axis,
+                        // resume chase.
+                        if (absDx > stopDistance + 4.0f ||
+                            absDy > ATTACK_VERTICAL_TOLERANCE)
                         {
                             if (hitbox)
                                 hitbox->active = false;
@@ -582,5 +649,167 @@ namespace ECS
                 }
             }
         );
+    }
+
+    bool AISystem::TryTriggerAIJump(Entity e, ComponentManager& components)
+    {
+        if (!m_collision)
+            return false;
+
+        if (!components.Has<AIJumpComponent>(e) ||
+            !components.Has<TransformComponent>(e) ||
+            !components.Has<PhysicsComponent>(e) ||
+            !components.Has<MovementStatsComponent>(e) ||
+            !components.Has<FacingComponent>(e))
+        {
+            return false;
+        }
+
+        auto& jump  = components.Get<AIJumpComponent>(e);
+        auto& tr    = components.Get<TransformComponent>(e);
+        auto& phys  = components.Get<PhysicsComponent>(e);
+        auto& move  = components.Get<MovementStatsComponent>(e);
+        auto& face  = components.Get<FacingComponent>(e);
+
+        const AIMemoryComponent* memory =
+            components.Has<AIMemoryComponent>(e)
+            ? &components.Get<AIMemoryComponent>(e)
+            : nullptr;
+
+        if (!jump.canJump)
+            return false;
+
+        if (jump.cooldownTimer > 0.0f)
+            return false;
+
+        if (!phys.isGrounded)
+            return false;
+
+        if (components.Has<AIStateComponent>(e))
+        {
+            const auto& ai = components.Get<AIStateComponent>(e);
+
+            if (ai.state == AIState::Attack ||
+                ai.state == AIState::Block)
+            {
+                return false;
+            }
+        }
+
+        if (components.Has<HealthComponent>(e))
+        {
+            const auto& health = components.Get<HealthComponent>(e);
+            if (!health.alive)
+                return false;
+        }
+
+        if (components.Has<PlayerStateComponent>(e))
+        {
+            const auto& state = components.Get<PlayerStateComponent>(e);
+            if (state.state == PlayerState::Knockback ||
+                state.state == PlayerState::Dead)
+            {
+                return false;
+            }
+        }
+
+        const CollisionComponent* col =
+            components.Has<CollisionComponent>(e)
+            ? &components.Get<CollisionComponent>(e)
+            : nullptr;
+
+        const bool facingRight =
+            face.dir == Game::Direction::East ||
+            face.dir == Game::Direction::NorthEast ||
+            face.dir == Game::Direction::SouthEast;
+
+        const float dirSign = facingRight ? 1.0f : -1.0f;
+
+        const float frontFootX = GetFrontFootX(tr, col, face.dir);
+        const float feetY = tr.y + 1.0f;
+
+        // Determine whether the current target is meaningfully above us.
+        float targetY = tr.y;
+        if (memory && memory->alerted)
+            targetY = memory->lastKnownY;
+
+        const float targetAboveBy = tr.y - targetY;
+        const bool targetIsAbove =
+            targetAboveBy >= jump.minJumpUpHeight &&
+            targetAboveBy <= jump.maxJumpUpHeight;
+
+        // ---------------------------------------------------------------------
+        // MODE 1: Jump up to a higher platform if the target is above.
+        // ---------------------------------------------------------------------
+        if (targetIsAbove)
+        {
+            bool foundUpwardLanding = false;
+
+            for (int rise = static_cast<int>(jump.minJumpUpHeight);
+                 rise <= static_cast<int>(jump.maxJumpUpHeight);
+                 rise += 4)
+            {
+                for (int forward = static_cast<int>(jump.minGapWidth);
+                     forward <= static_cast<int>(jump.maxGapWidth);
+                     forward += 4)
+                {
+                    const int landingX = static_cast<int>(frontFootX + dirSign * forward);
+                    const int landingY = static_cast<int>(feetY - rise);
+
+                    // Need a solid landing surface at the higher position.
+                    if (!IsSolidAtAnyLayer(m_collision, landingX, landingY))
+                        continue;
+
+                    // Need empty space in front of the monster so this is an actual
+                    // upward jump opportunity, not just a wall immediately ahead.
+                    const int clearanceX = static_cast<int>(frontFootX + dirSign * 4.0f);
+                    if (IsSolidAtAnyLayer(m_collision, clearanceX, static_cast<int>(feetY)))
+                        continue;
+
+                    foundUpwardLanding = true;
+                    break;
+                }
+
+                if (foundUpwardLanding)
+                    break;
+            }
+
+            if (foundUpwardLanding)
+            {
+                phys.vy = -move.jumpImpulse * 0.35f;
+                phys.isGrounded = false;
+                jump.cooldownTimer = jump.jumpCooldown;
+                return true;
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // MODE 2: Forward gap jump at the current platform height.
+        // ---------------------------------------------------------------------
+        const int ledgeProbeX = static_cast<int>(frontFootX + dirSign * 4.0f);
+        if (IsSolidAtAnyLayer(m_collision, ledgeProbeX, static_cast<int>(feetY)))
+            return false;
+
+        bool foundGapLanding = false;
+        for (int gap = static_cast<int>(jump.minGapWidth);
+             gap <= static_cast<int>(jump.maxGapWidth);
+             gap += 4)
+        {
+            const int landingX = static_cast<int>(frontFootX + dirSign * gap);
+
+            if (IsSolidAtAnyLayer(m_collision, landingX, static_cast<int>(feetY)))
+            {
+                foundGapLanding = true;
+                break;
+            }
+        }
+
+        if (!foundGapLanding)
+            return false;
+
+        phys.vy = -move.jumpImpulse * 0.35f;
+        phys.isGrounded = false;
+        jump.cooldownTimer = jump.jumpCooldown;
+        return true;
     }
 }
