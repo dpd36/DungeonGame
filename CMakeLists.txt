@@ -101,10 +101,15 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/World/WorldGrid.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TileMetadataRegistry.cpp
+
     # Game/UI
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/MainMenuScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/MenuUIButton.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/PauseMenuScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/UIScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/UITextCache.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/ConfirmationDialogScreen.cpp
 
     # Game/System
     ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
@@ -120,6 +125,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadDebugConfig.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoaderHelpers.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSceneLayers.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSystemFonts.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSpriteData.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/SystemLoader.cpp
 
