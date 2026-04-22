@@ -977,22 +977,19 @@ namespace ECS
                         phys.ax = 0.0f;
                         phys.ay = 0.0f;
 
-                        if (components.Has<HitboxComponent>(e))
-                            components.Get<HitboxComponent>(e).active = false;
+                        if (hitbox)
+                            hitbox->active = false;
 
                         if (components.Has<AIBlockComponent>(e))
                         {
                             auto& block = components.Get<AIBlockComponent>(e);
 
-                            // Wind-up finished -> enter active block window.
                             if (block.inWindup && block.windupTimer <= 0.0f)
                             {
                                 block.inWindup = false;
                                 block.activeTimer = block.blockDuration;
                                 block.justStartedBlock = false;
                             }
-
-                            // Active window finished -> enter recovery.
                             else if (!block.inWindup &&
                                      !block.inRecovery &&
                                      block.activeTimer <= 0.0f)
@@ -1000,15 +997,33 @@ namespace ECS
                                 block.inRecovery = true;
                                 block.recoveryTimer = block.blockRecovery;
                             }
-
-                            // Recovery finished -> return to chase.
                             else if (block.inRecovery &&
                                      block.recoveryTimer <= 0.0f)
                             {
                                 block.inRecovery = false;
-                                ai.state = AIState::Chase;
+                                block.justStartedBlock = false;
+
+                                const float dx = playerTr.x - tr.x;
+                                const float absDx = std::abs(dx);
+                                const float stopDistance = ComputeStopDistance(e, player, components);
+
+                                if (absDx <= stopDistance &&
+                                    (!combat || combat->attackTimer <= 0.0f))
+                                {
+                                    ai.state = AIState::Attack;
+                                }
+                                else
+                                {
+                                    ai.state = AIState::Chase;
+                                }
+
                                 ai.stateTimer = 0.0f;
                             }
+                        }
+                        else
+                        {
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
                         }
 
                         break;
