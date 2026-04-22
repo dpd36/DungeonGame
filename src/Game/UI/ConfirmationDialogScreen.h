@@ -24,4 +24,5 @@ public:
 
 private:
     std::string m_message;
+    bool m_initialized = false;
 };

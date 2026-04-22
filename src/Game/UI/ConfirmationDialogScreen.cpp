@@ -25,29 +25,7 @@ ConfirmationDialogScreen::~ConfirmationDialogScreen()
 void ConfirmationDialogScreen::OnEnter()
 {
     Game::DebugOverlay::Get().LogInfo("ConfirmDialog", "Entered");
-
-    const int dialogW = 500;
-    const int dialogH = 260;
-
-    // Buttons
-    const int btnW = 160;
-    const int btnH = 50;
-
-    int screenW = 1280; // centered dynamically in OnRender
-    int startX = screenW / 2 - btnW - 20;
-    int startY = 400;
-
-    AddButton(std::make_shared<MenuUIButton>(
-        "Yes",
-        SDL_Rect{ startX, startY, btnW, btnH },
-        [this]{ if (m_onYes) m_onYes(); }
-    ));
-
-    AddButton(std::make_shared<MenuUIButton>(
-        "No",
-        SDL_Rect{ startX + btnW + 40, startY, btnW, btnH },
-        [this]{ if (m_onNo) m_onNo(); }
-    ));
+    // Buttons are built lazily in OnRender() once the screen size is known.
 }
 
 // ============================================================================
@@ -73,6 +51,32 @@ void ConfirmationDialogScreen::OnRender(Game::RendererSystem* rendererSystem)
 {
     int screenW = 0, screenH = 0;
     rendererSystem->GetLogicalSize(screenW, screenH);
+
+    // ---------------------------------------------------------------------
+    // Lazy initialization: build buttons once we know screen size
+    // ---------------------------------------------------------------------
+    if (!m_initialized)
+    {
+        const int btnW = 160;
+        const int btnH = 50;
+
+        int startX = screenW / 2 - btnW - 20;
+        int startY = screenH / 2 + 50;
+
+        AddButton(std::make_shared<MenuUIButton>(
+            "Yes",
+            SDL_Rect{ startX, startY, btnW, btnH },
+            [this]{ if (m_onYes) m_onYes(); }
+        ));
+
+        AddButton(std::make_shared<MenuUIButton>(
+            "No",
+            SDL_Rect{ startX + btnW + 40, startY, btnW, btnH },
+            [this]{ if (m_onNo) m_onNo(); }
+        ));
+
+        m_initialized = true;
+    }
 
     // ---------------------------------------------------------------------
     // Dim background
