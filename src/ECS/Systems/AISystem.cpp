@@ -526,15 +526,49 @@ namespace ECS
                         }
                         else
                         {
+                            if (!phys.isGrounded)
+                            {
+                                // Preserve committed jump travel while airborne.
+                                const bool facingRight =
+                                    face.dir == Game::Direction::East ||
+                                    face.dir == Game::Direction::NorthEast ||
+                                    face.dir == Game::Direction::SouthEast;
+
+                                phys.vx = facingRight ? ALERTED_SPEED : -ALERTED_SPEED;
+                                phys.ax = 0.0f;
+                                phys.ay = 0.0f;
+                                break;
+                            }
+
                             if (dx > X_TOLERANCE)
                             {
-                                phys.vx = ALERTED_SPEED;
                                 face.dir = Game::Direction::East;
+
+                                if (CanDropFromCurrentLedge(e, components) ||
+                                    !IsAtDropDownLedge(e, components) ||
+                                    CanPerformForwardOrDownwardJump(e, components))
+                                {
+                                    phys.vx = ALERTED_SPEED;
+                                }
+                                else
+                                {
+                                    phys.vx = 0.0f;
+                                }
                             }
                             else if (dx < -X_TOLERANCE)
                             {
-                                phys.vx = -ALERTED_SPEED;
                                 face.dir = Game::Direction::West;
+
+                                if (CanDropFromCurrentLedge(e, components) ||
+                                    !IsAtDropDownLedge(e, components) ||
+                                    CanPerformForwardOrDownwardJump(e, components))
+                                {
+                                    phys.vx = -ALERTED_SPEED;
+                                }
+                                else
+                                {
+                                    phys.vx = 0.0f;
+                                }
                             }
                             else
                             {
@@ -656,15 +690,49 @@ namespace ECS
                         }
                         else
                         {
+                            if (!phys.isGrounded)
+                            {
+                                // Preserve committed jump travel while airborne.
+                                const bool facingRight =
+                                    face.dir == Game::Direction::East ||
+                                    face.dir == Game::Direction::NorthEast ||
+                                    face.dir == Game::Direction::SouthEast;
+
+                                phys.vx = facingRight ? CHASE_SPEED : -CHASE_SPEED;
+                                phys.ax = 0.0f;
+                                phys.ay = 0.0f;
+                                break;
+                            }
+
                             if (dx > X_TOLERANCE)
                             {
-                                phys.vx = CHASE_SPEED;
                                 face.dir = Game::Direction::East;
+
+                                if (CanDropFromCurrentLedge(e, components) ||
+                                    !IsAtDropDownLedge(e, components) ||
+                                    CanPerformForwardOrDownwardJump(e, components))
+                                {
+                                    phys.vx = CHASE_SPEED;
+                                }
+                                else
+                                {
+                                    phys.vx = 0.0f;
+                                }
                             }
                             else if (dx < -X_TOLERANCE)
                             {
-                                phys.vx = -CHASE_SPEED;
                                 face.dir = Game::Direction::West;
+
+                                if (CanDropFromCurrentLedge(e, components) ||
+                                    !IsAtDropDownLedge(e, components) ||
+                                    CanPerformForwardOrDownwardJump(e, components))
+                                {
+                                    phys.vx = -CHASE_SPEED;
+                                }
+                                else
+                                {
+                                    phys.vx = 0.0f;
+                                }
                             }
                             else
                             {
