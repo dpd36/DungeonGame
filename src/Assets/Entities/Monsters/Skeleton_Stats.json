@@ -116,8 +116,7 @@
   
       "AIState": {
         "state": "Idle",
-        "stateTimer": 0.0,
-        "behaviorTree": "Skeleton"
+        "stateTimer": 0.0
       },
   
       "AIVision": {

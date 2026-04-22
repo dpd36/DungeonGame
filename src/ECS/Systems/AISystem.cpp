@@ -1,6 +1,7 @@
 /**
  * @file AISystem.cpp
- * @brief Implementation of entity‑driven AI behavior (Idle, Patrol, Chase, Attack, Flee).
+ * @brief Implementation of universal entity-driven AI behavior
+ *        (Dead, Knockback, Block, MeleeAttack, RangedAttack, Chase, Alerted, Patrol, Idle, Flee).
  */
 
 #include "AISystem.h"
@@ -12,6 +13,7 @@
 #include "ECS/Components/PlayerTag.h"
 #include "ECS/Components/EnemyTag.h"
 
+#include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/AIMemoryComponent.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIRangedComponent.h"
@@ -25,9 +27,7 @@
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/CollisionComponent.h"
-#include "ECS/Components/PlayerStateComponent.h"
 
-#include "Game/AI/SkeletonBehaviorTree.h"
 #include "Game/World/SpawnRequest.h"
 
 #include "Engine/Rendering/Direction.h"
@@ -95,6 +95,67 @@ namespace ECS
 
         return movementMode->mode == MovementMode::Flying ||
                movementMode->mode == MovementMode::Hovering;
+    }
+
+    static bool IsPlayerAttackIncoming(Entity player,
+                                       ComponentManager& components)
+    {
+        if (!components.Has<PlayerStateComponent>(player))
+            return false;
+
+            const auto& state = components.Get<PlayerStateComponent>(player);
+            return state.state == PlayerState::Attack;
+    }
+
+    static bool IsFacingIncomingAttack(Entity self,
+                                       Entity player,
+                                       ComponentManager& components)
+    {
+        if (!components.Has<TransformComponent>(self) ||
+            !components.Has<TransformComponent>(player) ||
+            !components.Has<FacingComponent>(self))
+        {
+            return false;
+        }
+
+        const auto& selfTr   = components.Get<TransformComponent>(self);
+        const auto& playerTr = components.Get<TransformComponent>(player);
+        const auto& facing   = components.Get<FacingComponent>(self);
+
+        const float dx = playerTr.x - selfTr.x;
+
+        if (dx >= 0.0f)
+        {
+            return facing.dir == Game::Direction::East ||
+            facing.dir == Game::Direction::NorthEast ||
+            facing.dir == Game::Direction::SouthEast;
+        }
+
+        return facing.dir == Game::Direction::West ||
+        facing.dir == Game::Direction::NorthWest ||
+        facing.dir == Game::Direction::SouthWest;
+    }
+
+    static float ComputeStopDistance(Entity self,
+                                        Entity player,
+                                        ComponentManager& components)
+    {
+        float playerHalfWidth = 10.0f;
+        if (components.Has<HurtboxComponent>(player))
+        {
+            const auto& playerHurt = components.Get<HurtboxComponent>(player);
+            playerHalfWidth = playerHurt.width * 0.5f;
+        }
+
+        float attackReach = 40.0f;
+        if (components.Has<HitboxComponent>(self))
+        {
+            const auto& hitbox = components.Get<HitboxComponent>(self);
+            attackReach = std::max(std::abs(hitbox.offsetX),
+                                   std::abs(hitbox.offsetX + hitbox.width));
+        }
+
+        return attackReach + playerHalfWidth - 6.0f;
     }
 
     void AISystem::Update(EntityRegistry& registry,
@@ -310,22 +371,6 @@ namespace ECS
                     }
                 }
 
-                if (components.Has<PlayerStateComponent>(e))
-                {
-                    auto& state = components.Get<PlayerStateComponent>(e);
-
-                    if (state.state == PlayerState::Knockback)
-                    {
-                        phys.ax = 0.0f;
-                        phys.ay = 0.0f;
-
-                        if (hitbox)
-                            hitbox->active = false;
-
-                        return;
-                    }
-                }
-
                 // If the enemy is in hurt cooldown / invulnerability, do not let AI
                 // overwrite knockback movement this frame.
                 if (combat && (combat->hurtCooldown > 0.0f || combat->invincibilityTimer > 0.0f))
@@ -344,12 +389,43 @@ namespace ECS
                     TryTriggerAIJump(e, components);
                 }
 
-                if (ai.behaviorTree == "Skeleton")
+                // ------------------------------------------------------------
+                // UNIVERSAL BLOCK ENTRY
+                // ------------------------------------------------------------
+                if (components.Has<AIBlockComponent>(e))
                 {
-                    Game::SkeletonBehaviorTree::Tick(
-                        e, player, registry, components, dt
-                    );
-                    return;
+                    auto& block = components.Get<AIBlockComponent>(e);
+
+                    const float dxToPlayer = playerTr.x - tr.x;
+                    const float absDxToPlayer = std::abs(dxToPlayer);
+                    const float stopDistance = ComputeStopDistance(e, player, components);
+
+                    if (block.canBlock &&
+                        ai.state != AIState::Block &&
+                        block.cooldownTimer <= 0.0f &&
+                        IsPlayerAttackIncoming(player, components) &&
+                        IsFacingIncomingAttack(e, player, components) &&
+                        absDxToPlayer <= stopDistance)
+                    {
+                        phys.vx = 0.0f;
+                        phys.ax = 0.0f;
+                        phys.ay = 0.0f;
+
+                        if (hitbox)
+                            hitbox->active = false;
+
+                        ai.state = AIState::Block;
+                        ai.stateTimer = 0.0f;
+
+                        block.cooldownTimer = block.blockCooldown;
+                        block.windupTimer = block.blockWindup;
+                        block.activeTimer = 0.0f;
+                        block.recoveryTimer = 0.0f;
+
+                        block.inWindup = true;
+                        block.inRecovery = false;
+                        block.justStartedBlock = true;
+                    }
                 }
 
                 // ------------------------------------------------------------
@@ -810,7 +886,7 @@ namespace ECS
                         }
                         else
                         {
-                            // Allow a small forward drift during attack so the goblin can still connect
+                            // Allow a small forward drift during attack so grounded melee enemies can still connect
                             if (absDx > stopDistance - 2.0f)
                             {
                                 phys.vx = (dx > 0 ? 1.0f : -1.0f) * 12.0f;
@@ -901,22 +977,19 @@ namespace ECS
                         phys.ax = 0.0f;
                         phys.ay = 0.0f;
 
-                        if (components.Has<HitboxComponent>(e))
-                            components.Get<HitboxComponent>(e).active = false;
+                        if (hitbox)
+                            hitbox->active = false;
 
                         if (components.Has<AIBlockComponent>(e))
                         {
                             auto& block = components.Get<AIBlockComponent>(e);
 
-                            // Wind-up finished -> enter active block window.
                             if (block.inWindup && block.windupTimer <= 0.0f)
                             {
                                 block.inWindup = false;
                                 block.activeTimer = block.blockDuration;
                                 block.justStartedBlock = false;
                             }
-
-                            // Active window finished -> enter recovery.
                             else if (!block.inWindup &&
                                      !block.inRecovery &&
                                      block.activeTimer <= 0.0f)
@@ -924,15 +997,33 @@ namespace ECS
                                 block.inRecovery = true;
                                 block.recoveryTimer = block.blockRecovery;
                             }
-
-                            // Recovery finished -> return to chase.
                             else if (block.inRecovery &&
                                      block.recoveryTimer <= 0.0f)
                             {
                                 block.inRecovery = false;
-                                ai.state = AIState::Chase;
+                                block.justStartedBlock = false;
+
+                                const float dx = playerTr.x - tr.x;
+                                const float absDx = std::abs(dx);
+                                const float stopDistance = ComputeStopDistance(e, player, components);
+
+                                if (absDx <= stopDistance &&
+                                    (!combat || combat->attackTimer <= 0.0f))
+                                {
+                                    ai.state = AIState::Attack;
+                                }
+                                else
+                                {
+                                    ai.state = AIState::Chase;
+                                }
+
                                 ai.stateTimer = 0.0f;
                             }
+                        }
+                        else
+                        {
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
                         }
 
                         break;
@@ -1096,16 +1187,6 @@ namespace ECS
             const auto& health = components.Get<HealthComponent>(e);
             if (!health.alive)
                 return false;
-        }
-
-        if (components.Has<PlayerStateComponent>(e))
-        {
-            const auto& state = components.Get<PlayerStateComponent>(e);
-            if (state.state == PlayerState::Knockback ||
-                state.state == PlayerState::Dead)
-            {
-                return false;
-            }
         }
 
         const CollisionComponent* col =
