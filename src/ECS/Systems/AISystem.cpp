@@ -1182,32 +1182,209 @@ namespace ECS
         }
 
         // ---------------------------------------------------------------------
-        // MODE 2: Forward gap jump at the current platform height.
+        // MODE 2: Forward jump to a same-height or lower landing.
         // ---------------------------------------------------------------------
         const int ledgeProbeX = static_cast<int>(frontFootX + dirSign * 4.0f);
         if (IsSolidAtAnyLayer(m_collision, ledgeProbeX, static_cast<int>(feetY)))
             return false;
 
-        bool foundGapLanding = false;
+        bool foundForwardLanding = false;
+
         for (int gap = static_cast<int>(jump.minGapWidth);
              gap <= static_cast<int>(jump.maxGapWidth);
              gap += 4)
         {
             const int landingX = static_cast<int>(frontFootX + dirSign * gap);
 
+            // Same-height landing
             if (IsSolidAtAnyLayer(m_collision, landingX, static_cast<int>(feetY)))
             {
-                foundGapLanding = true;
+                foundForwardLanding = true;
                 break;
             }
+
+            // Lower landing
+            for (int drop = static_cast<int>(jump.minJumpDownHeight);
+                 drop <= static_cast<int>(jump.maxJumpDownHeight);
+                 drop += 4)
+            {
+                const int landingY = static_cast<int>(feetY + drop);
+
+                if (IsSolidAtAnyLayer(m_collision, landingX, landingY))
+                {
+                    foundForwardLanding = true;
+                    break;
+                }
+            }
+
+            if (foundForwardLanding)
+                break;
         }
 
-        if (!foundGapLanding)
+        if (!foundForwardLanding)
             return false;
 
         phys.vy = -move.jumpImpulse * 0.35f;
         phys.isGrounded = false;
         jump.cooldownTimer = jump.jumpCooldown;
         return true;
+    }
+
+    bool AISystem::CanPerformForwardOrDownwardJump(Entity e, ComponentManager& components) const
+    {
+        if (!components.Has<AIJumpComponent>(e) ||
+            !components.Has<TransformComponent>(e) ||
+            !components.Has<PhysicsComponent>(e) ||
+            !components.Has<FacingComponent>(e))
+        {
+            return false;
+        }
+
+        const auto& jump = components.Get<AIJumpComponent>(e);
+        const auto& phys = components.Get<PhysicsComponent>(e);
+
+        if (!jump.canJump || !phys.isGrounded || jump.cooldownTimer > 0.0f)
+            return false;
+
+        // IMPORTANT:
+        // We DO NOT modify state here.
+        // We only check if a jump WOULD be triggered.
+        // So call the same detection logic WITHOUT committing the jump.
+
+        // Easiest safe way:
+        // duplicate only the detection portion (not the impulse part)
+
+        const auto& tr   = components.Get<TransformComponent>(e);
+        const auto& face = components.Get<FacingComponent>(e);
+
+        const CollisionComponent* col =
+            components.Has<CollisionComponent>(e)
+            ? &components.Get<CollisionComponent>(e)
+            : nullptr;
+
+        const bool facingRight =
+            face.dir == Game::Direction::East ||
+            face.dir == Game::Direction::NorthEast ||
+            face.dir == Game::Direction::SouthEast;
+
+        const float dirSign = facingRight ? 1.0f : -1.0f;
+        const float frontFootX = GetFrontFootX(tr, col, face.dir);
+        const float feetY = tr.y + 1.0f;
+
+        // Must be at a ledge
+        const int ledgeProbeX = static_cast<int>(frontFootX + dirSign * 4.0f);
+        if (IsSolidAtAnyLayer(m_collision, ledgeProbeX, static_cast<int>(feetY)))
+            return false;
+
+        // Same-height or lower landing
+        for (int gap = static_cast<int>(jump.minGapWidth);
+            gap <= static_cast<int>(jump.maxGapWidth);
+            gap += 4)
+        {
+            const int landingX = static_cast<int>(frontFootX + dirSign * gap);
+
+            // Same-height
+            if (IsSolidAtAnyLayer(m_collision, landingX, static_cast<int>(feetY)))
+                return true;
+
+            // Lower landing
+            for (int drop = static_cast<int>(jump.minJumpDownHeight);
+                drop <= static_cast<int>(jump.maxJumpDownHeight);
+                drop += 4)
+            {
+                const int landingY = static_cast<int>(feetY + drop);
+
+                if (IsSolidAtAnyLayer(m_collision, landingX, landingY))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool AISystem::CanDropFromCurrentLedge(Entity e, ComponentManager& components) const
+    {
+        if (!components.Has<AIDropDownComponent>(e) ||
+            !components.Has<TransformComponent>(e) ||
+            !components.Has<PhysicsComponent>(e) ||
+            !components.Has<FacingComponent>(e))
+        {
+            return false;
+        }
+
+        const auto& drop = components.Get<AIDropDownComponent>(e);
+        const auto& tr   = components.Get<TransformComponent>(e);
+        const auto& phys = components.Get<PhysicsComponent>(e);
+
+        if (!drop.canDropDown)
+            return false;
+
+        if (!phys.isGrounded)
+            return false;
+
+        if (components.Has<MovementModeComponent>(e))
+        {
+            const auto& mode = components.Get<MovementModeComponent>(e);
+            if (mode.mode == MovementMode::Flying ||
+                mode.mode == MovementMode::Hovering)
+            {
+                return false;
+            }
+        }
+
+        const AIMemoryComponent* memory =
+            components.Has<AIMemoryComponent>(e)
+            ? &components.Get<AIMemoryComponent>(e)
+            : nullptr;
+
+        if (!memory || !memory->alerted)
+            return false;
+
+        const float targetBelowBy = memory->lastKnownY - tr.y;
+        if (targetBelowBy <= 0.0f)
+            return false;
+
+        if (!IsAtDropDownLedge(e, components))
+            return false;
+
+        // Dropdown is fallback-only: if jump traversal can solve it,
+        // do NOT allow walk-off.
+        if (CanPerformForwardOrDownwardJump(e, components))
+            return false;
+
+        return true;
+    }
+
+    bool AISystem::IsAtDropDownLedge(Entity e, ComponentManager& components) const
+    {
+        if (!m_collision)
+            return false;
+
+        if (!components.Has<TransformComponent>(e) ||
+            !components.Has<FacingComponent>(e))
+        {
+            return false;
+        }
+
+        const auto& tr   = components.Get<TransformComponent>(e);
+        const auto& face = components.Get<FacingComponent>(e);
+
+        const CollisionComponent* col =
+            components.Has<CollisionComponent>(e)
+            ? &components.Get<CollisionComponent>(e)
+            : nullptr;
+
+        const float frontFootX = GetFrontFootX(tr, col, face.dir);
+
+        const bool facingRight =
+            face.dir == Game::Direction::East ||
+            face.dir == Game::Direction::NorthEast ||
+            face.dir == Game::Direction::SouthEast;
+
+        const float dirSign = facingRight ? 1.0f : -1.0f;
+        const float feetY = tr.y + 1.0f;
+
+        const int ledgeProbeX = static_cast<int>(frontFootX + dirSign * 4.0f);
+        return !IsSolidAtAnyLayer(m_collision, ledgeProbeX, static_cast<int>(feetY));
     }
 }
