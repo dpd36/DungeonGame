@@ -47,7 +47,9 @@
 #include "Game/System/SystemLoader/LoadSceneLayers.h"
 #include "Game/System/SystemLoader/LoadSystemFonts.h"
 #include "Game/System/SystemLoader/LoadBackdrops.h"
+#include "Game/System/SystemLoader/LoadAudioResources.h"
 
+#include "Engine/Audio/AudioManager.h"
 #include "Engine/Rendering/TextureManager.h"
 #include "Engine/Rendering/FontSystem.h"
 #include "Engine/Core/Logging/Log.h"
@@ -86,7 +88,8 @@ namespace Game
     // -------------------------------------------------------------------------
     // Initialize
     // -------------------------------------------------------------------------
-    bool SystemLoader::Initialize(const std::string& metadataFileRoot)
+    bool SystemLoader::Initialize(const std::string& metadataFileRoot,
+                              Game::AudioManager& audioManager)
     {
         Log::Info("SystemLoader", "Initializing asset systems…");
 
@@ -216,7 +219,24 @@ namespace Game
         }
 
         // ---------------------------------------------------------------------
-        // 8. Debug configuration
+        // 8. Load audio resources (registry + SDL_mixer handles)
+        // ---------------------------------------------------------------------
+        {
+            const std::string audioRegistryPath = JoinPath(registryRoot, "AudioRegistry.json");
+            const std::string audioFilesBaseDir = JoinPath(dataRoot, "Audio");
+
+            if (!LoadAudioResources(audioRegistryPath, audioFilesBaseDir, audioManager))
+            {
+                Log::Error("SystemLoader",
+                        "Failed to load audio resources from '%s' and '%s'",
+                        audioRegistryPath.c_str(),
+                        audioFilesBaseDir.c_str());
+                return false;
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 9. Debug configuration
         // ---------------------------------------------------------------------
         if (!LoadDebugConfig(debugRoot))
         {
