@@ -262,10 +262,7 @@ namespace ECS
                     float dy = playerTr.y - tr.y;
                     float dist2 = dx * dx + dy * dy;
 
-                    constexpr float VISION_VERTICAL_TOLERANCE = 48.0f;
-
-                    if (dist2 <= vision->radius * vision->radius &&
-                        std::abs(dy) <= VISION_VERTICAL_TOLERANCE)
+                    if (dist2 <= vision->radius * vision->radius)
                     {
                         seesPlayer = true;
                         vision->loseSightTimer = 0.0f;
