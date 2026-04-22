@@ -253,6 +253,24 @@ namespace Game
             }
         }
 
+        if (!c.Has<AIDropDownComponent>(e))
+        {
+            AIDropDownComponent drop{};
+            drop.canDropDown = false;
+            c.Add<AIDropDownComponent>(e, drop);
+        }
+
+        if (c.Has<AIDropDownComponent>(e) && c.Has<EnemyTag>(e))
+        {
+            auto& drop = c.Get<AIDropDownComponent>(e);
+            const auto& tag = c.Get<EnemyTag>(e);
+
+            if (tag.baseType == "Goblin" || tag.baseType == "Skeleton")
+            {
+                drop.canDropDown = true;
+            }
+        }
+
         if (!c.Has<AIBlockComponent>(e) &&
         c.Has<EnemyTag>(e))
         {
