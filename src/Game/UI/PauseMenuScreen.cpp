@@ -24,31 +24,7 @@ PauseMenuScreen::~PauseMenuScreen()
 void PauseMenuScreen::OnEnter()
 {
     Game::DebugOverlay::Get().LogInfo("PauseMenuScreen", "PauseMenuScreen entered");
-
-    const int screenW = 1280; // centered dynamically in OnRender
-    const int itemW   = 300;
-    const int itemH   = 60;
-
-    int startX = screenW / 2 - itemW / 2;
-    int startY = 300;
-
-    AddButton(std::make_shared<MenuUIButton>(
-        "Resume",
-        SDL_Rect{ startX, startY +   0, itemW, itemH },
-        [this]{ if (m_onResume) m_onResume(); }
-    ));
-
-    AddButton(std::make_shared<MenuUIButton>(
-        "Settings",
-        SDL_Rect{ startX, startY +  80, itemW, itemH },
-        [this]{ if (m_onSettings) m_onSettings(); }
-    ));
-
-    AddButton(std::make_shared<MenuUIButton>(
-        "Quit to Main Menu",
-        SDL_Rect{ startX, startY + 160, itemW, itemH },
-        [this]{ if (m_onQuitToMain) m_onQuitToMain(); }
-    ));
+    // Buttons are built lazily in OnRender() once the screen size is known.
 }
 
 // ============================================================================
@@ -74,6 +50,38 @@ void PauseMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
 {
     int screenW = 0, screenH = 0;
     rendererSystem->GetLogicalSize(screenW, screenH);
+
+    // ---------------------------------------------------------------------
+    // Lazy initialization: build buttons AFTER we know screen size
+    // ---------------------------------------------------------------------
+    if (!m_initialized)
+    {
+        const int itemW = 300;
+        const int itemH = 60;
+
+        int startX = (screenW - itemW) / 2;
+        int startY = 300;
+
+        AddButton(std::make_shared<MenuUIButton>(
+            "Resume",
+            SDL_Rect{ startX, startY +   0, itemW, itemH },
+            [this]{ if (m_onResume) m_onResume(); }
+        ));
+
+        AddButton(std::make_shared<MenuUIButton>(
+            "Settings",
+            SDL_Rect{ startX, startY +  80, itemW, itemH },
+            [this]{ if (m_onSettings) m_onSettings(); }
+        ));
+
+        AddButton(std::make_shared<MenuUIButton>(
+            "Quit to Main Menu",
+            SDL_Rect{ startX, startY + 160, itemW, itemH },
+            [this]{ if (m_onQuitToMain) m_onQuitToMain(); }
+        ));
+
+        m_initialized = true;
+    }
 
     // ---------------------------------------------------------------------
     // Dim the background (pause overlay effect)

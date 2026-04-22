@@ -21,4 +21,7 @@ public:
     std::function<void()> m_onResume;
     std::function<void()> m_onSettings;
     std::function<void()> m_onQuitToMain;
+
+private:
+    bool m_initialized = false;
 };
