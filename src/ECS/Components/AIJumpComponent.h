@@ -24,6 +24,10 @@ namespace ECS
         float minJumpUpHeight = 16.0f;
         float maxJumpUpHeight = 128.0f;
 
+        // Downward landing-jump tuning
+        float minJumpDownHeight = 16.0f;
+        float maxJumpDownHeight = 160.0f;
+
         // Runtime state
         float cooldownTimer = 0.0f;
     };

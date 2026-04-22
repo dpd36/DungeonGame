@@ -360,6 +360,9 @@ namespace ECS
                 if (overlapX <= 0.0f || overlapY <= 0.0f)
                     continue;
 
+                if (overlapX >= overlapY)
+                    continue;
+
                 if (left < tileLeft)
                     transform.x -= overlapX;
                 else
