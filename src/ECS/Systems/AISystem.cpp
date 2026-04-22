@@ -400,12 +400,14 @@ namespace ECS
                     const float absDxToPlayer = std::abs(dxToPlayer);
                     const float stopDistance = ComputeStopDistance(e, player, components);
 
+                    const bool playerAttackIncoming = IsPlayerAttackIncoming(player, components);
+
                     if (block.canBlock &&
                         ai.state != AIState::Block &&
                         block.cooldownTimer <= 0.0f &&
-                        IsPlayerAttackIncoming(player, components) &&
+                        playerAttackIncoming &&
                         IsFacingIncomingAttack(e, player, components) &&
-                        absDxToPlayer <= stopDistance)
+                        absDxToPlayer <= stopDistance + 6.0f)
                     {
                         phys.vx = 0.0f;
                         phys.ax = 0.0f;
@@ -955,6 +957,8 @@ namespace ECS
                             break;
                         }
 
+                        // Fire once on entry to RangedAttack, then let AnimationSystem
+                        // return the AI to Chase when the non-looping shoot animation ends.
                         if (ranged->cooldownTimer <= 0.0f)
                         {
                             if (TryFireProjectile(e, player, registry, components))
@@ -963,10 +967,9 @@ namespace ECS
                             }
                         }
 
-                        ai.state = AIState::Chase;
-                        ai.stateTimer = 0.0f;
                         break;
                     }
+                
 
                     // --------------------------------------------------------
                     // BLOCK
