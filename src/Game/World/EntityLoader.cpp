@@ -464,7 +464,6 @@ else
         }
 
         comp.stateTimer = j.value("stateTimer", 0.0f);
-        comp.behaviorTree = j.value("behaviorTree", "");
 
         m_components.Add<AIStateComponent>(e, comp);
     }
