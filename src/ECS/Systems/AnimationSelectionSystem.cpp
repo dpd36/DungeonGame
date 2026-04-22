@@ -273,59 +273,6 @@ namespace ECS
                     }
 
                     // ------------------------------------------------------------
-                    // GLOBAL ENEMY DEATH / KNOCKBACK OVERRIDES
-                    // ------------------------------------------------------------
-                    if (components.Has<HealthComponent>(e))
-                    {
-                        const auto& health = components.Get<HealthComponent>(e);
-                        if (!health.alive)
-                        {
-                            ApplyFirstAvailable(sprite, {
-                                "death_" + dirSuffix
-                            });
-                            return;
-                        }
-                    }
-
-                    const bool knockbackAnimInProgress =
-                        (sprite.currentAnimation == "knockback_" + dirSuffix ||
-                         sprite.currentAnimation == "hit_" + dirSuffix) &&
-                        sprite.sheet &&
-                        !sprite.sheet->loop &&
-                        sprite.currentFrame < static_cast<int>(sprite.sheet->frames.size()) - 1;
-
-                    if (knockbackAnimInProgress)
-                    {
-                        return;
-                    }
-
-                    if (components.Has<CombatStatsComponent>(e))
-                    {
-                        const auto& combat = components.Get<CombatStatsComponent>(e);
-
-                        bool delaySkeletonKnockbackAnim = false;
-
-                        if (components.Has<EnemyTag>(e))
-                        {
-                            const auto& tag = components.Get<EnemyTag>(e);
-                            if (tag.baseType == "Skeleton")
-                            {
-                                // Let the initial physical shove read first,
-                                // then begin the authored knockback animation.
-                                delaySkeletonKnockbackAnim = combat.hurtCooldown > 0.10f;
-                            }
-
-                        if (combat.hurtCooldown > 0.0f && !delaySkeletonKnockbackAnim)
-                        {
-                            ApplyFirstAvailable(sprite, {
-                                "knockback_" + dirSuffix,
-                                "hit_" + dirSuffix
-                            });
-                            return;
-                        }
-                    }
-
-                    // ------------------------------------------------------------
                     // DETERMINISTIC AI STATE -> ANIMATION MAPPING
                     // ------------------------------------------------------------
                     const float speed = phys ? std::abs(phys->vx) : 0.0f;
