@@ -9,44 +9,9 @@
 #include "Game/World/GameLoader.h"
 #include "Game/World/EntityLoader.h"
 #include "Engine/Paths.h"
+#include "Engine/Audio/AudioManager.h"
 
 #include "Game/World/Generation/LevelGenerator.h"
-
-/* static void RunLevelGeneratorDeterminismTest()
-{
-    const std::string biome = "Dungeon";
-    const int seed = 1; // fixed seed for testing
-
-    Game::LevelGenerator gen(
-        46, // levelWidth in pixels? adjust if your ctor expects your current config
-        16, // levelHeight
-        46,  // chunkWidth in tiles? verify these args
-        16,  // chunkHeight in tiles? verify these args
-        32   // tileSize
-    );
-
-    gen.SetDebug(false);
-
-    for (int run = 1; run <= 3; ++run)
-    {
-        auto out = gen.Generate(biome, seed);
-
-        std::cout << "=== Determinism Run " << run << " ===\n";
-        std::cout << "seed=" << out.seed << "\n";
-        std::cout << "biome=" << out.biome << "\n";
-        std::cout << "tilemap=" << out.tilemap.GetWidth()
-                  << "x" << out.tilemap.GetHeight() << "\n";
-        std::cout << "spawn_count=" << out.spawns.size() << "\n";
-
-        for (const auto& s : out.spawns)
-        {
-            std::cout << "spawn " << s.entityId
-                      << " @ (" << s.gridX << "," << s.gridY << ")\n";
-        }
-
-        std::cout << "\n";
-    }
-} */
 
 int main(int argc, char* argv[])
 {
@@ -61,14 +26,20 @@ int main(int argc, char* argv[])
     }
 
     // ---------------------------------------------------------
-    // SYSTEM LOADER (loads all metadata: tilesets, entities, chunks)
+    // AUDIO MANAGER (owned by GameControlLoop, but created here)
+    // ---------------------------------------------------------
+    Game::AudioManager audioManager;
+
+    // ---------------------------------------------------------
+    // SYSTEM LOADER (loads all metadata: tilesets, entities, chunks, audio)
     // ---------------------------------------------------------
     Game::SystemLoader systemLoader(engineRenderer.GetTextureManager());
 
     std::cout << "Initializing SystemLoader...\n";
     std::string metadataRoot = GetProjectPath("src/Assets");
 
-    if (!systemLoader.Initialize(metadataRoot))
+    // NEW: SystemLoader now requires audioManager
+    if (!systemLoader.Initialize(metadataRoot, audioManager))
     {
         std::cerr << "SystemLoader initialization failed\n";
         return 1;
@@ -129,4 +100,3 @@ int main(int argc, char* argv[])
 
     return 0;
 }
-
