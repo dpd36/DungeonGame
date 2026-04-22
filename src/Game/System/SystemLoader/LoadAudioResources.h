@@ -15,19 +15,20 @@ namespace Game
      * --------
      * LoadAudioResources performs the complete audio loading pipeline:
      * 1. Loads AudioRegistry.json from the provided path
-     * 2. Iterates all SFX entries, loads files via Mix_LoadWAV(), registers with AudioManager
-     * 3. Iterates all music entries, loads files via Mix_LoadMUS(), registers with AudioManager
+     * 2. Iterates all SFX entries, loads files via SDL_mixer, registers with AudioManager
+     * 3. Iterates all music entries, loads files via SDL_mixer, registers with AudioManager
      *
      * RESPONSIBILITIES
      * -----------------
      * - Load JSON registry metadata
      * - Iterate registry entries
-     * - Load audio files via SDL_mixer (Mix_LoadWAV, Mix_LoadMUS)
+     * - Build full paths from base dir + registry-relative paths
+     * - Load audio files via SDL_mixer
      * - Register SDL_mixer handles with AudioManager
      *
      * NOT RESPONSIBILITIES
      * ----------------------
-     * - Path resolution (SystemLoader provides absolute paths)
+     * - Choosing base directories (SystemLoader provides absolute roots)
      * - Metadata storage (AudioRegistry owns the registry)
      *
      * @param registryPath Absolute path to AudioRegistry.json (resolved by SystemLoader)
@@ -37,6 +38,6 @@ namespace Game
      * ============================================================================
      */
     bool LoadAudioResources(const std::string& registryPath,
-                           const std::string& audioFilesBaseDir,
-                           AudioManager& audioManager);
+                            const std::string& audioFilesBaseDir,
+                            AudioManager& audioManager);
 } // namespace Game

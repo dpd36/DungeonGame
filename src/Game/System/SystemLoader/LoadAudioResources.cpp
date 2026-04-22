@@ -1,33 +1,49 @@
 #include "Game/System/SystemLoader/LoadAudioResources.h"
+
 #include "Engine/Resources/AudioRegistry.h"
 #include "Engine/Audio/AudioManager.h"
+#include "Engine/Paths.h"
 
 #include <SDL_mixer.h>
+#include <string>
 
 namespace Game
 {
+namespace
+{
+    Mix_Chunk* LoadSfxFile(const std::string& fullPath)
+    {
+        return Mix_LoadWAV(fullPath.c_str());
+    }
+
+    Mix_Music* LoadMusicFile(const std::string& fullPath)
+    {
+        return Mix_LoadMUS(fullPath.c_str());
+    }
+} // anonymous namespace
 
 bool LoadAudioResources(const std::string& registryPath,
-                       const std::string& audioFilesBaseDir,
-                       AudioManager& audioManager)
+                        const std::string& audioFilesBaseDir,
+                        AudioManager& audioManager)
 {
-    // Load audio metadata from JSON
+    // 1. Load audio metadata from JSON into AudioRegistry
     if (!AudioRegistry::LoadFromJson(registryPath))
     {
+        // Optional: log failure here
         return false;
     }
 
     bool allSuccess = true;
 
-    // Load all SFX
+    // 2. Load all SFX
     const auto& sfxMap = AudioRegistry::GetAllSfx();
     for (const auto& [id, entry] : sfxMap)
     {
-        std::string fullPath = audioFilesBaseDir + "/" + entry.path;
-        
-        Mix_Chunk* sfxHandle = Mix_LoadWAV(fullPath.c_str());
+        const std::string fullPath = JoinPath(audioFilesBaseDir, entry.path);
+        Mix_Chunk* sfxHandle = LoadSfxFile(fullPath);
         if (!sfxHandle)
         {
+            // Optional: log Mix_GetError() here
             allSuccess = false;
             continue;
         }
@@ -35,15 +51,16 @@ bool LoadAudioResources(const std::string& registryPath,
         audioManager.RegisterSFX(id, static_cast<void*>(sfxHandle));
     }
 
-    // Load all Music
+    // 3. Load all Music
     const auto& musicMap = AudioRegistry::GetAllMusic();
     for (const auto& [id, entry] : musicMap)
     {
-        std::string fullPath = audioFilesBaseDir + "/" + entry.path;
-        
-        Mix_Music* musicHandle = Mix_LoadMUS(fullPath.c_str());
+        const std::string fullPath = JoinPath(audioFilesBaseDir, entry.path);
+
+        Mix_Music* musicHandle = LoadMusicFile(fullPath);
         if (!musicHandle)
         {
+            // Optional: log Mix_GetError() here
             allSuccess = false;
             continue;
         }
