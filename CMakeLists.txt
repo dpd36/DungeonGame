@@ -54,7 +54,11 @@ set(GAME_SOURCES
     # ------------------------------------------------------------
     # ECS Systems (FULL LIST — matches your filesystem)
     # ------------------------------------------------------------
-    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AISystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AICommon.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AISenseSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AIStateSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AICombatSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AIMovementSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AnimationSelectionSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AnimationSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CameraSystem.cpp

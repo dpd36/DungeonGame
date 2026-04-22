@@ -38,7 +38,10 @@ namespace SystemOrder
     static constexpr int Input            = 100;
     static constexpr int UIInput          = 150; // UI input routing (not owned by UIManager)
     static constexpr int Network          = 200;
-    static constexpr int AI               = 300;
+    static constexpr int AISense          = 300;
+    static constexpr int AIState          = 310;
+    static constexpr int AICombat         = 320;
+    static constexpr int AIMovement       = 330;
 
     // Physics BEFORE collision
     static constexpr int PhysicsMovement  = 400;
