@@ -218,6 +218,34 @@ namespace ECS
                     Game::Direction::Type dir = ToHorizontal(facing.dir);
                     const std::string dirSuffix = Game::Direction::ToAnimationSuffix(dir);
 
+                    if (components.Has<HealthComponent>(e))
+                    {
+                        const auto& health = components.Get<HealthComponent>(e);
+                        if (!health.alive)
+                        {
+                            if (dir == Game::Direction::East)
+                                ApplyAnimation(sprite, "death_east");
+                            else
+                                ApplyAnimation(sprite, "death_west");
+
+                            return;
+                        }
+                    }
+
+                    if (components.Has<CombatStatsComponent>(e))
+                    {
+                        const auto& combat = components.Get<CombatStatsComponent>(e);
+                        if (combat.hurtCooldown > 0.0f)
+                        {
+                            if (dir == Game::Direction::East)
+                                ApplyAnimation(sprite, "knockback_east");
+                            else
+                                ApplyAnimation(sprite, "knockback_west");
+
+                            return;
+                        }
+                    }
+
                     // ------------------------------------------------------------
                     // GLOBAL ENEMY DEATH / KNOCKBACK OVERRIDES
                     // ------------------------------------------------------------
