@@ -146,6 +146,10 @@
       "cooldownTimer": 0.0
     },
 
+    "AIDropDown": {
+      "canDropDown": true
+    },
+
     "AITarget": {
       "target": 0
     },
