@@ -63,7 +63,7 @@ void MainMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
         const int itemH = 60;
 
         int startX = (screenW - itemW) / 2;
-        int startY = 300;
+        int startY = 250;
 
         AddButton(std::make_shared<MenuUIButton>(
             "Start Game",
@@ -73,19 +73,19 @@ void MainMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
 
         AddButton(std::make_shared<MenuUIButton>(
             "Settings",
-            SDL_Rect{ startX, startY +  80, itemW, itemH },
+            SDL_Rect{ startX, startY +  70, itemW, itemH },
             [this]{ if (m_onSettings) m_onSettings(); }
         ));
 
         AddButton(std::make_shared<MenuUIButton>(
             "Credits",
-            SDL_Rect{ startX, startY + 160, itemW, itemH },
+            SDL_Rect{ startX, startY + 140, itemW, itemH },
             [this]{ if (m_onCredits) m_onCredits(); }
         ));
 
         AddButton(std::make_shared<MenuUIButton>(
             "Exit",
-            SDL_Rect{ startX, startY + 240, itemW, itemH },
+            SDL_Rect{ startX, startY + 210, itemW, itemH },
             [this]{ if (m_onExit) m_onExit(); }
         ));
 
