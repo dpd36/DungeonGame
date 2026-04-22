@@ -218,30 +218,56 @@ namespace ECS
                     Game::Direction::Type dir = ToHorizontal(facing.dir);
                     const std::string dirSuffix = Game::Direction::ToAnimationSuffix(dir);
 
+                    // ------------------------------------------------------------
+                    // GLOBAL ENEMY DEATH / KNOCKBACK OVERRIDES
+                    // ------------------------------------------------------------
                     if (components.Has<HealthComponent>(e))
                     {
                         const auto& health = components.Get<HealthComponent>(e);
                         if (!health.alive)
                         {
-                            if (dir == Game::Direction::East)
-                                ApplyAnimation(sprite, "death_east");
-                            else
-                                ApplyAnimation(sprite, "death_west");
-
+                            ApplyFirstAvailable(sprite, {
+                                "death_" + dirSuffix
+                            });
                             return;
                         }
+                    }
+
+                    const bool knockbackAnimInProgress =
+                        (sprite.currentAnimation == "knockback_" + dirSuffix ||
+                         sprite.currentAnimation == "hit_" + dirSuffix) &&
+                        sprite.sheet &&
+                        !sprite.sheet->loop &&
+                        sprite.currentFrame < static_cast<int>(sprite.sheet->frames.size()) - 1;
+
+                    if (knockbackAnimInProgress)
+                    {
+                        return;
                     }
 
                     if (components.Has<CombatStatsComponent>(e))
                     {
                         const auto& combat = components.Get<CombatStatsComponent>(e);
-                        if (combat.hurtCooldown > 0.0f)
-                        {
-                            if (dir == Game::Direction::East)
-                                ApplyAnimation(sprite, "knockback_east");
-                            else
-                                ApplyAnimation(sprite, "knockback_west");
 
+                        bool delaySkeletonKnockbackAnim = false;
+
+                        if (components.Has<EnemyTag>(e))
+                        {
+                            const auto& tag = components.Get<EnemyTag>(e);
+                            if (tag.baseType == "Skeleton")
+                            {
+                                // Let the initial physical shove read first,
+                                // then begin the authored knockback animation.
+                                delaySkeletonKnockbackAnim = combat.hurtCooldown > 0.10f;
+                            }
+                        }
+
+                        if (combat.hurtCooldown > 0.0f && !delaySkeletonKnockbackAnim)
+                        {
+                            ApplyFirstAvailable(sprite, {
+                                "knockback_" + dirSuffix,
+                                "hit_" + dirSuffix
+                            });
                             return;
                         }
                     }
