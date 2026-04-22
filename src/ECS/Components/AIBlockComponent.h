@@ -27,11 +27,25 @@ namespace ECS
         float blockDuration = 0.0f;
         float minReactionTime = 0.0f;
 
-        // Runtime state
+        float blockWindup = 0.18f;
+        float blockRecovery = 0.24f;
+
         float cooldownTimer = 0.0f;
+        float windupTimer = 0.0f;
         float activeTimer = 0.0f;
+        float recoveryTimer = 0.0f;
         float impactAnimTimer = 0.0f;
+
         bool justStartedBlock = false;
+        bool inWindup = false;
+        bool inRecovery = false;
+
+        // Temporary shield-contact hurtbox during active block
+        bool shieldContactAdjusted = false;
+        float originalHurtboxOffsetX = 0.0f;
+        float originalHurtboxOffsetY = 0.0f;
+        float originalHurtboxWidth = 0.0f;
+        float originalHurtboxHeight = 0.0f;
     };
 }
 

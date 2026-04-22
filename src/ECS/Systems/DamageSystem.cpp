@@ -112,19 +112,16 @@ namespace ECS
 
                     if (block.canBlock &&
                         ai.state == AIState::Block &&
+                        !block.inWindup &&
+                        !block.inRecovery &&
                         block.activeTimer > 0.0f)
                     {
                         if (IsHitFromFront(e, evt.source, components))
                         {
                             if (m_requestHitstop)
                             {
-                                m_requestHitstop(0.02f);
+                                m_requestHitstop(0.2f);
                             }
-
-                            block.impactAnimTimer = 0.16f;
-                            block.activeTimer = std::max(block.activeTimer, 0.35f);
-
-                            block.activeTimer = std::max(block.activeTimer, 0.35f);
 
                             if (components.Has<HitboxComponent>(evt.source))
                             {

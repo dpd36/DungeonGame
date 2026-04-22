@@ -126,43 +126,44 @@ namespace ECS
                     // ------------------------------------------------------------
                     if (aiState.state == AIState::Block)
                     {
-                        bool playImpactBlockAnim = false;
-
                         if (components.Has<AIBlockComponent>(e))
                         {
                             auto& block = components.Get<AIBlockComponent>(e);
 
-                            if (block.justStartedBlock)
+                            // Wind-up / shield raise cue
+                            if (block.inWindup || block.justStartedBlock)
                             {
-                                playImpactBlockAnim = true;
-
-                                if (sprite.currentAnimation == (dir == Game::Direction::East ? "block_east" : "block_west") &&
-                                    sprite.currentFrame > 0)
+                                if (dir == Game::Direction::East)
                                 {
-                                    block.justStartedBlock = false;
+                                    if (sprite.animations.count("block_east"))
+                                        ApplyAnimation(sprite, "block_east");
+                                    else
+                                        ApplyAnimation(sprite, "idle_block_east");
                                 }
+                                else
+                                {
+                                    if (sprite.animations.count("block_west"))
+                                        ApplyAnimation(sprite, "block_west");
+                                    else
+                                        ApplyAnimation(sprite, "idle_block_west");
+                                }
+
+                                return;
                             }
 
-                            if (block.impactAnimTimer > 0.0f)
-                            {
-                                playImpactBlockAnim = true;
-                            }
-                        }
-
-                        if (playImpactBlockAnim)
-                        {
-                            if (dir == Game::Direction::East)
-                                ApplyAnimation(sprite, "block_east");
-                            else
-                                ApplyAnimation(sprite, "block_west");
-                        }
-                        else
-                        {
+                            // Active hold + recovery use idle block hold pose
                             if (dir == Game::Direction::East)
                                 ApplyAnimation(sprite, "idle_block_east");
                             else
                                 ApplyAnimation(sprite, "idle_block_west");
+
+                            return;
                         }
+
+                        if (dir == Game::Direction::East)
+                            ApplyAnimation(sprite, "idle_block_east");
+                        else
+                            ApplyAnimation(sprite, "idle_block_west");
 
                         return;
                     }
