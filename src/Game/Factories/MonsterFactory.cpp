@@ -43,7 +43,6 @@
 #include "ECS/Components/AIVisionComponent.h"
 #include "ECS/Components/AITargetComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
-#include "ECS/Components/PlayerStateComponent.h"
 
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/SpriteComponent.h"
@@ -127,22 +126,6 @@ namespace Game
         // 1. Populate the entity with JSON-defined components
         // ---------------------------------------------------------------------
         loader.LoadInto(e, templateJson);
-
-        if (!components.Has<PlayerStateComponent>(e))
-        {
-            PlayerStateComponent state{};
-            state.state = PlayerState::Idle;
-            state.previousState = PlayerState::Idle;
-            state.stateTimer = 0.0f;
-            state.coyoteTimer = 0.0f;
-            state.jumpBufferTimer = 0.0f;
-            state.dashCooldown = 0.0f;
-            state.attackCooldown = 0.0f;
-            state.dashDuration = 0.15f;
-            state.dashTimer = 0.0f;
-            state.invulnTimer = 0.0f;
-            components.Add<PlayerStateComponent>(e, state);
-        }
 
         // ---------------------------------------------------------------------
         // 2. Apply sprite overrides
@@ -232,98 +215,6 @@ namespace Game
             MovementModeComponent mode{};
             mode.mode = MovementMode::Grounded;
             c.Add<MovementModeComponent>(e, mode);
-        }
-
-        if (!c.Has<AIRangedComponent>(e))
-        {
-            AIRangedComponent ranged{};
-            ranged.canShoot = false;
-            ranged.minRange = 80.0f;
-            ranged.maxRange = 220.0f;
-            ranged.fireCooldown = 1.25f;
-            ranged.projectileType = "";
-            ranged.cooldownTimer = 0.0f;
-            c.Add<AIRangedComponent>(e, ranged);
-        }
-
-        if (!c.Has<AIJumpComponent>(e))
-        {
-            AIJumpComponent jump{};
-            jump.canJump = false;
-            jump.jumpCooldown = 0.95f;
-            jump.minGapWidth = 24.0f;
-            jump.maxGapWidth = 72.0f;
-            jump.minJumpUpHeight = 16.0f;
-            jump.maxJumpUpHeight = 112.0f;
-            jump.minJumpDownHeight = 16.0f;
-            jump.maxJumpDownHeight = 128.0f;
-            jump.cooldownTimer = 0.0f;
-            c.Add<AIJumpComponent>(e, jump);
-        }
-
-        if (c.Has<AIJumpComponent>(e) && c.Has<EnemyTag>(e))
-        {
-            auto& jump = c.Get<AIJumpComponent>(e);
-            const auto& tag = c.Get<EnemyTag>(e);
-
-            if (tag.baseType == "Skeleton" || tag.baseType == "Goblin")
-            {
-                jump.canJump = true;
-            }
-        }
-
-        if (!c.Has<AIDropDownComponent>(e))
-        {
-            AIDropDownComponent drop{};
-            drop.canDropDown = false;
-            c.Add<AIDropDownComponent>(e, drop);
-        }
-
-        if (c.Has<AIDropDownComponent>(e) && c.Has<EnemyTag>(e))
-        {
-            auto& drop = c.Get<AIDropDownComponent>(e);
-            const auto& tag = c.Get<EnemyTag>(e);
-
-            if (tag.baseType == "Goblin" || tag.baseType == "Skeleton")
-            {
-                drop.canDropDown = true;
-            }
-        }
-
-        if (!c.Has<AIBlockComponent>(e) &&
-        c.Has<EnemyTag>(e))
-        {
-            const auto& tag = c.Get<EnemyTag>(e);
-
-            if (tag.baseType == "Skeleton")
-            {
-                AIBlockComponent block{};
-                block.canBlock = true;
-                block.blockChance = 1.0f;
-                block.blockCooldown = 1.45f;
-                block.blockDuration = 0.40f;
-                block.minReactionTime = 0.0f;
-
-                block.blockWindup = 0.20f;
-                block.blockRecovery = 0.40f;
-
-                block.cooldownTimer = 0.0f;
-                block.windupTimer = 0.0f;
-                block.activeTimer = 0.0f;
-                block.recoveryTimer = 0.0f;
-
-                block.justStartedBlock = false;
-                block.inWindup = false;
-                block.inRecovery = false;
-
-                block.shieldContactAdjusted = false;
-                block.originalHurtboxOffsetX = 0.0f;
-                block.originalHurtboxOffsetY = 0.0f;
-                block.originalHurtboxWidth = 0.0f;
-                block.originalHurtboxHeight = 0.0f;
-
-                c.Add<AIBlockComponent>(e, block);
-            }
         }
     }
 
