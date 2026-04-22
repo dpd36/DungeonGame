@@ -1,36 +1,34 @@
 {
-  "audio": {
-    "sfx": {
-      "ui_click": "src/Assets/Audio/SFX/ui_click.wav",
-      "ui_confirm": "src/Assets/Audio/SFX/ui_confirm.wav",
-      "ui_cancel": "src/Assets/Audio/SFX/ui_cancel.wav",
+  "sfx": [
+    { "id": 1,  "path": "SFX/ui_click.wav",          "volume": 100, "des": "UI click" },
+    { "id": 2,  "path": "SFX/ui_confirm.wav",        "volume": 100, "des": "UI confirm" },
+    { "id": 3,  "path": "SFX/ui_cancel.wav",         "volume": 100, "des": "UI cancel" },
 
-      "footstep_stone_1": "src/Assets/Audio/SFX/footstep_stone_1.wav",
-      "footstep_stone_2": "src/Assets/Audio/SFX/footstep_stone_2.wav",
+    { "id": 4,  "path": "SFX/footstep_stone_1.wav",  "volume": 100, "des": "Footstep stone 1" },
+    { "id": 5,  "path": "SFX/footstep_stone_2.wav",  "volume": 100, "des": "Footstep stone 2" },
 
-      "jump": "src/Assets/Audio/SFX/jump.wav",
-      "land": "src/Assets/Audio/SFX/land.wav",
+    { "id": 6,  "path": "SFX/jump.wav",              "volume": 100, "des": "Player jump" },
+    { "id": 7,  "path": "SFX/land.wav",              "volume": 100, "des": "Player land" },
 
-      "hit_player": "src/Assets/Audio/SFX/hit_player.wav",
-      "hit_enemy": "src/Assets/Audio/SFX/hit_enemy.wav",
-      "enemy_death": "src/Assets/Audio/SFX/enemy_death.wav",
+    { "id": 8,  "path": "SFX/hit_player.wav",        "volume": 100, "des": "Player hit" },
+    { "id": 9,  "path": "SFX/hit_enemy.wav",         "volume": 100, "des": "Enemy hit" },
+    { "id": 10, "path": "SFX/enemy_death.wav",       "volume": 100, "des": "Enemy death" },
 
-      "treasure_pickup": "src/Assets/Audio/SFX/treasure_pickup.wav",
-      "potion_drink": "src/Assets/Audio/SFX/potion_drink.wav",
+    { "id": 11, "path": "SFX/treasure_pickup.wav",   "volume": 100, "des": "Treasure pickup" },
+    { "id": 12, "path": "SFX/potion_drink.wav",      "volume": 100, "des": "Potion drink" },
 
-      "door_open": "src/Assets/Audio/SFX/door_open.wav",
-      "door_locked": "src/Assets/Audio/SFX/door_locked.wav",
-      "switch_activate": "src/Assets/Audio/SFX/switch_activate.wav",
+    { "id": 13, "path": "SFX/door_open.wav",         "volume": 100, "des": "Door open" },
+    { "id": 14, "path": "SFX/door_locked.wav",       "volume": 100, "des": "Door locked" },
+    { "id": 15, "path": "SFX/switch_activate.wav",   "volume": 100, "des": "Switch activate" },
 
-      "breakable_shatter": "src/Assets/Audio/SFX/breakable_shatter.wav",
-      "hazard_spikes": "src/Assets/Audio/SFX/hazard_spikes.wav"
-    },
+    { "id": 16, "path": "SFX/breakable_shatter.wav", "volume": 100, "des": "Breakable shatter" },
+    { "id": 17, "path": "SFX/hazard_spikes.wav",     "volume": 100, "des": "Hazard spikes" }
+  ],
 
-    "music": {
-      "dungeon_theme": "src/Assets/Audio/Music/dungeon_theme.ogg",
-      "crypt_theme": "src/Assets/Audio/Music/crypt_theme.ogg",
-      "sewer_theme": "src/Assets/Audio/Music/sewer_theme.ogg",
-      "boss_theme": "src/Assets/Audio/Music/boss_theme.ogg"
-    }
-  }
+  "music": [
+    { "id": 100, "path": "Music/dungeon_theme.ogg", "volume": 100, "des": "Dungeon theme" },
+    { "id": 101, "path": "Music/crypt_theme.ogg",   "volume": 100, "des": "Crypt theme" },
+    { "id": 102, "path": "Music/sewer_theme.ogg",   "volume": 100, "des": "Sewer theme" },
+    { "id": 103, "path": "Music/boss_theme.ogg",    "volume": 100, "des": "Boss theme" }
+  ]
 }
