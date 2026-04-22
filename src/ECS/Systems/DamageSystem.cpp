@@ -111,11 +111,12 @@ namespace ECS
                     auto& block = components.Get<AIBlockComponent>(e);
                     auto& ai    = components.Get<AIStateComponent>(e);
 
-                    if (block.canBlock &&
+                    const bool shieldVisiblyUp =
+                        block.canBlock &&
                         ai.state == AIState::Block &&
-                        !block.inWindup &&
-                        !block.inRecovery &&
-                        block.activeTimer > 0.0f)
+                        !block.inWindup;
+
+                    if (shieldVisiblyUp)
                     {
                         if (IsHitFromFront(e, evt.source, components))
                         {

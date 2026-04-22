@@ -216,6 +216,13 @@ namespace ECS
                             ai.stateTimer = 0.0f;
                             return;
                         }
+
+                        if (ai.state == AIState::RangedAttack)
+                        {
+                            ai.state = AIState::Chase;
+                            ai.stateTimer = 0.0f;
+                            return;
+                        }
                     }
                 }
             }

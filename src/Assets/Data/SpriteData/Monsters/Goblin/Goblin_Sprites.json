@@ -173,7 +173,7 @@
       "spriteWidth": 88,
       "spriteHeight": 88,
       "frames": [0,1,2,3,4,5],
-      "speed": 0.08,
+      "speed": 0.16,
       "loop": true
     },
     "run_west": {
@@ -181,7 +181,7 @@
       "spriteWidth": 88,
       "spriteHeight": 88,
       "frames": [0,1,2,3,4,5],
-      "speed": 0.08,
+      "speed": 0.16,
       "loop": true
     },
 
@@ -190,7 +190,7 @@
       "spriteWidth": 88,
       "spriteHeight": 88,
       "frames": [0,1,2,3,4,5,6,7],
-      "speed": 0.10,
+      "speed": 0.16,
       "loop": false
     },
     "running_jump_west": {
@@ -198,7 +198,7 @@
       "spriteWidth": 88,
       "spriteHeight": 88,
       "frames": [0,1,2,3,4,5,6,7],
-      "speed": 0.10,
+      "speed": 0.16,
       "loop": false
     },
 
