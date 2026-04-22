@@ -233,11 +233,13 @@ namespace Game
         {
             AIJumpComponent jump{};
             jump.canJump = false;
-            jump.jumpCooldown = 0.75f;
+            jump.jumpCooldown = 0.95f;
             jump.minGapWidth = 24.0f;
-            jump.maxGapWidth = 96.0f;
+            jump.maxGapWidth = 72.0f;
             jump.minJumpUpHeight = 16.0f;
-            jump.maxJumpUpHeight = 128.0f;
+            jump.maxJumpUpHeight = 112.0f;
+            jump.minJumpDownHeight = 16.0f;
+            jump.maxJumpDownHeight = 128.0f;
             jump.cooldownTimer = 0.0f;
             c.Add<AIJumpComponent>(e, jump);
         }
