@@ -61,6 +61,7 @@
 #include "ECS/Components/CombatStatsComponent.h"
 #include "ECS/Components/HitboxComponent.h"
 #include "ECS/Components/AIJumpComponent.h"
+#include "ECS/Components/AIDropDownComponent.h"
 #include "Engine/Physics/TilemapCollision.h"
 
 namespace ECS
@@ -107,6 +108,9 @@ namespace ECS
         void MoveAway(Entity e, ComponentManager& c, float tx, float ty, float dt);
 
         bool TryTriggerAIJump(Entity e, ComponentManager& c);
+        bool CanPerformForwardOrDownwardJump(Entity e, ComponentManager& c) const;
+        bool CanDropFromCurrentLedge(Entity e, ComponentManager& c) const;
+        bool IsAtDropDownLedge(Entity e, ComponentManager& c) const;
         bool TryFireProjectile(Entity e,
                                Entity target,
                                EntityRegistry& registry,

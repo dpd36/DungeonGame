@@ -39,6 +39,7 @@
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/AIJumpComponent.h"
+#include "ECS/Components/AIDropDownComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
 #include "ECS/Components/AITargetComponent.h"
 #include "ECS/Components/AIPatrolComponent.h"
@@ -202,7 +203,7 @@ namespace Game
         if (!c.Has<AIVisionComponent>(e))
         {
             AIVisionComponent vision{};
-            vision.radius = 200.0f;
+            vision.radius = 250.0f;
             vision.loseSightTime = 1.0f;
             vision.loseSightTimer = 0.0f;
             c.Add<AIVisionComponent>(e, vision);
@@ -249,11 +250,13 @@ namespace Game
         {
             AIJumpComponent jump{};
             jump.canJump = false;
-            jump.jumpCooldown = 0.75f;
+            jump.jumpCooldown = 0.95f;
             jump.minGapWidth = 24.0f;
-            jump.maxGapWidth = 96.0f;
+            jump.maxGapWidth = 72.0f;
             jump.minJumpUpHeight = 16.0f;
-            jump.maxJumpUpHeight = 128.0f;
+            jump.maxJumpUpHeight = 112.0f;
+            jump.minJumpDownHeight = 16.0f;
+            jump.maxJumpDownHeight = 128.0f;
             jump.cooldownTimer = 0.0f;
             c.Add<AIJumpComponent>(e, jump);
         }
@@ -266,6 +269,24 @@ namespace Game
             if (tag.baseType == "Skeleton" || tag.baseType == "Goblin")
             {
                 jump.canJump = true;
+            }
+        }
+
+        if (!c.Has<AIDropDownComponent>(e))
+        {
+            AIDropDownComponent drop{};
+            drop.canDropDown = false;
+            c.Add<AIDropDownComponent>(e, drop);
+        }
+
+        if (c.Has<AIDropDownComponent>(e) && c.Has<EnemyTag>(e))
+        {
+            auto& drop = c.Get<AIDropDownComponent>(e);
+            const auto& tag = c.Get<EnemyTag>(e);
+
+            if (tag.baseType == "Goblin" || tag.baseType == "Skeleton")
+            {
+                drop.canDropDown = true;
             }
         }
 
