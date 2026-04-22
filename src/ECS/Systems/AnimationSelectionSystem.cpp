@@ -6,6 +6,8 @@
  * ============================================================================
  */
 
+ #include <initializer_list>
+
 #include "AnimationSelectionSystem.h"
 #include "Engine/Rendering/Direction.h"
 
@@ -16,6 +18,7 @@
 #include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
 #include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/EnemyTag.h"
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/CombatStatsComponent.h"
 
@@ -55,6 +58,96 @@ namespace ECS
             sprite.currentFrame = 0;
             sprite.frameTimer = 0.0f;
         }
+    }
+
+    static void ApplyFirstAvailable(SpriteComponent& sprite,
+                                    std::initializer_list<std::string> anims)
+    {
+        for (const auto& anim : anims)
+        {
+            auto it = sprite.animations.find(anim);
+            if (it != sprite.animations.end())
+            {
+                ApplyAnimation(sprite, anim);
+                return;
+            }
+        }
+    }
+
+    static void ApplyAILocomotionAnimation(SpriteComponent& sprite,
+                                           Game::Direction::Type dir,
+                                           float speed)
+    {
+        const std::string dirSuffix = Game::Direction::ToAnimationSuffix(dir);
+
+        constexpr float START_RUN  = 20.0f;
+        constexpr float STOP_RUN   = 8.0f;
+        constexpr float START_WALK = 5.0f;
+        constexpr float STOP_WALK  = 2.0f;
+
+        const bool isCurrentlyRunning =
+            sprite.currentAnimation.find("run_") != std::string::npos;
+
+        const bool isCurrentlyWalking =
+            sprite.currentAnimation.find("walk_") != std::string::npos;
+
+        const bool running = isCurrentlyRunning
+        ? (speed > STOP_RUN)
+        : (speed > START_RUN);
+
+        const bool walking = isCurrentlyWalking
+        ? (speed > STOP_WALK)
+        : (speed > START_WALK);
+
+        if (running)
+        {
+            ApplyFirstAvailable(sprite, {
+            "run_" + dirSuffix,
+            "walk_" + dirSuffix
+            });
+            return;
+        }
+
+        if (walking)
+        {
+            ApplyFirstAvailable(sprite, {
+            "walk_" + dirSuffix
+            });
+            return;
+        }
+
+        ApplyFirstAvailable(sprite, {
+        "idle_" + dirSuffix
+        });
+    }
+
+    static void ApplyAIPatrolAnimation(SpriteComponent& sprite,
+                                       Game::Direction::Type dir,
+                                       float speed)
+    {
+        const std::string dirSuffix = Game::Direction::ToAnimationSuffix(dir);
+
+        constexpr float START_WALK = 5.0f;
+        constexpr float STOP_WALK  = 2.0f;
+
+        const bool isCurrentlyWalking =
+        sprite.currentAnimation.find("walk_") != std::string::npos;
+
+        const bool walking = isCurrentlyWalking
+        ? (speed > STOP_WALK)
+        : (speed > START_WALK);
+
+        if (walking)
+        {
+            ApplyFirstAvailable(sprite, {
+            "walk_" + dirSuffix
+            });
+            return;
+        }
+
+        ApplyFirstAvailable(sprite, {
+        "idle_" + dirSuffix
+        });
     }
 
     void AnimationSelectionSystem::Update(EntityRegistry& registry,
@@ -121,149 +214,125 @@ namespace ECS
                 if (hasAIState)
                 {
                     auto& aiState = components.Get<AIStateComponent>(e);
-                
-                    Game::Direction::Type dir = ToHorizontal(facing.dir);
-                    float speed = phys ? std::abs(phys->vx) : 0.0f;
 
+                    Game::Direction::Type dir = ToHorizontal(facing.dir);
+                    const std::string dirSuffix = Game::Direction::ToAnimationSuffix(dir);
+
+                    // ------------------------------------------------------------
+                    // GLOBAL ENEMY DEATH / KNOCKBACK OVERRIDES
+                    // ------------------------------------------------------------
                     if (components.Has<HealthComponent>(e))
                     {
                         const auto& health = components.Get<HealthComponent>(e);
                         if (!health.alive)
                         {
-                            if (dir == Game::Direction::East)
-                                ApplyAnimation(sprite, "death_east");
-                            else
-                                ApplyAnimation(sprite, "death_west");
-
+                            ApplyFirstAvailable(sprite, {
+                                "death_" + dirSuffix
+                            });
                             return;
                         }
+                    }
+
+                    const bool knockbackAnimInProgress =
+                        (sprite.currentAnimation == "knockback_" + dirSuffix ||
+                         sprite.currentAnimation == "hit_" + dirSuffix) &&
+                        sprite.sheet &&
+                        !sprite.sheet->loop &&
+                        sprite.currentFrame < static_cast<int>(sprite.sheet->frames.size()) - 1;
+
+                    if (knockbackAnimInProgress)
+                    {
+                        return;
                     }
 
                     if (components.Has<CombatStatsComponent>(e))
                     {
                         const auto& combat = components.Get<CombatStatsComponent>(e);
-                        if (combat.hurtCooldown > 0.0f)
-                        {
-                            if (dir == Game::Direction::East)
-                                ApplyAnimation(sprite, "knockback_east");
-                            else
-                                ApplyAnimation(sprite, "knockback_west");
 
+                        bool delaySkeletonKnockbackAnim = false;
+
+                        if (components.Has<EnemyTag>(e))
+                        {
+                            const auto& tag = components.Get<EnemyTag>(e);
+                            if (tag.baseType == "Skeleton")
+                            {
+                                // Let the initial physical shove read first,
+                                // then begin the authored knockback animation.
+                                delaySkeletonKnockbackAnim = combat.hurtCooldown > 0.10f;
+                            }
+                        }
+
+                        if (combat.hurtCooldown > 0.0f && !delaySkeletonKnockbackAnim)
+                        {
+                            ApplyFirstAvailable(sprite, {
+                                "knockback_" + dirSuffix,
+                                "hit_" + dirSuffix
+                            });
                             return;
                         }
                     }
 
                     // ------------------------------------------------------------
-                    // AI BLOCK ANIMATION
+                    // DETERMINISTIC AI STATE -> ANIMATION MAPPING
                     // ------------------------------------------------------------
-                    if (aiState.state == AIState::Block)
+                    const float speed = phys ? std::abs(phys->vx) : 0.0f;
+
+                    switch (aiState.state)
                     {
-                        if (components.Has<AIBlockComponent>(e))
+                        case AIState::Idle:
+                            ApplyAIPatrolAnimation(sprite, dir, speed);
+                            return;
+
+                        case AIState::Patrol:
+                            ApplyAIPatrolAnimation(sprite, dir, speed);
+                            return;
+
+                        case AIState::Alerted:
+                        case AIState::Chase:
+                        case AIState::Flee:
+                            ApplyAILocomotionAnimation(sprite, dir, speed);
+                            return;
+
+                        case AIState::Attack:
+                            ApplyFirstAvailable(sprite, {
+                                "attack_" + dirSuffix + "_01",
+                                "attack_" + dirSuffix
+                            });
+                            return;
+
+                        case AIState::RangedAttack:
+                            ApplyFirstAvailable(sprite, {
+                                "shoot_" + dirSuffix,
+                                "ranged_attack_" + dirSuffix,
+                                "attack_" + dirSuffix + "_01",
+                                "idle_" + dirSuffix
+                            });
+                            return;
+
+                        case AIState::Block:
                         {
-                            auto& block = components.Get<AIBlockComponent>(e);
-
-                            // Wind-up / shield raise cue
-                            if (block.inWindup || block.justStartedBlock)
+                            if (components.Has<AIBlockComponent>(e))
                             {
-                                if (dir == Game::Direction::East)
-                                {
-                                    if (sprite.animations.count("block_east"))
-                                        ApplyAnimation(sprite, "block_east");
-                                    else
-                                        ApplyAnimation(sprite, "idle_block_east");
-                                }
-                                else
-                                {
-                                    if (sprite.animations.count("block_west"))
-                                        ApplyAnimation(sprite, "block_west");
-                                    else
-                                        ApplyAnimation(sprite, "idle_block_west");
-                                }
+                                auto& block = components.Get<AIBlockComponent>(e);
 
-                                return;
+                                if (block.inWindup || block.justStartedBlock)
+                                {
+                                    ApplyFirstAvailable(sprite, {
+                                        "block_" + dirSuffix,
+                                        "idle_block_" + dirSuffix
+                                    });
+                                    return;
+                                }
                             }
 
-                            // Active hold + recovery use idle block hold pose
-                            if (dir == Game::Direction::East)
-                                ApplyAnimation(sprite, "idle_block_east");
-                            else
-                                ApplyAnimation(sprite, "idle_block_west");
-
+                            ApplyFirstAvailable(sprite, {
+                                "idle_block_" + dirSuffix,
+                                "block_" + dirSuffix
+                            });
                             return;
                         }
-
-                        if (dir == Game::Direction::East)
-                            ApplyAnimation(sprite, "idle_block_east");
-                        else
-                            ApplyAnimation(sprite, "idle_block_west");
-
-                        return;
-                    }
-                
-                    // ------------------------------------------------------------
-                    // AI ATTACK ANIMATION
-                    // ------------------------------------------------------------
-                    if (aiState.state == AIState::Attack)
-                    {
-                        if (dir == Game::Direction::East)
-                            ApplyAnimation(sprite, "attack_east_01");
-                        else
-                            ApplyAnimation(sprite, "attack_west_01");
-                
-                        return;
                     }
 
-                    // ------------------------------------------------------------
-                    // AI RANGED ATTACK ANIMATION
-                    // ------------------------------------------------------------
-                    if (aiState.state == AIState::RangedAttack)
-                    {
-                        if (dir == Game::Direction::East)
-                        {
-                            if (sprite.animations.count("ranged_attack_east"))
-                                ApplyAnimation(sprite, "ranged_attack_east");
-                            else
-                                ApplyAnimation(sprite, "idle_east");
-                        }
-                        else
-                        {
-                            if (sprite.animations.count("ranged_attack_west"))
-                                ApplyAnimation(sprite, "ranged_attack_west");
-                            else
-                                ApplyAnimation(sprite, "idle_west");
-                        }
-
-                        return;
-                    }
-                
-                    // ------------------------------------------------------------
-                    // AI MOVEMENT / IDLE
-                    // ------------------------------------------------------------
-                    constexpr float START_WALK = 20.0f;
-                    constexpr float STOP_WALK  = 5.0f;
-                
-                    bool isCurrentlyWalking =
-                        sprite.currentAnimation.find("walk") != std::string::npos;
-                
-                    bool moving = isCurrentlyWalking
-                        ? (speed > STOP_WALK)
-                        : (speed > START_WALK);
-                
-                    if (moving)
-                    {
-                        if (dir == Game::Direction::East)
-                            ApplyAnimation(sprite, "walk_east");
-                        else
-                            ApplyAnimation(sprite, "walk_west");
-                    }
-                    else
-                    {
-                        if (dir == Game::Direction::East)
-                            ApplyAnimation(sprite, "idle_east");
-                        else
-                            ApplyAnimation(sprite, "idle_west");
-                    }
-                
                     return;
                 }
 
