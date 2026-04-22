@@ -122,6 +122,30 @@
       "loseSightTimer": 0.0
     },
 
+    "AIMemory": {
+      "alerted": false,
+      "lastKnownX": 0.0,
+      "lastKnownY": 0.0,
+      "timeSinceLastSeen": 0.0,
+      "maxMemoryTime": 1.5
+    },
+
+    "MovementMode": {
+      "mode": "Grounded"
+    },
+
+    "AIJump": {
+      "canJump": true,
+      "jumpCooldown": 0.95,
+      "minGapWidth": 24.0,
+      "maxGapWidth": 72.0,
+      "minJumpUpHeight": 16.0,
+      "maxJumpUpHeight": 112.0,
+      "minJumpDownHeight": 16.0,
+      "maxJumpDownHeight": 128.0,
+      "cooldownTimer": 0.0
+    },
+
     "AITarget": {
       "target": 0
     },

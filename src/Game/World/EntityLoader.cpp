@@ -57,6 +57,11 @@
 #include "ECS/Components/AIPatrolComponent.h"
 #include "ECS/Components/AITargetComponent.h"
 #include "ECS/Components/AIVisionComponent.h"
+#include "ECS/Components/AIMemoryComponent.h"
+#include "ECS/Components/AIBlockComponent.h"
+#include "ECS/Components/AIRangedComponent.h"
+#include "ECS/Components/AIJumpComponent.h"
+#include "ECS/Components/MovementModeComponent.h"
 
 namespace Game
 {
@@ -122,10 +127,15 @@ namespace Game
         if (comps.contains("EnemyTag"))
             LoadEnemyTag(e, comps["EnemyTag"]);
         
-        if (comps.contains("AIState"))   LoadAIState(e, comps["AIState"]);
-        if (comps.contains("AIPatrol"))  LoadAIPatrol(e, comps["AIPatrol"]);
-        if (comps.contains("AITarget"))  LoadAITarget(e, comps["AITarget"]);
-        if (comps.contains("AIVision"))  LoadAIVision(e, comps["AIVision"]);
+        if (comps.contains("AIState"))       LoadAIState(e, comps["AIState"]);
+        if (comps.contains("AIPatrol"))      LoadAIPatrol(e, comps["AIPatrol"]);
+        if (comps.contains("AITarget"))      LoadAITarget(e, comps["AITarget"]);
+        if (comps.contains("AIVision"))      LoadAIVision(e, comps["AIVision"]);
+        if (comps.contains("AIMemory"))      LoadAIMemory(e, comps["AIMemory"]);
+        if (comps.contains("AIBlock"))       LoadAIBlock(e, comps["AIBlock"]);
+        if (comps.contains("AIRanged"))      LoadAIRanged(e, comps["AIRanged"]);
+        if (comps.contains("AIJump"))        LoadAIJump(e, comps["AIJump"]);
+        if (comps.contains("MovementMode"))  LoadMovementMode(e, comps["MovementMode"]);
 
         // ============================================================================
         // FINALIZE FEET OFFSET (Sprite + Physics must both exist)
@@ -506,6 +516,107 @@ else
         comp.loseSightTimer = j.value("loseSightTimer", 0.0f);
 
         m_components.Add<AIVisionComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadAIMemory(ECS::Entity e, const json& j)
+    {
+        using namespace ECS;
+
+        AIMemoryComponent comp{};
+        comp.alerted           = j.value("alerted", false);
+        comp.lastKnownX        = j.value("lastKnownX", 0.0f);
+        comp.lastKnownY        = j.value("lastKnownY", 0.0f);
+        comp.timeSinceLastSeen = j.value("timeSinceLastSeen", 0.0f);
+        comp.maxMemoryTime     = j.value("maxMemoryTime", 1.5f);
+
+        m_components.Add<AIMemoryComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadAIBlock(ECS::Entity e, const json& j)
+    {
+        using namespace ECS;
+
+        AIBlockComponent comp{};
+        comp.canBlock                = j.value("canBlock", false);
+        comp.blockChance             = j.value("blockChance", 0.0f);
+        comp.blockCooldown           = j.value("blockCooldown", 0.0f);
+        comp.blockDuration           = j.value("blockDuration", 0.0f);
+        comp.minReactionTime         = j.value("minReactionTime", 0.0f);
+
+        comp.blockWindup             = j.value("blockWindup", 0.18f);
+        comp.blockRecovery           = j.value("blockRecovery", 0.24f);
+
+        comp.cooldownTimer           = j.value("cooldownTimer", 0.0f);
+        comp.windupTimer             = j.value("windupTimer", 0.0f);
+        comp.activeTimer             = j.value("activeTimer", 0.0f);
+        comp.recoveryTimer           = j.value("recoveryTimer", 0.0f);
+        comp.impactAnimTimer         = j.value("impactAnimTimer", 0.0f);
+
+        comp.justStartedBlock        = j.value("justStartedBlock", false);
+        comp.inWindup                = j.value("inWindup", false);
+        comp.inRecovery              = j.value("inRecovery", false);
+
+        comp.shieldContactAdjusted   = j.value("shieldContactAdjusted", false);
+        comp.originalHurtboxOffsetX  = j.value("originalHurtboxOffsetX", 0.0f);
+        comp.originalHurtboxOffsetY  = j.value("originalHurtboxOffsetY", 0.0f);
+        comp.originalHurtboxWidth    = j.value("originalHurtboxWidth", 0.0f);
+        comp.originalHurtboxHeight   = j.value("originalHurtboxHeight", 0.0f);
+
+        m_components.Add<AIBlockComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadAIRanged(ECS::Entity e, const json& j)
+    {
+        using namespace ECS;
+
+        AIRangedComponent comp{};
+        comp.canShoot      = j.value("canShoot", false);
+        comp.minRange      = j.value("minRange", 80.0f);
+        comp.maxRange      = j.value("maxRange", 220.0f);
+        comp.fireCooldown  = j.value("fireCooldown", 1.25f);
+        comp.projectileType = j.value("projectileType", std::string{});
+        comp.cooldownTimer = j.value("cooldownTimer", 0.0f);
+
+        m_components.Add<AIRangedComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadAIJump(ECS::Entity e, const json& j)
+    {
+        using namespace ECS;
+
+        AIJumpComponent comp{};
+        comp.canJump           = j.value("canJump", false);
+        comp.jumpCooldown      = j.value("jumpCooldown", 0.75f);
+        comp.minGapWidth       = j.value("minGapWidth", 24.0f);
+        comp.maxGapWidth       = j.value("maxGapWidth", 96.0f);
+        comp.minJumpUpHeight   = j.value("minJumpUpHeight", 16.0f);
+        comp.maxJumpUpHeight   = j.value("maxJumpUpHeight", 128.0f);
+        comp.minJumpDownHeight = j.value("minJumpDownHeight", 16.0f);
+        comp.maxJumpDownHeight = j.value("maxJumpDownHeight", 160.0f);
+        comp.cooldownTimer     = j.value("cooldownTimer", 0.0f);
+
+        m_components.Add<AIJumpComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadMovementMode(ECS::Entity e, const json& j)
+    {
+        using namespace ECS;
+
+        MovementModeComponent comp{};
+
+        if (j.contains("mode") && j["mode"].is_string())
+        {
+            const std::string mode = j["mode"].get<std::string>();
+
+            if (mode == "Flying")
+                comp.mode = MovementMode::Flying;
+            else if (mode == "Hovering")
+                comp.mode = MovementMode::Hovering;
+            else
+                comp.mode = MovementMode::Grounded;
+        }
+
+        m_components.Add<MovementModeComponent>(e, comp);
     }
 
     void EntityLoader::LoadCorpseComponent(ECS::Entity e, const json& j)

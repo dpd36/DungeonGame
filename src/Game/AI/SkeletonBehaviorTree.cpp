@@ -279,7 +279,6 @@ namespace Game
                     ApplyShieldContactBox(self, c);
                     return true;
                 }
-
                 if (!block.inWindup &&
                     !block.inRecovery &&
                     block.activeTimer <= 0.0f)

@@ -132,6 +132,11 @@ namespace Game
         void LoadAIPatrol(ECS::Entity e, const json& j);
         void LoadAITarget(ECS::Entity e, const json& j);
         void LoadAIVision(ECS::Entity e, const json& j);
+        void LoadAIMemory(ECS::Entity e, const json& j);
+        void LoadAIBlock(ECS::Entity e, const json& j);
+        void LoadAIRanged(ECS::Entity e, const json& j);
+        void LoadAIJump(ECS::Entity e, const json& j);
+        void LoadMovementMode(ECS::Entity e, const json& j);
     };
 } // namespace Game
 

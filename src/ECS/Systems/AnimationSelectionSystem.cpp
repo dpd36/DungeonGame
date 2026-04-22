@@ -15,6 +15,9 @@
 #include "ECS/Components/AIStateComponent.h"
 #include "ECS/Components/AIBlockComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
+#include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/HealthComponent.h"
+#include "ECS/Components/CombatStatsComponent.h"
 
 namespace ECS
 {
@@ -66,6 +69,7 @@ namespace ECS
 
                 auto& facing = components.Get<FacingComponent>(e);
 
+                const bool isPlayer       = components.Has<PlayerTag>(e);
                 const bool hasPlayerState = components.Has<PlayerStateComponent>(e);
                 const bool hasAIState     = components.Has<AIStateComponent>(e);
                 const bool hasPhysics     = components.Has<PhysicsComponent>(e);
@@ -83,7 +87,7 @@ namespace ECS
                 // GLOBAL DEATH OVERRIDE
                 // Applies to player + enemies + any entity with PlayerStateComponent
                 // --------------------------------------------------------------------
-                if (playerState)
+                if (playerState && isPlayer)
                 {
                     if (playerState->state == PlayerState::Dead)
                     {
@@ -120,6 +124,34 @@ namespace ECS
                 
                     Game::Direction::Type dir = ToHorizontal(facing.dir);
                     float speed = phys ? std::abs(phys->vx) : 0.0f;
+
+                    if (components.Has<HealthComponent>(e))
+                    {
+                        const auto& health = components.Get<HealthComponent>(e);
+                        if (!health.alive)
+                        {
+                            if (dir == Game::Direction::East)
+                                ApplyAnimation(sprite, "death_east");
+                            else
+                                ApplyAnimation(sprite, "death_west");
+
+                            return;
+                        }
+                    }
+
+                    if (components.Has<CombatStatsComponent>(e))
+                    {
+                        const auto& combat = components.Get<CombatStatsComponent>(e);
+                        if (combat.hurtCooldown > 0.0f)
+                        {
+                            if (dir == Game::Direction::East)
+                                ApplyAnimation(sprite, "knockback_east");
+                            else
+                                ApplyAnimation(sprite, "knockback_west");
+
+                            return;
+                        }
+                    }
 
                     // ------------------------------------------------------------
                     // AI BLOCK ANIMATION
