@@ -1,22 +1,35 @@
 #include "AudioRegistry.h"
+
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <algorithm>
 
 using json = nlohmann::json;
 
-std::unordered_map<std::string, AudioEntry> AudioRegistry::s_sfx;
-std::unordered_map<std::string, AudioEntry> AudioRegistry::s_music;
+std::unordered_map<int, AudioEntry> AudioRegistry::s_sfx;
+std::unordered_map<int, AudioEntry> AudioRegistry::s_music;
 
+namespace
+{
+    bool IsValidPath(const std::string& path)
+    {
+        if (path.empty()) return false;
+        if (path[0] == '/') return false;
+        if (path.find("..") != std::string::npos) return false;
+        return true;
+    }
 
-// Parses "sfx" and "music" blocks from the given JSON file, populating s_sfx and s_music.
-// Clears both maps before loading. Entries missing a valid "path" field are skipped.
+    int ClampVolume(int v)
+    {
+        return std::clamp(v, 0, 128);
+    }
+}
+
 bool AudioRegistry::LoadFromJson(const std::string& fullPath)
 {
     std::ifstream file(fullPath);
     if (!file.is_open())
-    {
         return false;
-    }
 
     json j;
     try
@@ -31,61 +44,63 @@ bool AudioRegistry::LoadFromJson(const std::string& fullPath)
     s_sfx.clear();
     s_music.clear();
 
-    if (j.contains("sfx") && j["sfx"].is_object())
+    if (j.contains("sfx") && j["sfx"].is_array())
     {
-        for (auto& [key, value] : j["sfx"].items())
+        for (const auto& item : j["sfx"])
         {
-            if (!value.is_object() || !value.contains("path"))
-                continue;
+            if (!item.is_object()) continue;
+            if (!item.contains("id")   || !item["id"].is_number_integer()) continue;
+            if (!item.contains("path") || !item["path"].is_string())       continue;
+
+            const int id = item["id"].get<int>();
             AudioEntry entry;
-            entry.path = value["path"].get<std::string>();
-            entry.defaultVolume = value.value("volume", 100);
-            s_sfx[key] = entry;
+            entry.path = item["path"].get<std::string>();
+
+            if (!IsValidPath(entry.path))
+                continue;
+
+            int vol = 100;
+            if (item.contains("volume") && item["volume"].is_number_integer())
+                vol = item["volume"].get<int>();
+            entry.defaultVolume = ClampVolume(vol);
+
+            s_sfx[id] = entry;
         }
     }
 
-    if (j.contains("music") && j["music"].is_object())
+    if (j.contains("music") && j["music"].is_array())
     {
-        for (auto& [key, value] : j["music"].items())
+        for (const auto& item : j["music"])
         {
-            if (!value.is_object() || !value.contains("path"))
-                continue;
+            if (!item.is_object()) continue;
+            if (!item.contains("id")   || !item["id"].is_number_integer()) continue;
+            if (!item.contains("path") || !item["path"].is_string())       continue;
+
+            const int id = item["id"].get<int>();
             AudioEntry entry;
-            entry.path = value["path"].get<std::string>();
-            entry.defaultVolume = value.value("volume", 100);
-            s_music[key] = entry;
+            entry.path = item["path"].get<std::string>();
+
+            if (!IsValidPath(entry.path))
+                continue;
+
+            int vol = 100;
+            if (item.contains("volume") && item["volume"].is_number_integer())
+                vol = item["volume"].get<int>();
+            entry.defaultVolume = ClampVolume(vol);
+
+            s_music[id] = entry;
         }
     }
 
     return true;
 }
 
-std::optional<AudioEntry> AudioRegistry::GetSfx(const std::string& id)
-{
-    auto it = s_sfx.find(id);
-    if (it != s_sfx.end())
-    {
-        return it->second;
-    }
-    return std::nullopt;
-}
-
-std::optional<AudioEntry> AudioRegistry::GetMusic(const std::string& id)
-{
-    auto it = s_music.find(id);
-    if (it != s_music.end())
-    {
-        return it->second;
-    }
-    return std::nullopt;
-}
-
-const std::unordered_map<std::string, AudioEntry>& AudioRegistry::GetAllSfx()
+const std::unordered_map<int, AudioEntry>& AudioRegistry::GetAllSfx()
 {
     return s_sfx;
 }
 
-const std::unordered_map<std::string, AudioEntry>& AudioRegistry::GetAllMusic()
+const std::unordered_map<int, AudioEntry>& AudioRegistry::GetAllMusic()
 {
     return s_music;
 }
