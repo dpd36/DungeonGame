@@ -1,15 +1,30 @@
-#pragma once 
-#include <string>
+#pragma once
+
 #include <unordered_map>
 
-/* OVERVIEW
-* ============================================================================
-* AudioManager stores runtime handles for SFX and music registered
-* by ResourceLoader. It provides handle registration and lookup only.
-* It does NOT load files, parse JSON, make SDL_mixer calls, or
-* handle playback. All playback is delegated to AudioPlayback.
-* ============================================================================
-*/
+/**
+ * ============================================================================
+ * @file AudioManager.h
+ * @brief Stores runtime audio handles (SFX + Music).
+ *
+ * OVERVIEW
+ * --------
+ * AudioManager is a pure runtime container for SDL_mixer handles.
+ * It does NOT load files, parse JSON, or perform playback.
+ *
+ * RESPONSIBILITIES
+ * ----------------
+ * - Store SFX and Music handles keyed by integer ID
+ * - Provide lookup for AudioPlayback
+ *
+ * NON-RESPONSIBILITIES
+ * --------------------
+ * - JSON parsing (AudioRegistry)
+ * - File loading (LoadAudioResources)
+ * - SDL_mixer playback (AudioPlayback)
+ * ============================================================================
+ */
+
 namespace Game
 {
     class AudioManager
@@ -20,16 +35,16 @@ namespace Game
 
         AudioManager() = default;
 
-        // ── Registration ───────────────────────────────────────────────
-        void RegisterSFX(const std::string& id, SfxHandle handle);
-        void RegisterMusic(const std::string& id, MusicHandle handle);
+        // Registration
+        void RegisterSFX(int id, SfxHandle handle);
+        void RegisterMusic(int id, MusicHandle handle);
 
-        // ── Lookup ─────────────────────────────────────────────────────
-        SfxHandle   GetSFX(const std::string& id) const;
-        MusicHandle GetMusic(const std::string& id) const;
+        // Lookup
+        SfxHandle   GetSFX(int id) const;
+        MusicHandle GetMusic(int id) const;
 
     private:
-        std::unordered_map<std::string, SfxHandle>   m_sfx;
-        std::unordered_map<std::string, MusicHandle> m_music;
+        std::unordered_map<int, SfxHandle>   m_sfx;
+        std::unordered_map<int, MusicHandle> m_music;
     };
 }
