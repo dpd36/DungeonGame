@@ -74,6 +74,15 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    // ------------------------------------------------------------
+    // 3. Load all engine/game fonts (SystemLoader resolves absolute paths)
+    // ------------------------------------------------------------
+    if (!systemLoader.LoadFonts(engineRenderer.GetFontSystem()))
+    {
+        std::cerr << "Failed to load fonts.\n";
+        return 1;
+    }
+
     /* // TEMP: run determinism test only after registries are loaded
     RunLevelGeneratorDeterminismTest();
     return 0; */
@@ -104,6 +113,13 @@ int main(int argc, char* argv[])
         std::cerr << "Game initialization failed\n";
         return 1;
     }
+
+    // Provide a factory so GameControlLoop can rebuild the world when the
+    // player starts a new game after returning to the main menu.
+    game.SetWorldFactory([&]() -> Game::LoadedGame
+    {
+        return loader.BuildFromChunk(*chunkPtr);
+    });
 
     // ---------------------------------------------------------
     // ENTER GAME LOOP

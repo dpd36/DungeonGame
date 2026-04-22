@@ -32,6 +32,7 @@ set(GAME_SOURCES
 
     # Engine/Rendering
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Camera.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/FontSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Renderer.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TextureManager.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TileRenderer.cpp
@@ -70,6 +71,8 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsPostSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/RendererSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CorpseSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/UIInputSystem.cpp
+    
 
     # Game/AI
     ${PROJECT_SOURCE_DIR}/src/Game/AI/SkeletonBehaviorTree.cpp
@@ -99,11 +102,17 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TileMetadataRegistry.cpp
 
-    # Game/System
-    ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
-
     # Game/UI
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/MainMenuScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/MenuUIButton.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/PauseMenuScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/UIScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/UITextCache.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/ConfirmationDialogScreen.cpp
+
+    # Game/System
+    ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
 
     # Game/System/SystemLoader
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadBiomeSpawnRules.cpp
@@ -116,6 +125,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadDebugConfig.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoaderHelpers.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSceneLayers.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSystemFonts.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSpriteData.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/SystemLoader.cpp
 
@@ -168,7 +178,7 @@ target_link_libraries(dungeon_game PRIVATE
 # ------------------------------------------------------------
 add_custom_command(TARGET dungeon_game POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${PROJECT_SOURCE_DIR}/src/assets
+        ${PROJECT_SOURCE_DIR}/src/Assets
         $<TARGET_FILE_DIR:dungeon_game>/assets
 )
 

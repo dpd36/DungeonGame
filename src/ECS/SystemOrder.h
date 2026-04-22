@@ -36,6 +36,7 @@ namespace SystemOrder
     // FIXED STEP
     // ---------------------------------------------------------------------
     static constexpr int Input            = 100;
+    static constexpr int UIInput          = 150; // UI input routing (not owned by UIManager)
     static constexpr int Network          = 200;
     static constexpr int AI               = 300;
 

@@ -1,7 +1,12 @@
 #ifndef UIScreen_h
 #define UIScreen_h
 
+#include <memory>
+#include <vector>
+
 // Forward declarations to avoid heavy includes.
+union SDL_Event;   // Defined in SDL2/SDL.h — forward-declared to avoid pulling in SDL here.
+
 // UIScreen interacts with these systems but does not own them.
 namespace Game
 {
@@ -10,8 +15,10 @@ namespace Game
 
 namespace ECS
 {
-    class InputSystem;      // Input routing (not owned)
+    class UIInputSystem;    // Input routing (not owned)
 }
+
+class UIButton;
 
 // ============================================================================
 //  UIScreen
@@ -39,6 +46,19 @@ namespace ECS
 //  - UIScreen does NOT know about SDL directly.
 //  - UIScreen does NOT own InputSystem or RendererSystem.
 //  - UIScreen is intentionally minimal; concrete screens implement behavior.
+//
+//  ---------------------------------------------------------------------------
+//  Button Navigation Support (Optional)
+//  ---------------------------------------------------------------------------
+//  UIScreen now includes optional support for menu-style button navigation.
+//  Screens that want to use buttons simply push UIButton instances into
+//  m_buttons via AddButton(). UIScreen automatically handles:
+//
+//    - Up/Down navigation
+//    - Enter activation
+//    - Rendering all buttons
+//
+//  Screens that do not use buttons can ignore this entirely.
 // ============================================================================
 class UIScreen
 {
@@ -47,6 +67,24 @@ protected:
 
 public:
     virtual ~UIScreen() = default;
+
+    // ------------------------------------------------------------------------
+    // Modal Behavior
+    // ------------------------------------------------------------------------
+    // IsModal:
+    //   Returns true if this screen blocks OnUpdate() from propagating to
+    //   screens below it in the stack. Default: true.
+    //
+    //   Override to false for non-modal overlays (e.g. HUD tooltips, floating
+    //   panels) that allow underlying screens to keep updating.
+    //
+    // IsEscDismissible:
+    //   Returns true if pressing ESC should pop this screen. Default: true.
+    //
+    //   Override to false for screens that must not be skipped with ESC
+    //   (e.g. main menu, confirmation dialogs requiring explicit choice).
+    virtual bool IsModal() const { return true; }
+    virtual bool IsEscDismissible() const { return true; }
 
     // ------------------------------------------------------------------------
     // Lifecycle: Enter
@@ -76,13 +114,23 @@ public:
     virtual void OnUpdate(float dT) = 0;
 
     // ------------------------------------------------------------------------
+    // Event Handling
+    // ------------------------------------------------------------------------
+    // Called once per SDL event routed from UIManager::HandleEvent().
+    // Receives raw SDL events (keydown, keyup, mouse, controller, text, etc.).
+    //
+    // Default implementation does nothing.
+    // Override this to handle event-driven input (e.g. text input, mouse clicks).
+    virtual bool OnEvent(const SDL_Event& e) { return false; }
+
+    // ------------------------------------------------------------------------
     // Input Handling
     // ------------------------------------------------------------------------
     // Called once per frame with the injected InputSystem.
     //
-    // Default implementation does nothing.
-    // Override this to handle UI-specific input (buttons, navigation, etc.).
-    virtual void OnInput(ECS::InputSystem* inputSystem) {}
+    // Default implementation handles button navigation if buttons exist.
+    // Override this to add screen-specific input behavior.
+    virtual void OnInput(ECS::UIInputSystem* inputSystem);
 
     // ------------------------------------------------------------------------
     // Rendering
@@ -92,6 +140,35 @@ public:
     // RendererSystem is the game-level renderer that wraps Engine::Renderer.
     // Screens should use RendererSystem to draw UI elements.
     virtual void OnRender(Game::RendererSystem* rendererSystem) = 0;
+
+protected:
+    // ======================================================================
+    // Button Navigation Support (Optional)
+    // ======================================================================
+    //
+    // Screens that want button navigation simply call AddButton().
+    // UIScreen handles:
+    //   - Up/Down navigation
+    //   - Enter activation
+    //   - Rendering all buttons
+    //
+    // Screens that don't use buttons can ignore this entirely.
+    // ======================================================================
+
+    // Add a button to this screen.
+    void AddButton(std::shared_ptr<UIButton> button);
+
+    // Render all buttons.
+    void RenderButtons(Game::RendererSystem* rendererSystem);
+
+    // Navigation helpers.
+    void SelectNextButton();
+    void SelectPreviousButton();
+    void ActivateSelectedButton();
+
+protected:
+    std::vector<std::shared_ptr<UIButton>> m_buttons;
+    int m_selectedButton = 0;
 };
 
 #endif // UIScreen_h

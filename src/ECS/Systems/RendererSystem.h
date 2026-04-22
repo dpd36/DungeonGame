@@ -1,6 +1,8 @@
 #pragma once
 
 #include "ECS/System.h"
+#include <SDL2/SDL.h>
+#include "Engine/Rendering/FontSystem.h"
 
 // Forward declarations with correct namespaces
 namespace Engine
@@ -86,6 +88,28 @@ namespace Game
         void SetCamera(Engine::Camera* c)          { m_camera = c; }
         void SetWorld(WorldGrid* w)                { m_world = w; }
         void SetTileRenderer(TileRenderer* tr)     { m_tileRenderer = tr; }
+
+        // Returns the underlying SDL_Renderer for low-level drawing (e.g., UI buttons).
+        SDL_Renderer* GetSDLRenderer() const;
+
+        // Returns the FontSystem for text rendering.
+        Engine::FontSystem* GetFontSystem() const;
+
+        // Returns the logical render size set by SDL_RenderSetLogicalSize.
+        void GetLogicalSize(int& w, int& h) const;
+
+        // Draws a filled rectangle in the given color.
+        void DrawFilledRect(const SDL_Rect& rect, SDL_Color color) const;
+
+        // Draws a rectangle outline in the given color.
+        void DrawRect(const SDL_Rect& rect, SDL_Color color) const;
+
+        // Draws text centered inside bounds via FontSystem.
+        void DrawTextCentered(const std::string& fontId, const std::string& text,
+                              const SDL_Rect& bounds, SDL_Color color) const;
+
+        // Draws a texture centered inside bounds.
+        void DrawTextureCentered(SDL_Texture* texture, const SDL_Rect& bounds) const;
 
         /**
          * @brief Main render entry point.

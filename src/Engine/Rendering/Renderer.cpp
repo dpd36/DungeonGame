@@ -74,6 +74,11 @@ namespace Engine
         mTileRenderer = nullptr;
 
         // ------------------------------------------------------------------------
+        // FontSystem shutdown
+        // ------------------------------------------------------------------------
+        mFontSystem.Shutdown();
+
+        // ------------------------------------------------------------------------
         // TextureManager shutdown
         // ------------------------------------------------------------------------
         mTextureManager.Shutdown();
@@ -140,6 +145,8 @@ namespace Engine
         // ------------------------------------------------------------------------
         // Renderer Creation
         // ------------------------------------------------------------------------
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
+
         mRenderer = SDL_CreateRenderer(
             mWindow,
             -1,
@@ -156,7 +163,6 @@ namespace Engine
         }
 
         SDL_RenderSetLogicalSize(mRenderer, 800, 600);
-        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 
         // ------------------------------------------------------------------------
         // TextureManager Initialization
@@ -177,6 +183,15 @@ namespace Engine
                 "renderer",
                 "Failed to create TileRenderer"
             );
+            return false;
+        }
+
+        // ------------------------------------------------------------------------
+        // FontSystem Initialization
+        // ------------------------------------------------------------------------
+        if (!mFontSystem.Init(mRenderer))
+        {
+            Game::DebugOverlay::Get().LogError("renderer", "FontSystem Init failed");
             return false;
         }
 
@@ -209,5 +224,10 @@ namespace Engine
     Game::TileRenderer* Renderer::GetTileRenderer() const
     {
         return mTileRenderer;
+    }
+
+    Engine::FontSystem& Renderer::GetFontSystem()
+    {
+        return mFontSystem;
     }
 } // namespace Engine

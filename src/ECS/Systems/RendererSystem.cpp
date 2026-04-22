@@ -181,6 +181,77 @@ namespace Game
         }
     } // anonymous namespace
 
+    SDL_Renderer* RendererSystem::GetSDLRenderer() const
+    {
+        return m_renderer ? m_renderer->GetSDLRenderer() : nullptr;
+    }
+
+    Engine::FontSystem* RendererSystem::GetFontSystem() const
+    {
+        return m_renderer ? &m_renderer->GetFontSystem() : nullptr;
+    }
+
+    void RendererSystem::GetLogicalSize(int& w, int& h) const
+    {
+        SDL_Renderer* sdl = GetSDLRenderer();
+        if (!sdl) { w = 0; h = 0; return; }
+        SDL_RenderGetLogicalSize(sdl, &w, &h);
+        if (w == 0)
+            SDL_GetRendererOutputSize(sdl, &w, &h);
+    }
+
+    void RendererSystem::DrawFilledRect(const SDL_Rect& rect, SDL_Color color) const
+    {
+        SDL_Renderer* sdl = GetSDLRenderer();
+        if (!sdl) return;
+        SDL_SetRenderDrawBlendMode(sdl,
+            color.a < 255 ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+        SDL_SetRenderDrawColor(sdl, color.r, color.g, color.b, color.a);
+        SDL_RenderFillRect(sdl, &rect);
+    }
+
+    void RendererSystem::DrawRect(const SDL_Rect& rect, SDL_Color color) const
+    {
+        SDL_Renderer* sdl = GetSDLRenderer();
+        if (!sdl) return;
+        SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_NONE);
+        SDL_SetRenderDrawColor(sdl, color.r, color.g, color.b, color.a);
+        SDL_RenderDrawRect(sdl, &rect);
+    }
+
+    void RendererSystem::DrawTextCentered(const std::string& fontId,
+                                          const std::string& text,
+                                          const SDL_Rect&    bounds,
+                                          SDL_Color          color) const
+    {
+        Engine::FontSystem* fonts = GetFontSystem();
+        if (fonts && fonts->HasFont(fontId))
+            fonts->DrawTextCentered(fontId, text, bounds, color);
+    }
+
+    void RendererSystem::DrawTextureCentered(SDL_Texture* texture, const SDL_Rect& bounds) const
+    {
+        if (!texture)
+            return;
+
+        SDL_Renderer* sdl = GetSDLRenderer();
+        if (!sdl)
+            return;
+
+        int texW = 0, texH = 0;
+        SDL_QueryTexture(texture, nullptr, nullptr, &texW, &texH);
+
+        SDL_Rect dst;
+        dst.w = texW;
+        dst.h = texH;
+
+        // Center inside bounds
+        dst.x = bounds.x + (bounds.w - texW) / 2;
+        dst.y = bounds.y + (bounds.h - texH) / 2;
+
+        SDL_RenderCopy(sdl, texture, nullptr, &dst);
+    }
+
     void RendererSystem::Update(ECS::EntityRegistry& registry,
                                 ECS::ComponentManager& components,
                                 float /*dt*/)
