@@ -125,6 +125,53 @@
         "loseSightTime": 1.0,
         "loseSightTimer": 0.0
       },
+
+      "AIMemory": {
+        "alerted": false,
+        "lastKnownX": 0.0,
+        "lastKnownY": 0.0,
+        "timeSinceLastSeen": 0.0,
+        "maxMemoryTime": 1.5
+      },
+
+      "MovementMode": {
+        "mode": "Grounded"
+      },
+
+      "AIJump": {
+        "canJump": true,
+        "jumpCooldown": 0.95,
+        "minGapWidth": 24.0,
+        "maxGapWidth": 72.0,
+        "minJumpUpHeight": 16.0,
+        "maxJumpUpHeight": 112.0,
+        "minJumpDownHeight": 16.0,
+        "maxJumpDownHeight": 128.0,
+        "cooldownTimer": 0.0
+      },
+
+      "AIBlock": {
+        "canBlock": true,
+        "blockChance": 1.0,
+        "blockCooldown": 1.45,
+        "blockDuration": 0.40,
+        "minReactionTime": 0.0,
+        "blockWindup": 0.20,
+        "blockRecovery": 0.40,
+        "cooldownTimer": 0.0,
+        "windupTimer": 0.0,
+        "activeTimer": 0.0,
+        "recoveryTimer": 0.0,
+        "impactAnimTimer": 0.0,
+        "justStartedBlock": false,
+        "inWindup": false,
+        "inRecovery": false,
+        "shieldContactAdjusted": false,
+        "originalHurtboxOffsetX": 0.0,
+        "originalHurtboxOffsetY": 0.0,
+        "originalHurtboxWidth": 0.0,
+        "originalHurtboxHeight": 0.0
+      },
   
       "AITarget": {
         "target": 0
