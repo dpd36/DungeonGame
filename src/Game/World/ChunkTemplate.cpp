@@ -34,7 +34,7 @@
  * ============================================================================
  */
 
-#include "Game/World/ChunkTemplate.h"
+#include "ChunkTemplate.h"
 #include "Game/World/Tilemap.h"
 #include "Game/World/ChunkRegistry.h"
 #include "Engine/Core/Logging/Log.h"
@@ -66,6 +66,9 @@ ChunkTemplate ChunkTemplate::FromJson(const json& j)
 
     // Tileset reference (ID-based)
     ct.tilesetId = j.value("tilesetId", 0);
+
+    // Optional background ID
+    ct.backgroundId = j.value("backgroundId", "");
 
     // Difficulty (biome is derived from ID, not JSON)
     ct.difficulty = j.value("difficulty", 1);
@@ -231,6 +234,8 @@ std::string ChunkTemplate::ToDebugString() const
 
     out << "TilesetId: " << tilesetId << "\n";
 
+    out << "BackgroundId: " << (backgroundId.empty() ? "<none>" : backgroundId) << "\n";
+
     out << "Entrances:"
         << " L=" << entranceLeft
         << " R=" << entranceRight
@@ -282,6 +287,7 @@ Tilemap ChunkTemplate::BuildTilemap(int tileWidth, int tileHeight) const
 {
     Tilemap map(width, height, tileWidth, tileHeight);
     map.tilesetId = tilesetId;
+    map.backgroundId = backgroundId;
     map.LoadLayersFromTemplate(layers);
     return map;
 }
