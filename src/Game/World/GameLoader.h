@@ -62,6 +62,9 @@ struct LoadedGame
     WorldGrid worldGrid;
     std::unique_ptr<TilemapCollision> collisionOracle;
 
+    // Scene / biome backdrop
+    int globalBackdropId = 0;
+
     // Typed spawn requests (PMMMXX)
     std::vector<SpawnRequest> pendingSpawns;
 
