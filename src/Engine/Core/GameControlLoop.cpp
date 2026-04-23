@@ -220,6 +220,7 @@
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
 #include "Game/UI/PauseMenuScreen.h"
+#include "Game/UI/SettingsMenuScreen.h"
 #include "Game/UI/ConfirmationDialogScreen.h"
 #include "Game/UI/DebugConsoleUI.h"
 #include "Game/Debug/DebugCommandExecutor.h"
@@ -408,7 +409,12 @@ namespace Game
 
         mainMenu->m_onSettings = [this]
         {
-            Log::Info("GameLoop", "[GameLoop] Settings selected — no settings screen yet");
+            auto settings = std::make_shared<SettingsMenuScreen>();
+            settings->m_onBack = [this]
+            {
+                uiManagerInstance->PopScreen();
+            };
+            uiManagerInstance->PushScreen(settings);
         };
 
         mainMenu->m_onCredits = [this]
@@ -679,10 +685,15 @@ namespace Game
                     ExitUIMode();
                 };
 
-                // Settings: placeholder for future settings screen.
+                // Settings: push settings screen on top of pause menu.
                 pauseMenu->m_onSettings = [this]
                 {
-                    Log::Info("GameLoop", "[GameLoop] PauseMenu → Settings selected (not implemented)");
+                    auto settings = std::make_shared<SettingsMenuScreen>();
+                    settings->m_onBack = [this]
+                    {
+                        uiManagerInstance->PopScreen();
+                    };
+                    uiManagerInstance->PushScreen(settings);
                 };
 
                 // Quit to Main Menu: push confirmation dialog.
@@ -710,7 +721,12 @@ namespace Game
 
                         mainMenu->m_onSettings = [this]
                         {
-                            Log::Info("GameLoop", "[GameLoop] Settings selected — no settings screen yet");
+                            auto settings = std::make_shared<SettingsMenuScreen>();
+                            settings->m_onBack = [this]
+                            {
+                                uiManagerInstance->PopScreen();
+                            };
+                            uiManagerInstance->PushScreen(settings);
                         };
 
                         mainMenu->m_onCredits = [this]

@@ -1,13 +1,14 @@
 #pragma once
 
 #include "Game/UI/UIScreen.h"
+#include <functional>
 
 namespace Game
 {
     class RendererSystem;
 }
 
-class SettingsMenuScreen : public Game::UIScreen
+class SettingsMenuScreen : public UIScreen
 {
 public:
     SettingsMenuScreen();
@@ -17,4 +18,7 @@ public:
     void OnExit() override;
     void OnUpdate(float dT) override;
     void OnRender(Game::RendererSystem* rendererSystem) override;
+
+    // Callbacks
+    std::function<void()> m_onBack;
 };
