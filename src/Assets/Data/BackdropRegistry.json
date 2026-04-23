@@ -1,0 +1,161 @@
+{
+  "100001": {
+    "name": "fallback_stack_01",
+    "description": "Fallback parallax backdrop stack using placeholder forest layers",
+    "layers": [
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_bg_01.png",
+        "mode": "cover",
+        "parallaxX": 0.05,
+        "parallaxY": 0.02,
+        "overscan": 1.25
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_far_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.15,
+        "parallaxY": 0.06
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_mid_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.30,
+        "parallaxY": 0.10
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_near_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.55,
+        "parallaxY": 0.18
+      }
+    ]
+  },
+
+  "101001": {
+    "name": "dungeon_stack_01",
+    "description": "Dungeon backdrop stack using placeholder forest layers until dungeon assets are sourced",
+    "layers": [
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_bg_01.png",
+        "mode": "cover",
+        "parallaxX": 0.05,
+        "parallaxY": 0.02,
+        "overscan": 1.25
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_far_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.15,
+        "parallaxY": 0.06
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_mid_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.30,
+        "parallaxY": 0.10
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_near_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.55,
+        "parallaxY": 0.18
+      }
+    ]
+  },
+
+  "102001": {
+    "name": "forest_stack_01",
+    "description": "Forest parallax backdrop stack using placeholder forest layers",
+    "layers": [
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_bg_01.png",
+        "mode": "cover",
+        "parallaxX": 0.05,
+        "parallaxY": 0.02,
+        "overscan": 1.25
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_far_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.15,
+        "parallaxY": 0.06
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_mid_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.30,
+        "parallaxY": 0.10
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_near_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.55,
+        "parallaxY": 0.18
+      }
+    ]
+  },
+
+  "103001": {
+    "name": "desert_stack_01",
+    "description": "Desert backdrop stack using placeholder forest layers until desert assets are sourced",
+    "layers": [
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_bg_01.png",
+        "mode": "cover",
+        "parallaxX": 0.05,
+        "parallaxY": 0.02,
+        "overscan": 1.25
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_far_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.15,
+        "parallaxY": 0.06
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_mid_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.30,
+        "parallaxY": 0.10
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_near_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.55,
+        "parallaxY": 0.18
+      }
+    ]
+  },
+
+  "104001": {
+    "name": "cave_stack_01",
+    "description": "Cave backdrop stack using placeholder forest layers until cave assets are sourced",
+    "layers": [
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_bg_01.png",
+        "mode": "cover",
+        "parallaxX": 0.05,
+        "parallaxY": 0.02,
+        "overscan": 1.25
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_far_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.15,
+        "parallaxY": 0.06
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_mid_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.30,
+        "parallaxY": 0.10
+      },
+      {
+        "texture": "src/Assets/Sprites/Backgrounds/forest_near_01.png",
+        "mode": "tile_x",
+        "parallaxX": 0.55,
+        "parallaxY": 0.18
+      }
+    ]
+  }
+}
