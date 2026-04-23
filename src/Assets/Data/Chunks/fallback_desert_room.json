@@ -3,7 +3,6 @@
   "description": "Basic desert fallback test room with proper background/terrain separation",
 
   "tilesetId": 3,
-  "backgroundId": "desert_bg_23x12_04",
   "width": 23,
   "height": 12,
   "biome": "Any",

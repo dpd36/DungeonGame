@@ -3,7 +3,6 @@
   "description": "Forest room with elevated platforms",
 
   "tilesetId": 2,
-  "backgroundId": "forest_bg_23x12_01",
   "width": 23,
   "height": 12,
 

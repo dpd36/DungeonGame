@@ -3,7 +3,6 @@
   "description": "Desert room with elevated platforms",
 
   "tilesetId": 3,
-  "backgroundId": "desert_bg_23x12_02",
   "width": 23,
   "height": 12,
 

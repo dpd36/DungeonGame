@@ -3,7 +3,6 @@
     "description": "Basic cave fallback test room with proper background/terrain separation",
   
     "tilesetId": 4,
-    "backgroundId": "cave_bg_23x12_01",
     "width": 23,
     "height": 12,
     "biome": "Any",

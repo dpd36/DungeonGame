@@ -3,7 +3,6 @@
   "description": "Cave room with elevated platforms",
 
   "tilesetId": 4,
-  "backgroundId": "cave_bg_23x12_01",
   "width": 23,
   "height": 12,
 

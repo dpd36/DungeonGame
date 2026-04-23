@@ -3,7 +3,6 @@
   "description": "Basic desert test room with proper background/terrain separation",
 
   "tilesetId": 3,
-  "backgroundId": "desert_bg_23x12_01",
   "width": 23,
   "height": 12,
 

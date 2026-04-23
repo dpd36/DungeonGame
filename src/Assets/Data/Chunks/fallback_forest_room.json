@@ -3,7 +3,6 @@
     "description": "Basic forest fallback test room with proper background/terrain separation",
   
     "tilesetId": 2,
-    "backgroundId": "forest_bg_23x12_01",
     "width": 23,
     "height": 12,
     "biome": "Any",
