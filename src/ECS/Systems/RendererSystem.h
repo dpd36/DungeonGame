@@ -15,6 +15,7 @@ namespace Game
 {
     class WorldGrid;
     class TileRenderer;
+    class BackdropRenderer;
 
     /**
      * ============================================================================
@@ -75,12 +76,14 @@ namespace Game
         RendererSystem(Engine::Renderer* renderer,
                        Engine::Camera* camera,
                        WorldGrid* world,
-                       TileRenderer* tileRenderer)
+                       TileRenderer* tileRenderer,
+                       BackdropRenderer* backdropRenderer)
             : ECS::System(ECS::SystemPhase::Render)
             , m_renderer(renderer)
             , m_camera(camera)
             , m_world(world)
             , m_tileRenderer(tileRenderer)
+            , m_backdropRenderer(backdropRenderer)
         {}
 
         // Dependency injection
@@ -88,6 +91,7 @@ namespace Game
         void SetCamera(Engine::Camera* c)          { m_camera = c; }
         void SetWorld(WorldGrid* w)                { m_world = w; }
         void SetTileRenderer(TileRenderer* tr)     { m_tileRenderer = tr; }
+        void SetBackdropRenderer(BackdropRenderer* br) { m_backdropRenderer = br; }
 
         // Returns the underlying SDL_Renderer for low-level drawing (e.g., UI buttons).
         SDL_Renderer* GetSDLRenderer() const;
@@ -129,5 +133,6 @@ namespace Game
         Engine::Camera*   m_camera       = nullptr;
         WorldGrid*        m_world        = nullptr;
         TileRenderer*     m_tileRenderer = nullptr;
+        BackdropRenderer* m_backdropRenderer = nullptr;
     };
 } // namespace Game
