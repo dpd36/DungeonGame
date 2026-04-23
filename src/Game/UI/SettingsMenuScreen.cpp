@@ -84,7 +84,8 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     {
         { "Move",   "W / A / S / D  or  Arrow Keys" },
         { "Attack", "J / X / C / K"                 },
-        { "Pause",  "Escape"                         },
+        { "Pause",  "Escape"                        },
+        { "Dash",   "Left Shift"                    },
     };
 
     SDL_Color labelColor  = { 180, 180, 180, 255 };
@@ -96,7 +97,7 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     const int colValue  = screenW / 2 + 20;
     const int colW      = 260;
 
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 4; ++i)
     {
         SDL_Rect labelRect = { colLabel, startY + i * rowH, colW, rowH - 8 };
         SDL_Rect valueRect = { colValue, startY + i * rowH, colW + 60, rowH - 8 };
