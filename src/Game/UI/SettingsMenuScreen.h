@@ -21,4 +21,7 @@ public:
 
     // Callbacks
     std::function<void()> m_onBack;
+
+private:
+    bool m_initialized = false;
 };
