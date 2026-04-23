@@ -11,6 +11,8 @@ public:
 
     bool m_initialized = false;
 
+    bool IsEscDismissible() const override { return false; }
+
     void OnEnter() override;
     void OnExit() override;
     void OnUpdate(float dT) override;
