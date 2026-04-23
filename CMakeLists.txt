@@ -38,6 +38,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TileRenderer.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/SpriteSheet.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/SpriteSheetCache.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/BackDropRenderer.cpp
 
     # Engine/Resources
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/SpriteDataLoader.cpp
@@ -46,6 +47,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/Tileset.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/TilesetRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Resources/AudioRegistry.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Resources/BackdropRegistry.cpp
 
     # ECS Core
     ${PROJECT_SOURCE_DIR}/src/ECS/EntityRegistry.cpp
@@ -115,6 +117,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
 
     # Game/System/SystemLoader
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadBackdrops.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadBiomeSpawnRules.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadChunkRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadTileset.cpp
@@ -138,7 +141,8 @@ set(GAME_SOURCES
 # ------------------------------------------------------------
 # Executable
 # ------------------------------------------------------------
-add_executable(dungeon_game ${GAME_SOURCES})
+add_executable(dungeon_game ${GAME_SOURCES}
+    src/Engine/Rendering/BackdropRenderer.cpp)
 
 if(WIN32)
     set_property(TARGET dungeon_game PROPERTY LINK_FLAGS "/SUBSYSTEM:CONSOLE")
