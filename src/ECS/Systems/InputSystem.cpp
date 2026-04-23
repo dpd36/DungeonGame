@@ -20,10 +20,30 @@
 #include "ECS/Components/PlayerTag.h"
 
 #include <SDL2/SDL.h>
-#include <iostream>
+
+namespace
+{
+    bool g_gameplayInputBlocked = false;
+    // Stores whether gameplay input should be suppressed, which lets the
+    // debug console disable player controls without coupling to gameplay systems.
+}
 
 namespace ECS
 {
+     void InputSystem::SetGameplayInputBlocked(bool blocked)
+    {
+        g_gameplayInputBlocked = blocked;
+        // Centralizes gameplay input blocking inside the input layer, which
+        // keeps UI/debug overlays separate from gameplay systems.
+    }
+
+    bool InputSystem::IsGameplayInputBlocked()
+    {
+        return g_gameplayInputBlocked;
+        // Exposes the current block state for verification/debugging without
+        // adding new cross-system dependencies.
+    }
+
     void InputSystem::Update(ECS::EntityRegistry& registry,
                          ECS::ComponentManager& components,
                          float /*deltaTime*/)
@@ -57,6 +77,25 @@ namespace ECS
         bool prevDashHeld  = input.dashHeld;
         bool prevPauseHeld = input.pauseHeld;
         bool prevAttackHeld  = input.attackHeld; 
+
+ if (g_gameplayInputBlocked)
+        {
+            input.moveX = 0.0f;
+            input.moveY = 0.0f;
+            input.jumpHeld = false;
+            input.jumpPressed = false;
+            input.dashHeld = false;
+            input.dashPressed = false;
+            input.attackHeld = false;
+            input.attack = false;
+            input.attackPressed = false;
+            input.interact = false;
+            input.pauseHeld = false;
+            input.pausePressed = false;
+            return;
+            // Clears gameplay intent while blocked, which prevents stuck inputs
+            // when the console/UI is open and avoids leaking old actions.
+        }
 
         // ------------------------------------------------------------
         // Horizontal movement ONLY (side-scroller)
@@ -110,6 +149,5 @@ namespace ECS
     }
 
 }
-
 
 
