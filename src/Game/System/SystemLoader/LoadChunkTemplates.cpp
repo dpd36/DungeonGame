@@ -42,7 +42,7 @@
  * ============================================================================
  */
 
-#include "Game/System/SystemLoader/LoadChunkTemplates.h"
+#include "LoadChunkTemplates.h"
 #include "Game/System/SystemLoader/LoaderHelpers.h"
 
 #include "Game/World/ChunkTemplate.h"
@@ -105,32 +105,6 @@ bool LoadChunkTemplates(TextureManager& tm)
                        entry.path.c_str(),
                        err.c_str());
             continue;
-        }
-
-        // ---------------------------------------------------------------------
-        // 3.5. Preload optional chunk background texture
-        // ---------------------------------------------------------------------
-        if (!ct.backgroundId.empty())
-        {
-            const std::filesystem::path chunkPath(entry.path);
-            const std::filesystem::path chunkDir  = chunkPath.parent_path();
-            const std::filesystem::path bgPath =
-                chunkDir.parent_path().parent_path() / "Sprites" / "Backgrounds" / (ct.backgroundId + ".png");
-
-            const std::string bgPathStr = bgPath.lexically_normal().string();
-
-            if (!tm.HasTexture(ct.backgroundId))
-            {
-                if (!tm.LoadTexture(ct.backgroundId, bgPathStr))
-                {
-                    Log::Error("LoadChunkTemplates",
-                               "Failed to load background '%s' for chunk %d from %s",
-                               ct.backgroundId.c_str(),
-                               entry.id,
-                               bgPathStr.c_str());
-                    continue;
-                }
-            }
         }
 
         // ---------------------------------------------------------------------

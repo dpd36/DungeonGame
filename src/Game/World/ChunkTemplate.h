@@ -95,11 +95,6 @@ namespace Game
         int tilesetId = 0;   ///< Must be > 0 and correspond to a loaded tileset
 
         // ---------------------------------------------------------------------
-        // Optional chunk background (logical ID -> resolved elsewhere)
-        // ---------------------------------------------------------------------
-        std::string backgroundId;   ///< Optional background texture ID for pre-tile rendering
-
-        // ---------------------------------------------------------------------
         // Multi‑layer tile data
         // ---------------------------------------------------------------------
         struct Layer

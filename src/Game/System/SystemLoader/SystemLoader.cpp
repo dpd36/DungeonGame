@@ -34,7 +34,7 @@
  * ============================================================================
  */
 
-#include "Game/System/SystemLoader/SystemLoader.h"
+#include "SystemLoader.h"
 
 // Loader modules
 #include "Game/System/SystemLoader/LoadTileMetadata.h"
@@ -46,6 +46,7 @@
 #include "Game/System/SystemLoader/LoadEntityTemplates.h"
 #include "Game/System/SystemLoader/LoadSceneLayers.h"
 #include "Game/System/SystemLoader/LoadSystemFonts.h"
+#include "Game/System/SystemLoader/LoadBackdrops.h"
 
 #include "Engine/Rendering/TextureManager.h"
 #include "Engine/Rendering/FontSystem.h"
@@ -97,6 +98,7 @@ namespace Game
         debugRoot       = JoinPath(metadataRoot, "Debug");
         registryRoot    = JoinPath(metadataRoot, "Data/Registries");
         layerSchemaRoot = JoinPath(dataRoot, "SceneLayerSchema.json");
+        backdropRegistryRoot = JoinPath(dataRoot, "BackdropRegistry.json");
 
         // ---------------------------------------------------------------------
         // 1. Tile metadata
@@ -127,6 +129,17 @@ namespace Game
         {
             Log::Error("SystemLoader",
                        "Failed to load chunk system");
+            return false;
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. Backdrop registry
+        // ---------------------------------------------------------------------
+        if (!LoadBackdrops::Load(backdropRegistryRoot, textureManager))
+        {
+            Log::Error("SystemLoader",
+                       "Failed to load backdrop registry from '%s'",
+                       backdropRegistryRoot.c_str());
             return false;
         }
 
