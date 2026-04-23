@@ -193,7 +193,10 @@
 #include "ECS/SystemOrder.h"
 #include "ECS/ComponentManager.h"
 
-#include "ECS/Systems/AISystem.h"
+#include "ECS/Systems/AI/AISenseSystem.h"
+#include "ECS/Systems/AI/AIStateSystem.h"
+#include "ECS/Systems/AI/AICombatSystem.h"
+#include "ECS/Systems/AI/AIMovementSystem.h"
 #include "ECS/Systems/AnimationSystem.h"
 #include "ECS/Systems/RendererSystem.h"
 #include "ECS/Systems/InputSystem.h"
@@ -285,10 +288,16 @@ namespace Game
             systemManager.AddSystem<InputSystem>(SystemOrder::Input);
         systemManager.AddSystem<NetworkSystem>(SystemOrder::Network);
 
-        auto& aiSystem =
-            systemManager.AddSystem<AISystem>(SystemOrder::AI);
-        aiSystem.SetCollisionOracle(collisionOracle.get());
-        aiSystem.SetSpawner(&g_Spawner);
+        systemManager.AddSystem<AISenseSystem>(SystemOrder::AISense);
+        systemManager.AddSystem<AIStateSystem>(SystemOrder::AIState);
+
+        auto& aiCombatSystem =
+            systemManager.AddSystem<AICombatSystem>(SystemOrder::AICombat);
+        aiCombatSystem.SetSpawner(&g_Spawner);
+
+        auto& aiMovementSystem =
+            systemManager.AddSystem<AIMovementSystem>(SystemOrder::AIMovement);
+        aiMovementSystem.SetCollisionOracle(collisionOracle.get());
 
         systemManager.AddSystem<PhysicsMovementSystem>(SystemOrder::PhysicsMovement);
 
@@ -755,6 +764,9 @@ namespace Game
 
         if (auto* cs = systemManager.GetSystem<ECS::CollisionSystem>())
             cs->SetCollisionOracle(collisionOracle.get());
+
+        if (auto* aiMove = systemManager.GetSystem<ECS::AIMovementSystem>())
+            aiMove->SetCollisionOracle(collisionOracle.get());
 
         entityLoader = std::make_unique<Game::EntityLoader>(
             g_EntityRegistry,

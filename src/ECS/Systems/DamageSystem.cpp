@@ -31,6 +31,7 @@
 #include "ECS/Components/CombatStatsComponent.h"
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
+#include "ECS/Components/MovementModeComponent.h"
 #include "ECS/Components/HitboxComponent.h"
 #include "ECS/Components/HurtboxComponent.h"
 #include "ECS/Components/FacingComponent.h"
@@ -232,12 +233,46 @@ namespace ECS
                         if (components.Has<PhysicsComponent>(e))
                         {
                             auto& phys = components.Get<PhysicsComponent>(e);
+
+                            bool shouldFallOnDeath = false;
+
+                            if (components.Has<EnemyTag>(e))
+                            {
+                                shouldFallOnDeath = !phys.isGrounded;
+
+                                if (components.Has<MovementModeComponent>(e))
+                                {
+                                    auto& mode = components.Get<MovementModeComponent>(e);
+
+                                    if (mode.mode == MovementMode::Flying ||
+                                        mode.mode == MovementMode::Hovering)
+                                    {
+                                        mode.mode = MovementMode::Grounded;
+                                        shouldFallOnDeath = true;
+                                    }
+                                }
+                            }
+
                             phys.vx = 0.0f;
-                            phys.vy = 0.0f;
                             phys.ax = 0.0f;
                             phys.ay = 0.0f;
-                            phys.gravityEnabled = false;
-                            phys.isGrounded = true;
+
+                            if (shouldFallOnDeath)
+                            {
+                                // Let airborne enemies drop to the nearest platform/ground
+                                // before the corpse finalizes.
+                                if (phys.vy < 0.0f)
+                                    phys.vy = 0.0f;
+
+                                phys.gravityEnabled = true;
+                                phys.isGrounded = false;
+                            }
+                            else
+                            {
+                                phys.vy = 0.0f;
+                                phys.gravityEnabled = false;
+                                phys.isGrounded = true;
+                            }
                         }
                     }
                 
