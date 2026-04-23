@@ -186,6 +186,8 @@ namespace Engine
             return false;
         }
 
+        mTileRenderer->SetTextureManager(&mTextureManager);
+
         // ------------------------------------------------------------------------
         // FontSystem Initialization
         // ------------------------------------------------------------------------
