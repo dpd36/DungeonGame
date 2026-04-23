@@ -279,6 +279,15 @@ namespace Game
         const float camTop  = m_camera->GetY();  // already top-left
 
         // ---------------------------------------------------------------------
+        // PRE-TILE CHUNK BACKGROUND PASS
+        // ---------------------------------------------------------------------
+        m_tileRenderer->RenderChunkBackgrounds(
+            *m_world,
+            static_cast<int>(camLeft),
+            static_cast<int>(camTop)
+        );
+
+        // ---------------------------------------------------------------------
         // LAYER‑DRIVEN RENDER PIPELINE (single source of truth: LayerRegistry)
         // ---------------------------------------------------------------------
         const LayerRegistry& layerRegistry = SystemLoader::GetLayerRegistry();
