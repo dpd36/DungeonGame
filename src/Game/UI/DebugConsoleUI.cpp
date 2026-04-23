@@ -158,7 +158,7 @@ namespace Game
         {
             m_inputBuffer.insert(m_cursorIndex, e.text.text);
             m_cursorIndex += SDL_strlen(e.text.text);
-             PushLog(LogType::Info, std::string("Typed: ") + e.text.text);
+            
             return true;
             // Inserts SDL text input instead of polling keys, which gives
             // framerate-independent character entry and proper text handling.
