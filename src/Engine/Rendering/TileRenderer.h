@@ -48,6 +48,7 @@
 
 namespace Game
 {
+    class TextureManager;
     class WorldGrid;
     class Tilemap;
 
@@ -55,6 +56,25 @@ namespace Game
     {
     public:
         explicit TileRenderer(SDL_Renderer* renderer);
+
+        void SetTextureManager(TextureManager* textureManager)
+        {
+            m_textureManager = textureManager;
+        }
+
+        /**
+         * @brief Render chunk-authored background textures behind all tile layers.
+         *
+         * This is a coarse pre-tile background pass. Each visible chunk may define
+         * an optional backgroundId that maps to a preloaded texture.
+         *
+         * @param world    WorldGrid containing Tilemap chunks
+         * @param cameraX  Camera top-left X in world space
+         * @param cameraY  Camera top-left Y in world space
+         */
+        void RenderChunkBackgrounds(const WorldGrid& world,
+                                    int cameraX,
+                                    int cameraY);
 
         /**
          * @brief Render a single tile layer across all chunks in the world.
@@ -95,7 +115,8 @@ namespace Game
                              float parallaxY);
 
     private:
-        SDL_Renderer* mRenderer = nullptr; ///< Borrowed, not owned
+        SDL_Renderer*  mRenderer = nullptr;       ///< Borrowed, not owned
+        TextureManager* m_textureManager = nullptr; ///< Borrowed, not owned
     };
 
 } // namespace Game

@@ -40,6 +40,7 @@
 #include <SDL2/SDL_render.h>
 #include "Engine/Resources/TilesetRegistry.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
+#include "Engine/Rendering/TextureManager.h"
 
 #include "Game/World/Tilemap.h"
 #include "Game/World/WorldGrid.h"
@@ -74,6 +75,67 @@ namespace
 TileRenderer::TileRenderer(SDL_Renderer* renderer)
     : mRenderer(renderer)
 {
+}
+
+// ============================================================================
+// RenderChunkBackgrounds
+// ============================================================================
+void TileRenderer::RenderChunkBackgrounds(const WorldGrid& world,
+                                          int cameraX,
+                                          int cameraY)
+{
+    auto& overlay = DebugOverlay::Get();
+
+    if (!mRenderer)
+    {
+        overlay.LogError("Rendering", "TileRenderer: mRenderer is NULL.");
+        return;
+    }
+
+    if (!m_textureManager)
+    {
+        overlay.LogError("Rendering", "TileRenderer: TextureManager is NULL.");
+        return;
+    }
+
+    const int chunksX = world.GetChunkCountX();
+    const int chunksY = world.GetChunkCountY();
+
+    for (int cy = 0; cy < chunksY; ++cy)
+    {
+        for (int cx = 0; cx < chunksX; ++cx)
+        {
+            const Tilemap* map = world.GetChunk(cx, cy);
+            if (!map)
+                continue;
+
+            if (map->backgroundId.empty())
+                continue;
+
+            SDL_Texture* bg = m_textureManager->GetTexture(map->backgroundId);
+            if (!bg)
+            {
+                overlay.LogError(
+                    "Rendering",
+                    "TileRenderer: Missing background texture for id '" +
+                    map->backgroundId + "'"
+                );
+                continue;
+            }
+
+            const int chunkWidthPx  = map->GetWidth()  * map->GetTileWidth();
+            const int chunkHeightPx = map->GetHeight() * map->GetTileHeight();
+
+            SDL_Rect dst{
+                map->worldX - cameraX,
+                map->worldY - cameraY,
+                chunkWidthPx,
+                chunkHeightPx
+            };
+
+            SDL_RenderCopy(mRenderer, bg, nullptr, &dst);
+        }
+    }
 }
 
 // ============================================================================
