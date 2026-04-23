@@ -171,6 +171,8 @@
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
 #include "ECS/Systems/UIInputSystem.h"
+#include "Game/UI/DebugConsoleUI.h"
+#include "Game/Debug/DebugCommandExecutor.h"
 
 #include "Game/System/SystemLoader/SystemLoader.h"
 #include "Game/World/EntityLoader.h"
@@ -260,5 +262,12 @@ namespace Game
         // Factory for rebuilding the world when the player starts a new game
         // after returning to the main menu.
         std::function<Game::LoadedGame()> m_worldFactory;
+        
+        std::unique_ptr<Game::DebugCommandExecutor> debugCommandExecutor;
+        // Owns the command executor, which keeps command parsing out of the UI.
+
+        std::unique_ptr<Game::DebugConsoleUI> debugConsole;
+        // Owns the always-available debug console overlay, which lets the
+        // console open without switching into full UI mode.
     };
 } // namespace Game
