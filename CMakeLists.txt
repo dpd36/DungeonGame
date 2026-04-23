@@ -125,6 +125,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UIScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UITextCache.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/ConfirmationDialogScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/SettingsMenuScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/DebugConsoleUI.cpp
 
     # Game/System
