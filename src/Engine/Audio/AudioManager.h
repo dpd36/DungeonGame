@@ -5,23 +5,25 @@
 /**
  * ============================================================================
  * @file AudioManager.h
- * @brief Stores runtime audio handles (SFX + Music).
+ * @brief Owns the SDL_mixer audio device and stores runtime audio handles.
  *
  * OVERVIEW
  * --------
- * AudioManager is a pure runtime container for SDL_mixer handles.
- * It does NOT load files, parse JSON, or perform playback.
+ * AudioManager manages the full audio device lifecycle:
+ *   Init() opens the device, Shutdown() frees all handles and closes it.
  *
  * RESPONSIBILITIES
  * ----------------
+ * - Own the SDL_mixer audio device (open / close)
  * - Store SFX and Music handles keyed by integer ID
+ * - Free all Mix_Chunk / Mix_Music handles on shutdown
  * - Provide lookup for AudioPlayback
  *
  * NON-RESPONSIBILITIES
  * --------------------
- * - JSON parsing (AudioRegistry)
- * - File loading (LoadAudioResources)
- * - SDL_mixer playback (AudioPlayback)
+ * - JSON parsing          (AudioRegistry)
+ * - File loading          (LoadAudioResources)
+ * - SDL_mixer playback    (AudioPlayback)
  * ============================================================================
  */
 
@@ -34,6 +36,11 @@ namespace Game
         using MusicHandle = void*;
 
         AudioManager() = default;
+        ~AudioManager();
+
+        // Lifecycle
+        bool Init(int frequency = 44100, int channels = 2, int chunkSize = 2048);
+        void Shutdown();
 
         // Registration
         void RegisterSFX(int id, SfxHandle handle);
@@ -45,6 +52,7 @@ namespace Game
 
     private:
         std::unordered_map<int, SfxHandle>   m_sfx;
-        std::unordered_map<int, MusicHandle> m_music;
+        std::unordered_map<int, MusicHandle>  m_music;
+        bool m_initialized = false;
     };
 }

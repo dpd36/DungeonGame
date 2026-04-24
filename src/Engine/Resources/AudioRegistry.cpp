@@ -1,5 +1,7 @@
 #include "AudioRegistry.h"
 
+#include "Engine/Core/Logging/Log.h"
+
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -49,20 +51,40 @@ bool AudioRegistry::LoadFromJson(const std::string& fullPath)
         for (const auto& item : j["sfx"])
         {
             if (!item.is_object()) continue;
-            if (!item.contains("id")   || !item["id"].is_number_integer()) continue;
-            if (!item.contains("path") || !item["path"].is_string())       continue;
+            if (!item.contains("id")   || !item["id"].is_number_integer())
+            {
+                Log::Warning("AudioRegistry", "SFX entry missing or invalid 'id' — skipped");
+                continue;
+            }
+            if (!item.contains("path") || !item["path"].is_string())
+            {
+                Log::Warning("AudioRegistry", "SFX entry %d missing or invalid 'path' — skipped",
+                             item["id"].get<int>());
+                continue;
+            }
 
             const int id = item["id"].get<int>();
             AudioEntry entry;
             entry.path = item["path"].get<std::string>();
 
             if (!IsValidPath(entry.path))
+            {
+                Log::Warning("AudioRegistry", "SFX %d rejected — invalid path: %s",
+                             id, entry.path.c_str());
                 continue;
+            }
 
             int vol = 100;
             if (item.contains("volume") && item["volume"].is_number_integer())
                 vol = item["volume"].get<int>();
             entry.defaultVolume = ClampVolume(vol);
+
+            if (s_sfx.count(id))
+            {
+                Log::Warning("AudioRegistry", "SFX %d duplicate — keeping first, ignoring path: %s",
+                             id, entry.path.c_str());
+                continue;
+            }
 
             s_sfx[id] = entry;
         }
@@ -73,23 +95,49 @@ bool AudioRegistry::LoadFromJson(const std::string& fullPath)
         for (const auto& item : j["music"])
         {
             if (!item.is_object()) continue;
-            if (!item.contains("id")   || !item["id"].is_number_integer()) continue;
-            if (!item.contains("path") || !item["path"].is_string())       continue;
+            if (!item.contains("id")   || !item["id"].is_number_integer())
+            {
+                Log::Warning("AudioRegistry", "Music entry missing or invalid 'id' — skipped");
+                continue;
+            }
+            if (!item.contains("path") || !item["path"].is_string())
+            {
+                Log::Warning("AudioRegistry", "Music entry %d missing or invalid 'path' — skipped",
+                             item["id"].get<int>());
+                continue;
+            }
 
             const int id = item["id"].get<int>();
             AudioEntry entry;
             entry.path = item["path"].get<std::string>();
 
             if (!IsValidPath(entry.path))
+            {
+                Log::Warning("AudioRegistry", "Music %d rejected — invalid path: %s",
+                             id, entry.path.c_str());
                 continue;
+            }
 
             int vol = 100;
             if (item.contains("volume") && item["volume"].is_number_integer())
                 vol = item["volume"].get<int>();
             entry.defaultVolume = ClampVolume(vol);
 
+            if (s_music.count(id))
+            {
+                Log::Warning("AudioRegistry", "Music %d duplicate — keeping first, ignoring path: %s",
+                             id, entry.path.c_str());
+                continue;
+            }
+
             s_music[id] = entry;
         }
+    }
+
+    if (s_sfx.empty() && s_music.empty())
+    {
+        Log::Warning("AudioRegistry", "Parsed '%s' but no valid entries loaded",
+                     fullPath.c_str());
     }
 
     return true;

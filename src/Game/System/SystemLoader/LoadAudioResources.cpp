@@ -37,55 +37,44 @@ bool LoadAudioResources(const std::string& registryPath,
         return false;
     }
 
-    bool allSuccess = true;
-
-    // 2. Load all SFX
+    // 2. Load all SFX — fail-fast on first error
     const auto& sfxMap = AudioRegistry::GetAllSfx();
     Log::Info("LoadAudioResources", "Loading %zu SFX files...", sfxMap.size());
-    
+
     for (const auto& [id, entry] : sfxMap)
     {
         const std::string fullPath = JoinPath(audioFilesBaseDir, entry.path);
         Mix_Chunk* sfxHandle = LoadSfxFile(fullPath);
         if (!sfxHandle)
         {
-            Log::Error("LoadAudioResources", "Failed to load SFX '%d' from %s: %s", id, fullPath.c_str(), Mix_GetError());
-            allSuccess = false;
-            continue;
+            Log::Error("LoadAudioResources", "Failed to load SFX '%d' from %s: %s",
+                        id, fullPath.c_str(), Mix_GetError());
+            return false;
         }
 
         audioManager.RegisterSFX(id, static_cast<void*>(sfxHandle));
     }
 
-    // 3. Load all Music
+    // 3. Load all Music — fail-fast on first error
     const auto& musicMap = AudioRegistry::GetAllMusic();
     Log::Info("LoadAudioResources", "Loading %zu music files...", musicMap.size());
-    
+
     for (const auto& [id, entry] : musicMap)
     {
         const std::string fullPath = JoinPath(audioFilesBaseDir, entry.path);
-
         Mix_Music* musicHandle = LoadMusicFile(fullPath);
         if (!musicHandle)
         {
-            Log::Error("LoadAudioResources", "Failed to load music '%d' from %s: %s", id, fullPath.c_str(), Mix_GetError());
-            allSuccess = false;
-            continue;
+            Log::Error("LoadAudioResources", "Failed to load music '%d' from %s: %s",
+                        id, fullPath.c_str(), Mix_GetError());
+            return false;
         }
 
         audioManager.RegisterMusic(id, static_cast<void*>(musicHandle));
     }
 
-    if (allSuccess)
-    {
-        Log::Info("LoadAudioResources", "All audio files loaded successfully");
-    }
-    else
-    {
-        Log::Warning("LoadAudioResources", "Some audio files failed to load");
-    }
-
-    return allSuccess;
+    Log::Info("LoadAudioResources", "All audio files loaded successfully");
+    return true;
 }
 
 } // namespace Game

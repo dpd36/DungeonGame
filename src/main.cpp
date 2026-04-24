@@ -1,9 +1,8 @@
-#include <iostream>
-
 #include "Engine/Core/GameControlLoop.h"
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Logging/Log.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
 #include "Game/World/ChunkRegistry.h"
 #include "Game/World/GameLoader.h"
@@ -21,27 +20,31 @@ int main(int argc, char* argv[])
     Engine::Renderer engineRenderer;
     if (!engineRenderer.Init("Dungeon Game", 800, 600))
     {
-        std::cerr << "Renderer initialization failed\n";
+        Log::Error("Main", "Renderer initialization failed");
         return 1;
     }
 
     // ---------------------------------------------------------
-    // AUDIO MANAGER (owned by GameControlLoop, but created here)
+    // AUDIO MANAGER (open device before any audio loading)
     // ---------------------------------------------------------
     Game::AudioManager audioManager;
+    if (!audioManager.Init())
+    {
+        Log::Error("Main", "Audio device initialization failed");
+        return 1;
+    }
 
     // ---------------------------------------------------------
     // SYSTEM LOADER (loads all metadata: tilesets, entities, chunks, audio)
     // ---------------------------------------------------------
     Game::SystemLoader systemLoader(engineRenderer.GetTextureManager());
 
-    std::cout << "Initializing SystemLoader...\n";
+    Log::Info("Main", "Initializing SystemLoader...");
     std::string metadataRoot = GetProjectPath("src/Assets");
 
-    // NEW: SystemLoader now requires audioManager
     if (!systemLoader.Initialize(metadataRoot, audioManager))
     {
-        std::cerr << "SystemLoader initialization failed\n";
+        Log::Error("Main", "SystemLoader initialization failed");
         return 1;
     }
 
@@ -68,7 +71,7 @@ int main(int argc, char* argv[])
 
     if (!chunkPtr)
     {
-        std::cerr << "Chunk ID not found in registry\n";
+        Log::Error("Main", "Chunk ID %d not found in registry", testChunkId);
         return -1;
     }
 
@@ -81,7 +84,7 @@ int main(int argc, char* argv[])
 
     if (!game.Init(std::move(loaded), &systemLoader))
     {
-        std::cerr << "Game initialization failed\n";
+        Log::Error("Main", "Game initialization failed");
         return 1;
     }
 

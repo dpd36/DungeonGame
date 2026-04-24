@@ -31,6 +31,15 @@
  * - UI systems (UITextCache, UIScreens) rely on FontSystem being populated
  *   BEFORE any UI rendering occurs.
  *
+ * AUDIO INTEGRATION
+ * -----------------
+ * - AudioRegistry.json is loaded via LoadAudioResources (step 8).
+ * - LoadAudioResources parses the JSON, loads SDL_mixer handles, and
+ *   registers them into AudioManager.
+ * - SystemLoader passes absolute paths for both the registry JSON and the
+ *   Audio files base directory. All SDL_mixer interaction is confined to
+ *   LoadAudioResources — SystemLoader has no knowledge of SDL_mixer.
+ *
  * ============================================================================
  */
 
@@ -56,7 +65,6 @@
 #include "Engine/Paths.h"
 
 #include <filesystem>
-#include <SDL_mixer.h>
 
 using json = nlohmann::json;
 
@@ -175,7 +183,10 @@ namespace Game
             return false;
         }
 
-        // Resolve all entity paths to absolute
+        // TODO: EntityDataIndex::GetAll() returns const& — casting away const
+        //       to resolve paths here is fragile. Proper fix: add a
+        //       ResolveAllPaths(basePath) method to EntityDataIndex, or have
+        //       the loader resolve paths before returning.
         for (auto& [id, entry] :
              const_cast<std::unordered_map<int, EntityDataEntry>&>(entityIndex.GetAll()))
         {
@@ -197,7 +208,7 @@ namespace Game
         // ---------------------------------------------------------------------
         // 7. Load sprite metadata + textures
         // ---------------------------------------------------------------------
-        for (auto& [id, entry] : entityIndex.GetAll())
+        for (const auto& [id, entry] : entityIndex.GetAll())
         {
             if (!std::filesystem::exists(entry.spriteMetadata))
             {
@@ -223,20 +234,6 @@ namespace Game
         // 8. Load audio resources (registry + SDL_mixer handles)
         // ---------------------------------------------------------------------
         {
-            
-            // Initialize SDL_mixer BEFORE loading any audio files
-            if (Mix_Init(MIX_INIT_OGG) == 0)
-            {
-                Log::Error("SystemLoader", "Mix_Init failed: %s", Mix_GetError());
-                return false;
-            }
-
-            if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0)
-            {
-                Log::Error("SystemLoader", "Mix_OpenAudio failed: %s", Mix_GetError());
-                Mix_Quit();
-                return false;
-            }
             const std::string audioRegistryPath = JoinPath(registryRoot, "AudioRegistry.json");
             const std::string audioFilesBaseDir = JoinPath(metadataRoot, "Audio");
             if (!LoadAudioResources(audioRegistryPath, audioFilesBaseDir, audioManager))
