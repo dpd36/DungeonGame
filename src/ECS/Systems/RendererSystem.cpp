@@ -38,6 +38,7 @@
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/Rendering/Camera.h"
 #include "Engine/Rendering/TileRenderer.h"
+#include "Engine/Rendering/BackdropRenderer.h"
 
 #include "Game/World/WorldGrid.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
@@ -262,10 +263,10 @@ namespace Game
         // ---------------------------------------------------------------------
         // Validate dependencies
         // ---------------------------------------------------------------------
-        if (!m_renderer || !m_camera || !m_world || !m_tileRenderer)
+        if (!m_renderer || !m_camera || !m_world || !m_tileRenderer || !m_backdropRenderer)
         {
             overlay.LogError("renderer",
-                "RendererSystem: Missing renderer/camera/world/tileRenderer.");
+                "RendererSystem: Missing renderer/camera/world/tileRenderer/backdropRenderer.");
             return;
         }
 
@@ -277,6 +278,15 @@ namespace Game
 
         const float camLeft = m_camera->GetX();  // already top-left
         const float camTop  = m_camera->GetY();  // already top-left
+
+        // ---------------------------------------------------------------------
+        // GLOBAL BACKDROP PASS
+        // ---------------------------------------------------------------------
+        m_backdropRenderer->RenderGlobal(
+            *m_world,
+            static_cast<int>(camLeft),
+            static_cast<int>(camTop)
+        );
 
         // ---------------------------------------------------------------------
         // LAYER‑DRIVEN RENDER PIPELINE (single source of truth: LayerRegistry)

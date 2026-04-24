@@ -63,6 +63,7 @@ namespace Game
 {
     class Tilemap;
     class TileRenderer;
+    class BackdropRenderer;
 }
 namespace Engine
 {
@@ -88,6 +89,9 @@ namespace Engine
         // Accessor for TileRenderer
         Game::TileRenderer* GetTileRenderer() const;
 
+        // Accessor for BackdropRenderer
+        Game::BackdropRenderer* GetBackdropRenderer() const;
+
         // Accessor for FontSystem
         Engine::FontSystem& GetFontSystem();
 
@@ -112,5 +116,6 @@ namespace Engine
         Game::TextureManager       mTextureManager;
         Engine::FontSystem         mFontSystem;
         Game::TileRenderer*  mTileRenderer = nullptr;
+        Game::BackdropRenderer* mBackdropRenderer = nullptr;
     };
 } // namespace Engine

@@ -69,6 +69,9 @@ public:
     int GetWorldWidthPx()  const noexcept { return m_worldWidthPx; }
     int GetWorldHeightPx() const noexcept { return m_worldHeightPx; }
 
+    // Global / scene backdrop
+    int globalBackdropId = 0;  ///< Scene-wide backdrop ID (0 = none)
+
 private:
     bool IsChunkInBounds(int cx, int cy) const noexcept;
 

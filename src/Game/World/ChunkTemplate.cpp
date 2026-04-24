@@ -34,7 +34,7 @@
  * ============================================================================
  */
 
-#include "Game/World/ChunkTemplate.h"
+#include "ChunkTemplate.h"
 #include "Game/World/Tilemap.h"
 #include "Game/World/ChunkRegistry.h"
 #include "Engine/Core/Logging/Log.h"

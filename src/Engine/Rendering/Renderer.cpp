@@ -2,6 +2,7 @@
 #include "Engine/Rendering/TileRenderer.h"
 #include "Engine/Rendering/TextureManager.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
+#include "Engine/Rendering/BackdropRenderer.h"
 
 #include <SDL2/SDL.h>
 
@@ -60,6 +61,7 @@ namespace Engine
         : mWindow(nullptr),
         mRenderer(nullptr),
         mTileRenderer(nullptr),
+        mBackdropRenderer(nullptr),
         mWindowWidth(0),
         mWindowHeight(0)
     {
@@ -67,6 +69,12 @@ namespace Engine
 
     Renderer::~Renderer()
     {
+        // ------------------------------------------------------------------------
+        // BackdropRenderer destruction
+        // ------------------------------------------------------------------------
+        delete mBackdropRenderer;
+        mBackdropRenderer = nullptr;
+
         // ------------------------------------------------------------------------
         // TileRenderer destruction
         // ------------------------------------------------------------------------
@@ -187,6 +195,21 @@ namespace Engine
         }
 
         // ------------------------------------------------------------------------
+        // BackdropRenderer Creation
+        // ------------------------------------------------------------------------
+        mBackdropRenderer = new Game::BackdropRenderer(mRenderer);
+        if (!mBackdropRenderer)
+        {
+            Game::DebugOverlay::Get().LogError(
+                "renderer",
+                "Failed to create BackdropRenderer"
+            );
+            return false;
+        }
+
+        mBackdropRenderer->SetTextureManager(&mTextureManager);
+
+        // ------------------------------------------------------------------------
         // FontSystem Initialization
         // ------------------------------------------------------------------------
         if (!mFontSystem.Init(mRenderer))
@@ -224,6 +247,11 @@ namespace Engine
     Game::TileRenderer* Renderer::GetTileRenderer() const
     {
         return mTileRenderer;
+    }
+
+    Game::BackdropRenderer* Renderer::GetBackdropRenderer() const
+    {
+        return mBackdropRenderer;
     }
 
     Engine::FontSystem& Renderer::GetFontSystem()

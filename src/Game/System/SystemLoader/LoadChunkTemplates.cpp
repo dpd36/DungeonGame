@@ -42,7 +42,7 @@
  * ============================================================================
  */
 
-#include "Game/System/SystemLoader/LoadChunkTemplates.h"
+#include "LoadChunkTemplates.h"
 #include "Game/System/SystemLoader/LoaderHelpers.h"
 
 #include "Game/World/ChunkTemplate.h"

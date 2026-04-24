@@ -56,6 +56,7 @@ namespace Game
     public:
         explicit TileRenderer(SDL_Renderer* renderer);
 
+
         /**
          * @brief Render a single tile layer across all chunks in the world.
          *
@@ -95,7 +96,7 @@ namespace Game
                              float parallaxY);
 
     private:
-        SDL_Renderer* mRenderer = nullptr; ///< Borrowed, not owned
+        SDL_Renderer*  mRenderer = nullptr;       ///< Borrowed, not owned
     };
 
 } // namespace Game

@@ -349,6 +349,7 @@ namespace Game
         rendererSystem.SetRenderer(renderer);
         rendererSystem.SetWorld(&worldGrid);
         rendererSystem.SetTileRenderer(renderer->GetTileRenderer());
+        rendererSystem.SetBackdropRenderer(renderer->GetBackdropRenderer());
 
         // ------------------------------------------------------------------------
         // UIManager wiring (GAME-LEVEL, not an ECS system)
@@ -760,6 +761,8 @@ namespace Game
         tilemap   = std::move(game.tilemap);
         worldGrid = std::move(game.worldGrid);
 
+        worldGrid.globalBackdropId = game.globalBackdropId;
+
         collisionOracle = std::make_unique<Game::TilemapCollision>(&worldGrid);
 
         if (auto* cs = systemManager.GetSystem<ECS::CollisionSystem>())
@@ -872,6 +875,7 @@ namespace Game
             rendererSystem->SetRenderer(renderer);
             rendererSystem->SetWorld(&worldGrid);
             rendererSystem->SetTileRenderer(renderer ? renderer->GetTileRenderer() : nullptr);
+            rendererSystem->SetBackdropRenderer(renderer ? renderer->GetBackdropRenderer() : nullptr);
         }
 
         Log::Info("GameLoop", "[GameLoop] ClearWorld() -- resetting camera...");

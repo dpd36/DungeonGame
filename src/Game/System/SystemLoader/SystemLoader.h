@@ -58,6 +58,7 @@
 #include <unordered_map>
 #include <nlohmann/json.hpp>
 
+#include "Game/System/SystemLoader/LoadBackdrops.h"
 #include "Game/System/SystemLoader/LoadEntityDataIndex.h"
 #include "Game/System/SystemLoader/LoadEntityTemplates.h"
 #include "Game/System/SystemLoader/LoadSceneLayers.h"
@@ -146,6 +147,7 @@ namespace Game
         std::string debugRoot;
         std::string registryRoot;
         std::string layerSchemaRoot;
+        std::string backdropRegistryRoot;
 
         // Preloaded entityConfig JSON templates
         std::unordered_map<int, json> entityTemplates;
