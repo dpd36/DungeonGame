@@ -56,6 +56,7 @@
 #include "Engine/Paths.h"
 
 #include <filesystem>
+#include <SDL_mixer.h>
 
 using json = nlohmann::json;
 
@@ -222,9 +223,22 @@ namespace Game
         // 8. Load audio resources (registry + SDL_mixer handles)
         // ---------------------------------------------------------------------
         {
-            const std::string audioRegistryPath = JoinPath(registryRoot, "AudioRegistry.json");
-            const std::string audioFilesBaseDir = JoinPath(dataRoot, "Audio");
+            
+            // Initialize SDL_mixer BEFORE loading any audio files
+            if (Mix_Init(MIX_INIT_OGG) == 0)
+            {
+                Log::Error("SystemLoader", "Mix_Init failed: %s", Mix_GetError());
+                return false;
+            }
 
+            if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 2048) < 0)
+            {
+                Log::Error("SystemLoader", "Mix_OpenAudio failed: %s", Mix_GetError());
+                Mix_Quit();
+                return false;
+            }
+            const std::string audioRegistryPath = JoinPath(registryRoot, "AudioRegistry.json");
+            const std::string audioFilesBaseDir = JoinPath(metadataRoot, "Audio");
             if (!LoadAudioResources(audioRegistryPath, audioFilesBaseDir, audioManager))
             {
                 Log::Error("SystemLoader",
