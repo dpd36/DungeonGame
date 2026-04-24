@@ -2,21 +2,22 @@
 
 ## Project Technology
 
-The project is written in C++.
+The project is written in **C++**.
 
-Testing framework selected: Google Test (gTest).
+Testing framework selected: **Google Test (gTest)**.
 
 ---
 
 ## Test Set Overview
 
-This assignment includes three unit tests:
+This assignment includes three unit tests focused on the **layered parallax backdrop system**:
 
 1. BackdropRegistry registers and returns layered backdrop stack data.
-2. LoadBackdrops parses valid JSON into runtime backdrop stack definitions.
-3. LoadBackdrops rejects invalid JSON input (invalid render mode).
+2. BackdropRegistry rejects invalid stacks with no layers.
+3. BackdropRegistry rejects invalid stacks with improper IDs.
 
-All tests are designed as **true unit tests** using controlled test data rather than full project assets.
+All tests are designed as **true unit tests** using controlled, in-memory data structures.
+No rendering, file I/O, or external systems (e.g., SDL, textures) are involved.
 
 ---
 
@@ -28,126 +29,137 @@ Layered parallax backdrop system.
 
 ### Code Under Test
 
-- `BackdropRegistry`
-- `BackdropStackDefinition`
-- `BackdropLayerDefinition`
+* `BackdropRegistry`
+* `BackdropStackDefinition`
+* `BackdropLayerDefinition`
 
 ### Purpose
 
-Verify that a backdrop stack can be registered and retrieved correctly, and that all layer data is preserved.
+Verify that a valid backdrop stack can be registered and retrieved correctly, and that all layer data is preserved.
 
 ### Fields Tested
 
-- `id`
-- `name`
-- `description`
-- `layers`
-- `textureId`
-- `mode`
-- `parallaxX`
-- `parallaxY`
-- `overscan`
+* `id`
+* `name`
+* `layers`
+* `textureId`
+* `mode`
+* `parallaxX`
+* `parallaxY`
+* `overscan`
 
 ### Test Strategy
 
-A manually constructed backdrop stack is registered in memory and then retrieved using its numeric ID.
+A fully constructed `BackdropStackDefinition` is created in memory with multiple layers and registered using `BackdropRegistry::Register()`.
+
+The stack is then retrieved using `BackdropRegistry::Get(id)`.
 
 ### Expected Result
 
-- `Register()` returns `true`
-- `Get()` returns the correct stack
-- All layer fields match exactly what was inserted
+* `Register()` returns `true`
+* `Get(id)` returns a valid stack
+* Retrieved stack contains:
+
+  * correct number of layers
+  * identical field values for each layer
 
 ---
 
-## Test 2 — LoadBackdrops Valid JSON Parsing
+## Test 2 — BackdropRegistry Rejects Empty Stack
 
 ### Feature
 
-Data-driven backdrop loading system.
+Input validation for backdrop stack registration.
 
 ### Code Under Test
 
-- `LoadBackdrops::Load`
-- `BackdropRegistry::Get`
+* `BackdropRegistry::Register`
 
 ### Purpose
 
-Verify that valid JSON data is correctly parsed into a layered backdrop stack.
+Ensure that invalid backdrop stacks (with no layers) are rejected and not stored in the registry.
 
 ### Fields Tested
 
-- numeric backdrop ID
-- layer count
-- texture path (`textureId`)
-- render mode (`mode`)
-- parallax values (`parallaxX`, `parallaxY`)
-- overscan
+* `layers` (empty condition)
+* boolean return value
 
 ### Test Strategy
 
-A **small, controlled JSON file** is used (not production data).  
-The loader reads this file and registers the resulting stack.
+A `BackdropStackDefinition` is created with:
+
+* valid `id`
+* valid `name`
+* **no layers**
+
+The stack is passed to `Register()`.
 
 ### Expected Result
 
-- `Load()` returns `true`
-- Stack exists in `BackdropRegistry`
-- Layer count matches expected value
-- All parsed fields match the JSON input
+* `Register()` returns `false`
+* Stack is NOT added to the registry
+* System remains stable (no crash, no undefined behavior)
 
 ---
 
-## Test 3 — LoadBackdrops Invalid Input Handling
+## Test 3 — BackdropRegistry Rejects Invalid ID
 
 ### Feature
 
-Input validation in backdrop loading system.
+Validation of backdrop stack identifiers.
 
 ### Code Under Test
 
-- `LoadBackdrops::Load`
+* `BackdropRegistry::Register`
 
 ### Purpose
 
-Verify that invalid JSON data is safely rejected and does not corrupt the registry.
+Ensure that invalid IDs (e.g., `0`) are rejected and do not corrupt registry state.
 
 ### Fields Tested
 
-- invalid `mode` string
-- boolean return value of loader
+* `id`
+* boolean return value
 
 ### Test Strategy
 
-A JSON file is provided with an **invalid render mode string**.
+A `BackdropStackDefinition` is created with:
+
+* `id = 0` (invalid)
+* at least one valid layer
+
+The stack is passed to `Register()`.
 
 ### Expected Result
 
-- `Load()` returns `false`
-- No invalid stack is registered
-- System does not crash or produce undefined behavior
+* `Register()` returns `false`
+* Stack is NOT stored in the registry
+* No side effects occur in existing registry data
 
 ---
 
-## Notes on Test Data
+## Notes on Test Design (Important)
 
-All tests use **isolated, synthetic test data** rather than full project assets.
+Tests intentionally use **isolated synthetic data** rather than full production assets.
 
 This ensures:
 
-- Deterministic behavior
-- Independence from asset pipeline
-- True unit testing (not integration testing)
-- Faster execution and easier debugging
+* Deterministic behavior
+* No dependency on SDL or rendering systems
+* No dependency on file I/O or JSON parsing
+* True unit-level validation (not integration testing)
+* Fast and reliable execution
 
 ---
 
 ## Summary
 
-These tests collectively verify:
+These tests collectively validate:
 
-- Correct in-memory storage of layered backdrop data
-- Accurate parsing of JSON into runtime structures
-- Robust handling of invalid input
+* Correct storage and retrieval of layered backdrop stacks
+* Proper validation of input data before registration
+* Stability of the system when handling invalid inputs
 
-Together, they validate the core functionality of the layered parallax backdrop system introduced in this sprint.
+Together, they confirm that the **core data model for the layered parallax backdrop system** is functioning correctly and safely.
+
+---
