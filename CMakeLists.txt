@@ -2,6 +2,17 @@ cmake_minimum_required(VERSION 3.20)
 
 project(dungeongame LANGUAGES CXX)
 
+include(FetchContent)
+enable_testing()
+
+FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
+)
+
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -191,6 +202,30 @@ add_custom_command(TARGET dungeon_game POST_BUILD
 #------------------------------------------------------------
 add_definitions(-DPROJECT_ROOT="${CMAKE_SOURCE_DIR}")
 
+# ------------------------------------------------------------
+# Unit Testing
+# ------------------------------------------------------------
+add_executable(dungeon_game_tests
+    tests/BackdropRegistryTests.cpp
+    tests/LoadBackdropsTests.cpp
+
+    src/Engine/Resources/BackdropRegistry.cpp
+)
+
+target_include_directories(dungeon_game_tests PRIVATE
+    ${CMAKE_SOURCE_DIR}/src
+)
+
+target_compile_definitions(dungeon_game_tests PRIVATE
+    PROJECT_ROOT="${CMAKE_SOURCE_DIR}"
+)
+
+target_link_libraries(dungeon_game_tests PRIVATE
+    GTest::gtest_main
+)
+
+include(GoogleTest)
+gtest_discover_tests(dungeon_game_tests)
 
 # ------------------------------------------------------------
 # End of CMakeLists.txt

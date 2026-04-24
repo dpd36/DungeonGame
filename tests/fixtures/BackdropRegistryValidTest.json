@@ -1,0 +1,27 @@
+{
+    "991001": {
+      "name": "unit_test_stack",
+      "description": "Valid unit test backdrop stack",
+      "layers": [
+        {
+          "texture": "src/Assets/Sprites/Backgrounds/test_bg.png",
+          "mode": "cover",
+          "parallaxX": 0.05,
+          "parallaxY": 0.02,
+          "overscan": 1.25
+        },
+        {
+          "texture": "src/Assets/Sprites/Backgrounds/test_mid.png",
+          "mode": "tile_x",
+          "parallaxX": 0.30,
+          "parallaxY": 0.10
+        },
+        {
+          "texture": "src/Assets/Sprites/Backgrounds/test_near.png",
+          "mode": "tile_xy",
+          "parallaxX": 0.60,
+          "parallaxY": 0.20
+        }
+      ]
+    }
+  }

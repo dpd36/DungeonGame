@@ -1,0 +1,15 @@
+{
+    "992001": {
+      "name": "invalid_mode_stack",
+      "description": "Invalid mode test",
+      "layers": [
+        {
+          "texture": "src/Assets/Sprites/Backgrounds/test_bg.png",
+          "mode": "stretch_bad_mode",
+          "parallaxX": 0.05,
+          "parallaxY": 0.02,
+          "overscan": 1.25
+        }
+      ]
+    }
+  }
