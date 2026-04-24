@@ -139,35 +139,65 @@
   ]
 },
 
-  "104001": {
-    "name": "cave_stack_01",
-    "description": "Cave backdrop stack using placeholder forest layers until cave assets are sourced",
-    "layers": [
-      {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_bg_01.png",
-        "mode": "cover",
-        "parallaxX": 0.05,
-        "parallaxY": 0.02,
-        "overscan": 1.25
-      },
-      {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_far_01.png",
-        "mode": "tile_x",
-        "parallaxX": 0.15,
-        "parallaxY": 0.06
-      },
-      {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_mid_01.png",
-        "mode": "tile_x",
-        "parallaxX": 0.30,
-        "parallaxY": 0.10
-      },
-      {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_near_01.png",
-        "mode": "tile_x",
-        "parallaxX": 0.55,
-        "parallaxY": 0.18
-      }
-    ]
-  }
+"104001": {
+  "name": "cave_stack_01",
+  "description": "Cave nine-layer parallax backdrop stack",
+  "layers": [
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/cave_01.png",
+      "mode": "cover",
+      "parallaxX": 0.02,
+      "parallaxY": 0.01,
+      "overscan": 1.15
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/cave_02.png",
+      "mode": "tile_x",
+      "parallaxX": 0.06,
+      "parallaxY": 0.02
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/cave_03fx.png",
+      "mode": "tile_x",
+      "parallaxX": 0.10,
+      "parallaxY": 0.03
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/cave_04.png",
+      "mode": "tile_x",
+      "parallaxX": 0.16,
+      "parallaxY": 0.04
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/cave_05.png",
+      "mode": "tile_x",
+      "parallaxX": 0.22,
+      "parallaxY": 0.06
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/cave_06fx.png",
+      "mode": "tile_x",
+      "parallaxX": 0.30,
+      "parallaxY": 0.08
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/cave_07.png",
+      "mode": "tile_x",
+      "parallaxX": 0.38,
+      "parallaxY": 0.10
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/cave_08fx.png",
+      "mode": "tile_x",
+      "parallaxX": 0.48,
+      "parallaxY": 0.12
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/cave_09.png",
+      "mode": "tile_x",
+      "parallaxX": 0.60,
+      "parallaxY": 0.15
+    }
+  ]
+}
 }
