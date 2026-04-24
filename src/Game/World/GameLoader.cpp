@@ -43,10 +43,11 @@ namespace Game
         {
             switch (biomeId)
             {
-                case 1:  return 103001; // Desert
+                case 1:  return 101001; // Dungeon
                 case 2:  return 102001; // Forest
-                case 3:  return 104001; // Cave
-                default: return 101001; // Dungeon / fallback
+                case 3:  return 103001; // Desert
+                case 4:  return 104001; // Cave
+                default: return 100001; // Fallback
             }
         }
     }

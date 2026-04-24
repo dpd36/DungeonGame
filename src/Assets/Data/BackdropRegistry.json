@@ -95,37 +95,49 @@
     ]
   },
 
-  "103001": {
-    "name": "desert_stack_01",
-    "description": "Desert backdrop stack using placeholder forest layers until desert assets are sourced",
-    "layers": [
-      {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_bg_01.png",
-        "mode": "cover",
-        "parallaxX": 0.05,
-        "parallaxY": 0.02,
-        "overscan": 1.25
-      },
-      {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_far_01.png",
-        "mode": "tile_x",
-        "parallaxX": 0.15,
-        "parallaxY": 0.06
-      },
-      {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_mid_01.png",
-        "mode": "tile_x",
-        "parallaxX": 0.30,
-        "parallaxY": 0.10
-      },
-      {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_near_01.png",
-        "mode": "tile_x",
-        "parallaxX": 0.55,
-        "parallaxY": 0.18
-      }
-    ]
-  },
+"103001": {
+  "name": "desert_stack_01",
+  "description": "Desert multi-layer parallax backdrop stack",
+  "layers": [
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/desert_sky.png",
+      "mode": "cover",
+      "parallaxX": 0.02,
+      "parallaxY": 0.01,
+      "overscan": 1.15
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/desert_cloud.png",
+      "mode": "tile_x",
+      "parallaxX": 0.06,
+      "parallaxY": 0.02
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/desert_moon.png",
+      "mode": "tile_x",
+      "parallaxX": 0.08,
+      "parallaxY": 0.03
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/desert_mountain.png",
+      "mode": "tile_x",
+      "parallaxX": 0.14,
+      "parallaxY": 0.05
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/desert_dunemid.png",
+      "mode": "tile_x",
+      "parallaxX": 0.28,
+      "parallaxY": 0.08
+    },
+    {
+      "texture": "src/Assets/Sprites/Backgrounds/desert_dunefrontt.png",
+      "mode": "tile_x",
+      "parallaxX": 0.45,
+      "parallaxY": 0.12
+    }
+  ]
+},
 
   "104001": {
     "name": "cave_stack_01",
