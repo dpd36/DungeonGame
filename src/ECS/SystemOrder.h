@@ -42,6 +42,7 @@ namespace SystemOrder
     static constexpr int AIState          = 310;
     static constexpr int AICombat         = 320;
     static constexpr int AIMovement       = 330;
+    static constexpr int AISeparation     = 340;
 
     // Physics BEFORE collision
     static constexpr int PhysicsMovement  = 400;
