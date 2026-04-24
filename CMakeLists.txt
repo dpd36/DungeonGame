@@ -97,6 +97,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/World/Chunk.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/ChunkRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/ChunkTemplate.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/Lightmap.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/Tilemap.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapLoader.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/SpawnSafetySystem.cpp
