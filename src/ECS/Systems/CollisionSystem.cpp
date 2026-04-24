@@ -497,10 +497,20 @@ namespace ECS
                 // -------------------------------------------------------------
                 if (!colA.isSolid || !colB.isSolid)
                     continue;
-            
+                
                 if (colA.isTrigger || colB.isTrigger)
                     continue;
-            
+                
+                // -------------------------------------------------------------
+                // Enemy ↔ enemy collision is intentionally non-solid.
+                //
+                // Enemy crowding is handled by AISeparationSystem. Hard resolving
+                // enemy/enemy bodies here causes patrol deadlocks, sliding, pushing,
+                // and jitter.
+                // -------------------------------------------------------------
+                if (IsMonster(a, components) && IsMonster(b, components))
+                    continue;
+                
                 float leftB, topB, rightB, bottomB;
                 ComputeAABB(trB, colB, spriteB, leftB, topB, rightB, bottomB);
 

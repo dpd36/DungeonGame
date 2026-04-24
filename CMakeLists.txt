@@ -58,6 +58,7 @@ set(GAME_SOURCES
     # ------------------------------------------------------------
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AICommon.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AISenseSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AISeparationSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AIStateSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AICombatSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AI/AIMovementSystem.cpp
