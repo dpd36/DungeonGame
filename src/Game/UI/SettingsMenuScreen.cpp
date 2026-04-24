@@ -82,7 +82,7 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     struct ControlEntry { const char* action; const char* keys; };
     static constexpr ControlEntry k_controls[] =
     {
-        { "Move",   "W / A / S / D  or  Arrow Keys" },
+        { "Move",   "A / D  or  Left / Right Arrow" },
         { "Attack", "J / X / C / K"                 },
         { "Pause",  "Escape"                        },
         { "Dash",   "Left Shift"                    },
