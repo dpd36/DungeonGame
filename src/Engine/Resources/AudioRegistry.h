@@ -1,39 +1,33 @@
 #pragma once
 
 #include <string>
-#include <optional>
 #include <unordered_map>
 
+/**
+ * AudioRegistry
+ * -------------
+ * Metadata-only registry for audio (SFX + Music).
+ * Parses AudioRegistry.json into two maps keyed by integer ID.
+ * No SDL, no file I/O beyond JSON parsing.
+ */
 
-/* OVERVIEW
-* ===================================================================================
-AudioRegistry is a metadata-only registry that parses Data/AudioRegistry.json   
-at engine startup into two in-memory lookup maps — one for sound effects and 
-one for music tracks. Each entry is represented by an AudioEntry struct 
-containing a file path and a defaultVolume defaulting to 100. Static methods 
-expose lookup access by string ID for individual entries or the full maps, 
-while the registry itself remains entirely decoupled from SDL, playback, 
-and runtime file-loading logic, keeping all audio metadata centralized in one place.
-* ===================================================================================
-*/
 struct AudioEntry
 {
     std::string path;
-    int defaultVolume = 100;
+    int         defaultVolume = 100;
 };
 
 class AudioRegistry
 {
 public:
+    // Parse JSON and populate internal maps. Called by LoadAudioResources.
     static bool LoadFromJson(const std::string& fullPath);
 
-    static std::optional<AudioEntry> GetSfx(const std::string& id);
-    static std::optional<AudioEntry> GetMusic(const std::string& id);
-
-    static const std::unordered_map<std::string, AudioEntry>& GetAllSfx();
-    static const std::unordered_map<std::string, AudioEntry>& GetAllMusic();
+    // Bulk access for loader systems (LoadAudioResources).
+    static const std::unordered_map<int, AudioEntry>& GetAllSfx();
+    static const std::unordered_map<int, AudioEntry>& GetAllMusic();
 
 private:
-    static std::unordered_map<std::string, AudioEntry> s_sfx;
-    static std::unordered_map<std::string, AudioEntry> s_music;
+    static std::unordered_map<int, AudioEntry> s_sfx;
+    static std::unordered_map<int, AudioEntry> s_music;
 };

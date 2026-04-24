@@ -24,6 +24,7 @@
  *   • Load EntityDataIndex.json
  *   • Load entityConfig JSON templates
  *   • Load sprite metadata + textures
+ *   • Load audio registry + audio files (SFX + Music)
  *   • Load debug configuration
  *   • Load engine/game fonts (NEW)
  *   • Save entity templates and metadata
@@ -36,6 +37,7 @@
  *   • Entity instantiation
  *   • Runtime file access
  *   • SpriteSheet construction
+ *   • SDL_mixer backend loading (handled by LoadAudioResources)
  *
  * FONT LOADING (NEW)
  * ------------------
@@ -74,6 +76,7 @@ namespace Game
     using json = nlohmann::json;
 
     class TextureManager;
+    class AudioManager;
     struct ChunkTemplate;
 
     class SystemLoader
@@ -94,7 +97,8 @@ namespace Game
          *     debugRoot    = <metadataRoot>/Debug
          *     registryRoot = <metadataRoot>/Data/Registries
          */
-        bool Initialize(const std::string& assetsRoot);
+        bool Initialize(const std::string& assetsRoot,
+                        Game::AudioManager& audioManager);
 
         /**
          * @brief Load all engine/game fonts into FontSystem.

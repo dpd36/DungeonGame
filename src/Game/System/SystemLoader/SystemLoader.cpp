@@ -31,6 +31,15 @@
  * - UI systems (UITextCache, UIScreens) rely on FontSystem being populated
  *   BEFORE any UI rendering occurs.
  *
+ * AUDIO INTEGRATION
+ * -----------------
+ * - AudioRegistry.json is loaded via LoadAudioResources (step 8).
+ * - LoadAudioResources parses the JSON, loads SDL_mixer handles, and
+ *   registers them into AudioManager.
+ * - SystemLoader passes absolute paths for both the registry JSON and the
+ *   Audio files base directory. All SDL_mixer interaction is confined to
+ *   LoadAudioResources — SystemLoader has no knowledge of SDL_mixer.
+ *
  * ============================================================================
  */
 
@@ -47,7 +56,9 @@
 #include "Game/System/SystemLoader/LoadSceneLayers.h"
 #include "Game/System/SystemLoader/LoadSystemFonts.h"
 #include "Game/System/SystemLoader/LoadBackdrops.h"
+#include "Game/System/SystemLoader/LoadAudioResources.h"
 
+#include "Engine/Audio/AudioManager.h"
 #include "Engine/Rendering/TextureManager.h"
 #include "Engine/Rendering/FontSystem.h"
 #include "Engine/Core/Logging/Log.h"
@@ -86,7 +97,8 @@ namespace Game
     // -------------------------------------------------------------------------
     // Initialize
     // -------------------------------------------------------------------------
-    bool SystemLoader::Initialize(const std::string& metadataFileRoot)
+    bool SystemLoader::Initialize(const std::string& metadataFileRoot,
+                              Game::AudioManager& audioManager)
     {
         Log::Info("SystemLoader", "Initializing asset systems…");
 
@@ -171,7 +183,10 @@ namespace Game
             return false;
         }
 
-        // Resolve all entity paths to absolute
+        // TODO: EntityDataIndex::GetAll() returns const& — casting away const
+        //       to resolve paths here is fragile. Proper fix: add a
+        //       ResolveAllPaths(basePath) method to EntityDataIndex, or have
+        //       the loader resolve paths before returning.
         for (auto& [id, entry] :
              const_cast<std::unordered_map<int, EntityDataEntry>&>(entityIndex.GetAll()))
         {
@@ -193,7 +208,7 @@ namespace Game
         // ---------------------------------------------------------------------
         // 7. Load sprite metadata + textures
         // ---------------------------------------------------------------------
-        for (auto& [id, entry] : entityIndex.GetAll())
+        for (const auto& [id, entry] : entityIndex.GetAll())
         {
             if (!std::filesystem::exists(entry.spriteMetadata))
             {
@@ -216,7 +231,23 @@ namespace Game
         }
 
         // ---------------------------------------------------------------------
-        // 8. Debug configuration
+        // 8. Load audio resources (registry + SDL_mixer handles)
+        // ---------------------------------------------------------------------
+        {
+            const std::string audioRegistryPath = JoinPath(registryRoot, "AudioRegistry.json");
+            const std::string audioFilesBaseDir = JoinPath(metadataRoot, "Audio");
+            if (!LoadAudioResources(audioRegistryPath, audioFilesBaseDir, audioManager))
+            {
+                Log::Error("SystemLoader",
+                        "Failed to load audio resources from '%s' and '%s'",
+                        audioRegistryPath.c_str(),
+                        audioFilesBaseDir.c_str());
+                return false;
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 9. Debug configuration
         // ---------------------------------------------------------------------
         if (!LoadDebugConfig(debugRoot))
         {

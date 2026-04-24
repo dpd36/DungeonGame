@@ -15,6 +15,10 @@ set(GAME_SOURCES
     # Engine
     ${PROJECT_SOURCE_DIR}/src/Engine/Paths.cpp
 
+    # Engine/Audio
+    ${PROJECT_SOURCE_DIR}/src/Engine/Audio/AudioManager.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Audio/AudioPlayback.cpp
+
     # Engine/Core
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/SDLWrapper.cpp
@@ -119,6 +123,7 @@ set(GAME_SOURCES
 
     # Game/System/SystemLoader
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadBackdrops.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadAudioResources.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadBiomeSpawnRules.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadChunkRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadTileset.cpp

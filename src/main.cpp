@@ -1,52 +1,16 @@
-#include <iostream>
-
 #include "Engine/Core/GameControlLoop.h"
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "Engine/Core/FileSystem.h"
+#include "Engine/Core/Logging/Log.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
 #include "Game/World/ChunkRegistry.h"
 #include "Game/World/GameLoader.h"
 #include "Game/World/EntityLoader.h"
 #include "Engine/Paths.h"
+#include "Engine/Audio/AudioManager.h"
 
 #include "Game/World/Generation/LevelGenerator.h"
-
-/* static void RunLevelGeneratorDeterminismTest()
-{
-    const std::string biome = "Dungeon";
-    const int seed = 1; // fixed seed for testing
-
-    Game::LevelGenerator gen(
-        46, // levelWidth in pixels? adjust if your ctor expects your current config
-        16, // levelHeight
-        46,  // chunkWidth in tiles? verify these args
-        16,  // chunkHeight in tiles? verify these args
-        32   // tileSize
-    );
-
-    gen.SetDebug(false);
-
-    for (int run = 1; run <= 3; ++run)
-    {
-        auto out = gen.Generate(biome, seed);
-
-        std::cout << "=== Determinism Run " << run << " ===\n";
-        std::cout << "seed=" << out.seed << "\n";
-        std::cout << "biome=" << out.biome << "\n";
-        std::cout << "tilemap=" << out.tilemap.GetWidth()
-                  << "x" << out.tilemap.GetHeight() << "\n";
-        std::cout << "spawn_count=" << out.spawns.size() << "\n";
-
-        for (const auto& s : out.spawns)
-        {
-            std::cout << "spawn " << s.entityId
-                      << " @ (" << s.gridX << "," << s.gridY << ")\n";
-        }
-
-        std::cout << "\n";
-    }
-} */
 
 int main(int argc, char* argv[])
 {
@@ -56,21 +20,31 @@ int main(int argc, char* argv[])
     Engine::Renderer engineRenderer;
     if (!engineRenderer.Init("Dungeon Game", 800, 600))
     {
-        std::cerr << "Renderer initialization failed\n";
+        Log::Error("Main", "Renderer initialization failed");
         return 1;
     }
 
     // ---------------------------------------------------------
-    // SYSTEM LOADER (loads all metadata: tilesets, entities, chunks)
+    // AUDIO MANAGER (open device before any audio loading)
+    // ---------------------------------------------------------
+    Game::AudioManager audioManager;
+    if (!audioManager.Init())
+    {
+        Log::Error("Main", "Audio device initialization failed");
+        return 1;
+    }
+
+    // ---------------------------------------------------------
+    // SYSTEM LOADER (loads all metadata: tilesets, entities, chunks, audio)
     // ---------------------------------------------------------
     Game::SystemLoader systemLoader(engineRenderer.GetTextureManager());
 
-    std::cout << "Initializing SystemLoader...\n";
+    Log::Info("Main", "Initializing SystemLoader...");
     std::string metadataRoot = GetProjectPath("src/Assets");
 
-    if (!systemLoader.Initialize(metadataRoot))
+    if (!systemLoader.Initialize(metadataRoot, audioManager))
     {
-        std::cerr << "SystemLoader initialization failed\n";
+        Log::Error("Main", "SystemLoader initialization failed");
         return 1;
     }
 
@@ -97,7 +71,7 @@ int main(int argc, char* argv[])
 
     if (!chunkPtr)
     {
-        std::cerr << "Chunk ID not found in registry\n";
+        Log::Error("Main", "Chunk ID %d not found in registry", testChunkId);
         return -1;
     }
 
@@ -110,7 +84,7 @@ int main(int argc, char* argv[])
 
     if (!game.Init(std::move(loaded), &systemLoader))
     {
-        std::cerr << "Game initialization failed\n";
+        Log::Error("Main", "Game initialization failed");
         return 1;
     }
 
@@ -129,4 +103,3 @@ int main(int argc, char* argv[])
 
     return 0;
 }
-

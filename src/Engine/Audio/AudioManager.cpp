@@ -1,42 +1,90 @@
 #include "Engine/Audio/AudioManager.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 
+#include <SDL_mixer.h>
+#include <string>
+
 namespace Game
 {
-    void AudioManager::RegisterSFX(const std::string& id, SfxHandle handle)
+    AudioManager::~AudioManager()
+    {
+        Shutdown();
+    }
+
+    bool AudioManager::Init(int frequency, int channels, int chunkSize)
+    {
+        if (m_initialized)
+            return true;
+
+        if (Mix_OpenAudio(frequency, MIX_DEFAULT_FORMAT, channels, chunkSize) < 0)
+        {
+            DebugOverlay::Get().LogError("audio",
+                "Failed to open audio device: " + std::string(Mix_GetError()));
+            return false;
+        }
+
+        m_initialized = true;
+        DebugOverlay::Get().LogInfo("audio", "Audio device opened");
+        return true;
+    }
+
+    void AudioManager::Shutdown()
+    {
+        if (!m_initialized)
+            return;
+
+        for (auto& [id, handle] : m_sfx)
+        {
+            if (handle)
+                Mix_FreeChunk(static_cast<Mix_Chunk*>(handle));
+        }
+        m_sfx.clear();
+
+        for (auto& [id, handle] : m_music)
+        {
+            if (handle)
+                Mix_FreeMusic(static_cast<Mix_Music*>(handle));
+        }
+        m_music.clear();
+
+        Mix_CloseAudio();
+        m_initialized = false;
+        DebugOverlay::Get().LogInfo("audio", "Audio device closed");
+    }
+
+    void AudioManager::RegisterSFX(int id, SfxHandle handle)
     {
         if (m_sfx.count(id))
         {
-            DebugOverlay::Get().LogError("audio", "Duplicate SFX ID: '" + id + "'");
+            DebugOverlay::Get().LogError("audio", "Duplicate SFX ID: " + std::to_string(id));
             return;
         }
+
         m_sfx[id] = handle;
-        DebugOverlay::Get().LogInfo("audio", "Registered SFX: " + id);
+        DebugOverlay::Get().LogInfo("audio", "Registered SFX: " + std::to_string(id));
     }
 
-    void AudioManager::RegisterMusic(const std::string& id, MusicHandle handle)
+    void AudioManager::RegisterMusic(int id, MusicHandle handle)
     {
         if (m_music.count(id))
         {
-            DebugOverlay::Get().LogError("audio", "Duplicate Music ID: '" + id + "'");
+            DebugOverlay::Get().LogError("audio", "Duplicate Music ID: " + std::to_string(id));
             return;
         }
+
         m_music[id] = handle;
-        DebugOverlay::Get().LogInfo("audio", "Registered music: " + id);
+        DebugOverlay::Get().LogInfo("audio", "Registered music: " + std::to_string(id));
     }
 
-
-    AudioManager::SfxHandle AudioManager::GetSFX(const std::string& id) const
+    AudioManager::SfxHandle AudioManager::GetSFX(int id) const
     {
         auto it = m_sfx.find(id);
-        if (it != m_sfx.end()) return it->second;
-        return nullptr;
+        return (it != m_sfx.end()) ? it->second : nullptr;
     }
 
-    AudioManager::MusicHandle AudioManager::GetMusic(const std::string& id) const
+    AudioManager::MusicHandle AudioManager::GetMusic(int id) const
     {
         auto it = m_music.find(id);
-        if (it != m_music.end()) return it->second;
-        return nullptr;
+        return (it != m_music.end()) ? it->second : nullptr;
     }
-} // namespace Game
+}
