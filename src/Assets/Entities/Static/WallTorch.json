@@ -1,0 +1,26 @@
+{
+  "name": "WallTorch",
+
+  "components": {
+    "Transform": {
+      "x": 0.0,
+      "y": 0.0
+    },
+
+    "Sprite": {
+      "scaleX": 1.0,
+      "scaleY": 1.0,
+      "rotation": 0.0,
+      "pivotX": 0.5,
+      "pivotY": 1.0
+    },
+
+    "LightSource": {
+      "radiusTiles": 6.0,
+      "intensity": 1.0,
+      "falloff": 1.25,
+      "enabled": true,
+      "dynamic": false
+    }
+  }
+}

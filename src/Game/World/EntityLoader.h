@@ -137,6 +137,7 @@ namespace Game
         void LoadAIRanged(ECS::Entity e, const json& j);
         void LoadAIJump(ECS::Entity e, const json& j);
         void LoadMovementMode(ECS::Entity e, const json& j);
+        void LoadLightSource(ECS::Entity e, const json& j);
     };
 } // namespace Game
 

@@ -62,6 +62,7 @@
 #include "ECS/Components/AIRangedComponent.h"
 #include "ECS/Components/AIJumpComponent.h"
 #include "ECS/Components/MovementModeComponent.h"
+#include "ECS/Components/LightSourceComponent.h"
 
 namespace Game
 {
@@ -136,6 +137,7 @@ namespace Game
         if (comps.contains("AIRanged"))      LoadAIRanged(e, comps["AIRanged"]);
         if (comps.contains("AIJump"))        LoadAIJump(e, comps["AIJump"]);
         if (comps.contains("MovementMode"))  LoadMovementMode(e, comps["MovementMode"]);
+        if (comps.contains("LightSource"))   LoadLightSource(e, comps["LightSource"]);
 
         // ============================================================================
         // FINALIZE FEET OFFSET (Sprite + Physics must both exist)
@@ -616,6 +618,19 @@ else
         }
 
         m_components.Add<MovementModeComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadLightSource(ECS::Entity e, const json& j)
+    {
+        ECS::LightSourceComponent c{};
+
+        c.radiusTiles = j.value("radiusTiles", 6.0f);
+        c.intensity   = j.value("intensity", 1.0f);
+        c.falloff     = j.value("falloff", 1.0f);
+        c.enabled     = j.value("enabled", true);
+        c.dynamic     = j.value("dynamic", false);
+
+        m_components.Add<ECS::LightSourceComponent>(e, c);
     }
 
     void EntityLoader::LoadCorpseComponent(ECS::Entity e, const json& j)
