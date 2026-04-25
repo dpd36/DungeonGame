@@ -103,6 +103,10 @@ void SpawnConductor::Execute(const SpawnRequest&    request,
     {
         loader.LoadInto(entity, *templateJson);
     }
+    else if (def->category == "Static")
+    {
+        loader.LoadInto(entity, *templateJson);
+    }
     else if (def->category == "Projectile")
     {
         const float spawnX = request.useWorldPosition
