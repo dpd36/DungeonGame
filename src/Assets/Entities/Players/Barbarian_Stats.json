@@ -105,6 +105,14 @@
       "dashDuration": 0.7
     },
 
+    "LightSource": {
+      "radiusTiles": 6.0,
+      "intensity": 1.0,
+      "falloff": 1.0,
+      "enabled": true,
+      "dynamic": true
+    },
+
     "PlayerTag": {
       "playerIndex": 0,
       "isLocal": true

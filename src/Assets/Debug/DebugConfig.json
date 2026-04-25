@@ -19,5 +19,14 @@
         "enableWarning": true,
         "enableError": true,
         "enableDebug": false
-    }
+    },
+    
+    "rendering": {
+        "showGrid": false,
+        "showChunkBounds": false,
+        "showTileIDs": false,
+        "showLightmap": false,
+        "showLightValues": false,
+        "showLightRadii": false
+      }
 }
