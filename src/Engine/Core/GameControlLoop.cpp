@@ -382,6 +382,7 @@ namespace Game
 
         uiManagerInstance = std::make_unique<Game::UIManager>();
         uiManagerInstance->SetInputSystem(&uiInputSystem);
+        uiManagerInstance->SetMouseInput(&uiMouseInput);
         uiManagerInstance->SetRendererSystem(&rendererSystem);
 
         Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
@@ -460,6 +461,7 @@ namespace Game
             Uint64 current      = SDL_GetPerformanceCounter();
             double deltaSeconds = (current - prevCounter) / freq;
             uiInputSystem.BeginFrame();
+            uiMouseInput.BeginFrame();
             prevCounter         = current;
 
             float dt = static_cast<float>(deltaSeconds);
@@ -541,6 +543,7 @@ namespace Game
         {
             // Only UI logic runs in UI mode; gameplay is frozen.
             uiInputSystem.Update();
+            uiMouseInput.Update();
             uiManagerInstance->Update(dt);
         }
 
