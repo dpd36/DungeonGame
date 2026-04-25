@@ -44,6 +44,7 @@
 #include "Game/World/Tilemap.h"
 #include "Game/World/WorldGrid.h"
 #include "Game/World/TileMetadataRegistry.h"   // <-- REQUIRED FOR uvIndex
+#include "Game/World/Lightmap.h"
 
 #include <optional>
 
@@ -66,6 +67,17 @@ namespace
         }
         return std::nullopt;
     }
+
+    Uint8 LightValueToColorMod(float lightValue)
+    {
+        if (lightValue < 0.0f)
+            lightValue = 0.0f;
+
+        if (lightValue > 1.0f)
+            lightValue = 1.0f;
+
+        return static_cast<Uint8>(lightValue * 255.0f);
+    }
 }
 
 // ============================================================================
@@ -74,6 +86,11 @@ namespace
 TileRenderer::TileRenderer(SDL_Renderer* renderer)
     : mRenderer(renderer)
 {
+}
+
+void TileRenderer::SetLightmap(const Lightmap* lightmap)
+{
+    m_lightmap = lightmap;
 }
 
 // ============================================================================
@@ -243,9 +260,29 @@ void TileRenderer::RenderTileLayer(const Tilemap& map,
                 tileH
             };
 
+            // -------------------------------------------------------------
+            // Lighting tint
+            //
+            // Lighting is sampled in world/tile space so it stays locked to
+            // the map when the camera moves. TileRenderer only consumes the
+            // Lightmap; light calculation happens in LightingSystem.
+            // -------------------------------------------------------------
+            const int worldTileX = (baseWorldX / tileW) + x;
+            const int worldTileY = (baseWorldY / tileH) + y;
+
+            const float lightValue =
+                m_lightmap ? m_lightmap->Get(worldTileX, worldTileY) : 1.0f;
+
+            const Uint8 colorMod = LightValueToColorMod(lightValue);
+
+            SDL_SetTextureColorMod(texture, colorMod, colorMod, colorMod);
             SDL_RenderCopy(mRenderer, texture, &src, &dst);
         }
     }
+
+    // Restore texture modulation so later rendering using the same texture
+    // is not accidentally affected by tile lighting.
+    SDL_SetTextureColorMod(texture, 255, 255, 255);
 }
 
 } // namespace Game
