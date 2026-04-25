@@ -213,6 +213,7 @@
 #include "ECS/Systems/PhysicsPostSystem.h"
 #include "ECS/Systems/PhysicsMovementSystem.h"
 #include "ECS/Systems/CorpseSystem.h"
+#include "ECS/Systems/LightingSystem.h"
 #include "ECS/Systems/UIInputSystem.h"
 
 #include "Game/UI/UIManager.h"
@@ -348,12 +349,24 @@ namespace Game
         cameraSystem.SetCamera(&camera);
         cameraSystem.SetViewportSource(renderer);
 
+        auto& lightingSystem =
+            systemManager.AddSystem<LightingSystem>(SystemOrder::Lighting);
+        lightingSystem.SetLightmap(&runtimeLightmap);
+        lightingSystem.SetAmbientLight(0.2f);
+
+        if (tilemap.GetTileWidth() > 0 && tilemap.GetTileHeight() > 0)
+        {
+            lightingSystem.SetTileSize(tilemap.GetTileWidth(),
+                                       tilemap.GetTileHeight());
+        }
+
         auto& rendererSystem =
             systemManager.AddSystem<RendererSystem>(SystemOrder::Renderer);
         rendererSystem.SetCamera(&camera);
         rendererSystem.SetRenderer(renderer);
         rendererSystem.SetWorld(&worldGrid);
         rendererSystem.SetTileRenderer(renderer->GetTileRenderer());
+        rendererSystem.SetLightmap(&runtimeLightmap);
         rendererSystem.SetBackdropRenderer(renderer->GetBackdropRenderer());
 
         // ------------------------------------------------------------------------
@@ -791,6 +804,45 @@ namespace Game
 
         worldGrid.globalBackdropId = game.globalBackdropId;
 
+        // ---------------------------------------------------------------------
+        // Runtime lightmap sizing
+        //
+        // Lightmap is stored in tile coordinates. It is resized from the loaded
+        // world dimensions so LightingSystem can populate it and TileRenderer can
+        // sample it by world tile coordinate.
+        // ---------------------------------------------------------------------
+        const int tileW = tilemap.GetTileWidth();
+        const int tileH = tilemap.GetTileHeight();
+
+        if (tileW > 0 && tileH > 0)
+        {
+            const int lightmapW =
+                (worldGrid.GetWorldWidthPx() + tileW - 1) / tileW;
+
+            const int lightmapH =
+                (worldGrid.GetWorldHeightPx() + tileH - 1) / tileH;
+
+            runtimeLightmap.Resize(lightmapW, lightmapH);
+            runtimeLightmap.Clear(0.2f);
+        }
+        else
+        {
+            runtimeLightmap.Resize(0, 0);
+        }
+
+        if (auto* lightingSystem = systemManager.GetSystem<ECS::LightingSystem>())
+        {
+            lightingSystem->SetLightmap(&runtimeLightmap);
+
+            if (tileW > 0 && tileH > 0)
+                lightingSystem->SetTileSize(tileW, tileH);
+        }
+
+        if (auto* rendererSystem = systemManager.GetSystem<Game::RendererSystem>())
+        {
+            rendererSystem->SetLightmap(&runtimeLightmap);
+        }
+
         collisionOracle = std::make_unique<Game::TilemapCollision>(&worldGrid);
 
         if (auto* cs = systemManager.GetSystem<ECS::CollisionSystem>())
@@ -867,6 +919,7 @@ namespace Game
         // The objects still exist, but they no longer hold a loaded world.
         tilemap = Game::Tilemap();
         worldGrid = Game::WorldGrid();
+        runtimeLightmap.Resize(0, 0);
 
         // Drop the loader because there is no active world to load into now.
         // This helps avoid accidental use of old runtime world state.
@@ -897,12 +950,18 @@ namespace Game
             cameraSystem->SetViewportSource(renderer);
         }
 
+        if (auto* lightingSystem = systemManager.GetSystem<ECS::LightingSystem>())
+        {
+            lightingSystem->SetLightmap(&runtimeLightmap);
+        }
+
         if (auto* rendererSystem = systemManager.GetSystem<Game::RendererSystem>())
         {
             rendererSystem->SetCamera(&camera);
             rendererSystem->SetRenderer(renderer);
             rendererSystem->SetWorld(&worldGrid);
             rendererSystem->SetTileRenderer(renderer ? renderer->GetTileRenderer() : nullptr);
+            rendererSystem->SetLightmap(&runtimeLightmap);
             rendererSystem->SetBackdropRenderer(renderer ? renderer->GetBackdropRenderer() : nullptr);
         }
 

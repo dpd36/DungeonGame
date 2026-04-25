@@ -28,12 +28,13 @@
  * ============================================================================
  */
 
-#include "Game/Factories/PlayerFactory.h"
+#include "PlayerFactory.h"
 #include "Game/World/EntityLoader.h"
 #include "Game/System/EntityDataEntry.h"
 
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/LightSourceComponent.h"
 
 #include "Engine/Core/Logging/Log.h"
 
@@ -74,7 +75,22 @@ void PlayerFactory::CreateInto(ECS::Entity e,
     }
 
     // -------------------------------------------------------------------------
-    // 3. Future: add player-specific components
+    // 3. Ensure player emits a basic torch light
+    // -------------------------------------------------------------------------
+    if (!components.Has<ECS::LightSourceComponent>(e))
+    {
+        ECS::LightSourceComponent light{};
+        light.radiusTiles = 6.0f;
+        light.intensity = 1.0f;
+        light.falloff = 1.0f;
+        light.enabled = true;
+        light.dynamic = true;
+
+        components.Add<ECS::LightSourceComponent>(e, light);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Future: add player-specific components
     // -------------------------------------------------------------------------
     // components.Add<PlayerStats>(e, ...);
     // components.Add<InventoryComponent>(e, ...);
