@@ -47,6 +47,45 @@ void MainMenuScreen::OnUpdate(float /*dt*/)
 }
 
 // ============================================================================
+// ============================================================================
+// Button Construction
+// ============================================================================
+void MainMenuScreen::BuildButtons(int screenW, int screenH)
+{
+    const int itemW = 300;
+    const int itemH = 60;
+
+    int startX = (screenW - itemW) / 2;
+    int startY = 250;
+
+    AddButton(std::make_shared<MenuUIButton>(
+        "Start Game",
+        SDL_Rect{ startX, startY +   0, itemW, itemH },
+        [this]{ if (m_onStartGame) m_onStartGame(); }
+    ));
+
+    AddButton(std::make_shared<MenuUIButton>(
+        "Settings",
+        SDL_Rect{ startX, startY +  70, itemW, itemH },
+        [this]{ if (m_onSettings) m_onSettings(); }
+    ));
+
+    AddButton(std::make_shared<MenuUIButton>(
+        "Credits",
+        SDL_Rect{ startX, startY + 140, itemW, itemH },
+        [this]{ if (m_onCredits) m_onCredits(); }
+    ));
+
+    AddButton(std::make_shared<MenuUIButton>(
+        "Exit",
+        SDL_Rect{ startX, startY + 210, itemW, itemH },
+        [this]{ if (m_onExit) m_onExit(); }
+    ));
+
+    m_initialized = true;
+}
+
+// ============================================================================
 // Rendering
 // ============================================================================
 void MainMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
@@ -59,37 +98,7 @@ void MainMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     // ------------------------------------------------------------
     if (!m_initialized)
     {
-        const int itemW = 300;
-        const int itemH = 60;
-
-        int startX = (screenW - itemW) / 2;
-        int startY = 250;
-
-        AddButton(std::make_shared<MenuUIButton>(
-            "Start Game",
-            SDL_Rect{ startX, startY +   0, itemW, itemH },
-            [this]{ if (m_onStartGame) m_onStartGame(); }
-        ));
-
-        AddButton(std::make_shared<MenuUIButton>(
-            "Settings",
-            SDL_Rect{ startX, startY +  70, itemW, itemH },
-            [this]{ if (m_onSettings) m_onSettings(); }
-        ));
-
-        AddButton(std::make_shared<MenuUIButton>(
-            "Credits",
-            SDL_Rect{ startX, startY + 140, itemW, itemH },
-            [this]{ if (m_onCredits) m_onCredits(); }
-        ));
-
-        AddButton(std::make_shared<MenuUIButton>(
-            "Exit",
-            SDL_Rect{ startX, startY + 210, itemW, itemH },
-            [this]{ if (m_onExit) m_onExit(); }
-        ));
-
-        m_initialized = true;
+        BuildButtons(screenW, screenH);
     }
 
     // ------------------------------------------------------------
