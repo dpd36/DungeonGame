@@ -199,6 +199,47 @@ add_definitions(-DPROJECT_ROOT="${CMAKE_SOURCE_DIR}")
 
 
 # ------------------------------------------------------------
+# Unit Tests
+# ------------------------------------------------------------
+
+# Enable testing
+enable_testing()
+
+# Test source files
+set(TEST_SOURCES
+    ${PROJECT_SOURCE_DIR}/tests/BiomeAssignmentTests.cpp
+)
+
+# Create test executable
+add_executable(unit_tests
+    ${TEST_SOURCES}
+    ${PROJECT_SOURCE_DIR}/src/Game/World/BiomeSelector.cpp
+
+)
+
+# Include same directories as game
+target_include_directories(unit_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/Engine
+    ${PROJECT_SOURCE_DIR}/src/Game
+    ${PROJECT_SOURCE_DIR}/src/ECS
+)
+
+# Link same libraries
+target_link_libraries(unit_tests PRIVATE
+    SDL2::SDL2
+    SDL2::SDL2main
+    $<IF:$<TARGET_EXISTS:SDL2_image::SDL2_image>,SDL2_image::SDL2_image,SDL2_image::SDL2_image-static>
+    $<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer::SDL2_mixer-static>
+    $<IF:$<TARGET_EXISTS:SDL2_ttf::SDL2_ttf>,SDL2_ttf::SDL2_ttf,SDL2_ttf::SDL2_ttf-static>
+)
+
+# Register tests with CTest
+add_test(NAME BiomeTests COMMAND unit_tests)
+
+
+
+# ------------------------------------------------------------
 # End of CMakeLists.txt
 # ------------------------------------------------------------
 # This file is intentionally simple, stable, and portable.
