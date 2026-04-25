@@ -50,11 +50,20 @@ namespace Game
 {
     class WorldGrid;
     class Tilemap;
+    class Lightmap;
 
     class TileRenderer
     {
     public:
         explicit TileRenderer(SDL_Renderer* renderer);
+
+        /**
+         * @brief Attach a read-only Lightmap used to tint tile rendering.
+         *
+         * TileRenderer does not own or modify the Lightmap.
+         * If nullptr, tiles render at full brightness.
+         */
+        void SetLightmap(const Lightmap* lightmap);
 
 
         /**
@@ -96,7 +105,8 @@ namespace Game
                              float parallaxY);
 
     private:
-        SDL_Renderer*  mRenderer = nullptr;       ///< Borrowed, not owned
+        SDL_Renderer*    mRenderer = nullptr;     ///< Borrowed, not owned
+        const Lightmap*  m_lightmap = nullptr;    ///< Borrowed, read-only
     };
 
 } // namespace Game

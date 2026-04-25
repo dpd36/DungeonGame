@@ -41,6 +41,7 @@
 #include "Engine/Rendering/BackdropRenderer.h"
 
 #include "Game/World/WorldGrid.h"
+#include "Game/World/Lightmap.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
 
 #include "ECS/Components/SpriteComponent.h"
@@ -251,6 +252,22 @@ namespace Game
         dst.y = bounds.y + (bounds.h - texH) / 2;
 
         SDL_RenderCopy(sdl, texture, nullptr, &dst);
+    }
+
+    void RendererSystem::SetTileRenderer(TileRenderer* tr)
+    {
+        m_tileRenderer = tr;
+
+        if (m_tileRenderer)
+            m_tileRenderer->SetLightmap(m_lightmap);
+    }
+
+    void RendererSystem::SetLightmap(const Lightmap* lightmap)
+    {
+        m_lightmap = lightmap;
+
+        if (m_tileRenderer)
+            m_tileRenderer->SetLightmap(m_lightmap);
     }
 
     void RendererSystem::Update(ECS::EntityRegistry& registry,

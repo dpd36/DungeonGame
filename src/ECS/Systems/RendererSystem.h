@@ -16,6 +16,7 @@ namespace Game
     class WorldGrid;
     class TileRenderer;
     class BackdropRenderer;
+    class Lightmap;
 
     /**
      * ============================================================================
@@ -90,7 +91,8 @@ namespace Game
         void SetRenderer(Engine::Renderer* r)      { m_renderer = r; }
         void SetCamera(Engine::Camera* c)          { m_camera = c; }
         void SetWorld(WorldGrid* w)                { m_world = w; }
-        void SetTileRenderer(TileRenderer* tr)     { m_tileRenderer = tr; }
+        void SetTileRenderer(TileRenderer* tr);
+        void SetLightmap(const Lightmap* lightmap);
         void SetBackdropRenderer(BackdropRenderer* br) { m_backdropRenderer = br; }
 
         // Returns the underlying SDL_Renderer for low-level drawing (e.g., UI buttons).
@@ -134,5 +136,6 @@ namespace Game
         WorldGrid*        m_world        = nullptr;
         TileRenderer*     m_tileRenderer = nullptr;
         BackdropRenderer* m_backdropRenderer = nullptr;
+        const Lightmap*   m_lightmap = nullptr;
     };
 } // namespace Game
