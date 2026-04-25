@@ -84,6 +84,10 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CorpseSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/UIInputSystem.cpp
     
+
+    #Debug 
+    ${PROJECT_SOURCE_DIR}/src/Game/Debug/DebugCommandExecutor.cpp
+
     # Game/Factories
     ${PROJECT_SOURCE_DIR}/src/Game/Factories/MonsterFactory.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/Factories/PlayerFactory.cpp
@@ -117,6 +121,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UIScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UITextCache.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/ConfirmationDialogScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/DebugConsoleUI.cpp
 
     # Game/System
     ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp

@@ -219,6 +219,8 @@
 #include "Game/UI/MainMenuScreen.h"
 #include "Game/UI/PauseMenuScreen.h"
 #include "Game/UI/ConfirmationDialogScreen.h"
+#include "Game/UI/DebugConsoleUI.h"
+#include "Game/Debug/DebugCommandExecutor.h"
 #include "Game/UI/UITextCache.h"
 #include "Game/World/SpawnConductor.h"
 #include "Game/World/Spawner.h"
@@ -365,6 +367,16 @@ namespace Game
 
         Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
 
+        debugCommandExecutor = std::make_unique<Game::DebugCommandExecutor>();
+        debugConsole = std::make_unique<Game::DebugConsoleUI>(*debugCommandExecutor, [](bool isOpen)
+        {
+        ECS::InputSystem::SetGameplayInputBlocked(isOpen);
+        });
+
+        ECS::InputSystem::SetGameplayInputBlocked(false);
+        // Creates the debug console and executor during runtime setup, which
+        // keeps the console available without coupling it to gameplay systems.
+        
         // ------------------------------------------------------------------------
         // Main Menu wiring (UIScreen-based, callback-driven)
         // ------------------------------------------------------------------------
@@ -560,6 +572,11 @@ namespace Game
             uiManagerInstance->Render();
         }
 
+            if (debugConsole)
+            debugConsole->Render(renderer);
+        // Renders the console after world/UI but before DebugOverlay, which
+        // keeps it readable without interfering with gameplay rendering.
+
         DebugOverlay::Get().Draw(renderer->GetSDLRenderer());
         renderer->Present();
     }
@@ -598,6 +615,14 @@ namespace Game
                 running = false;
                 continue;
             }
+             if (debugConsole && debugConsole->HandleEvent(e))
+            {
+                //ECS::InputSystem::SetGameplayInputBlocked(debugConsole->IsOpen());
+                continue;
+                // Lets the console consume its own events first, which ensures
+                // text entry works everywhere and gameplay input is blocked while open.
+            }
+
 
             // While in UI mode, route input to UIManager first.
             if (m_mode == GameMode::UI && uiManagerInstance)
@@ -900,6 +925,14 @@ namespace Game
 
     void GameControlLoop::Shutdown()
     {
+        if (debugConsole)
+            debugConsole->Close();
+        // Closes the console cleanly during shutdown, which prevents SDL text
+        // input from staying active after the game stops.
+
+        ECS::InputSystem::SetGameplayInputBlocked(false);
+        // Restores normal gameplay input state on shutdown, which avoids stale
+        // blocked-input state the next time the loop runs.
         running = false;
     }
 

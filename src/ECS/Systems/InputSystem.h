@@ -46,6 +46,16 @@ namespace ECS
                     ComponentManager& components,
                     float dt) override;
 
+
+    static void SetGameplayInputBlocked(bool blocked);
+    // Allows higher-level runtime UI overlays to suppress gameplay polling,
+    // which cleanly blocks player control while the console is open.
+
+    static bool IsGameplayInputBlocked();
+    // Exposes current block state for debugging/testing, which makes console
+    // input behavior easier to verify without coupling systems together.
+
+
     private:
         // Raw keyboard state pointer from SDL
         const Uint8* keys = nullptr;
