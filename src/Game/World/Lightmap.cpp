@@ -1,3 +1,48 @@
+/**
+ * ============================================================================
+ * @file Lightmap.cpp
+ * @brief Runtime storage for normalized tile lighting intensity values.
+ *
+ * IMPLEMENTATION NOTES
+ * --------------------
+ * Lightmap is a simple row-major 2D grid backed by a contiguous std::vector.
+ *
+ * Storage layout:
+ *
+ *   index = y * width + x
+ *
+ * Each cell stores one scalar light intensity value in the normalized range:
+ *
+ *   0.0f = fully dark
+ *   1.0f = fully lit
+ *
+ * This class performs no lighting calculation beyond clamped Set/Add writes.
+ * Light generation is handled by LightingSystem, and rendering is handled by
+ * RendererSystem / TileRenderer.
+ *
+ * BOUNDS SAFETY
+ * -------------
+ * - Out-of-bounds Set/Add calls are ignored.
+ * - Out-of-bounds Get calls return 0.0f.
+ * - Resize clamps negative dimensions to 0.
+ *
+ * DESIGN CONSTRAINTS
+ * ------------------
+ * - No SDL dependency
+ * - No renderer dependency
+ * - No ECS dependency
+ * - No tile texture dependency
+ *
+ * FUTURE EXTENSIONS
+ * -----------------
+ * - RGB lighting values
+ * - Lower-resolution lightmap scaling
+ * - Dirty-region tracking
+ * - Static light caching
+ *
+ * ============================================================================
+ */
+
 #include "Lightmap.h"
 
 #include <algorithm>
