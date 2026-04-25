@@ -1,0 +1,12 @@
+{
+  "animations": {
+    "idle": {
+      "texture": "torch.png",
+      "spriteWidth": 64,
+      "spriteHeight": 64,
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7],
+      "speed": 0.15,
+      "loop": true
+    }
+  }
+}

@@ -37,5 +37,13 @@
     "entityConfig": "src/Assets/Entities/Items/Potion1.json",
     "spriteMetadata": "src/Assets/Data/SpriteData/InventoryItems/Potion1_Sprite.json",
     "textureRoot": "src/Assets/Sprites/InventoryItems/"
+  },
+  
+  "3010000": {
+    "name": "WallTorch",
+    "category": "Static",
+    "entityConfig": "src/Assets/Entities/Static/WallTorch.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/Static/WallTorch_Sprites.json",
+    "textureRoot": "src/Assets/Sprites/Static/"
   }
 }
