@@ -5,6 +5,7 @@
 #include <deque>
 #include <string>
 #include <SDL.h>
+#include <functional>
 
 namespace Engine
 {
@@ -16,7 +17,7 @@ namespace Game
     class DebugConsoleUI
     {
     public:
-        explicit DebugConsoleUI(IDebugCommandExecutor& commandExecutor);
+        explicit DebugConsoleUI(IDebugCommandExecutor& commandExecutor, std::function<void(bool)> openStateChanged = nullptr);
         ~DebugConsoleUI();
 
         bool HandleEvent(const SDL_Event& e);
@@ -57,6 +58,7 @@ namespace Game
         std::string             m_inputBuffer;
         std::size_t             m_cursorIndex = 0;
         std::deque<LogEntry>    m_logEntries;
+        std::function<void(bool)> m_openStateChanged;
 
         static constexpr std::size_t kMaxVisibleLogLines = 3;
         static constexpr std::size_t kMaxStoredLogLines  = 32;

@@ -5,6 +5,7 @@
 #include "Engine/DebugSystem/DebugOverlay.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace
 {
@@ -44,8 +45,10 @@ namespace
 
 namespace Game
 {
-    DebugConsoleUI::DebugConsoleUI(IDebugCommandExecutor& commandExecutor)
-        : m_commandExecutor(commandExecutor)
+    DebugConsoleUI::DebugConsoleUI(IDebugCommandExecutor& commandExecutor,
+    std::function<void(bool)> openStateChanged)
+        : m_commandExecutor(commandExecutor),
+         m_openStateChanged(std::move(openStateChanged))
     {
     }
 
@@ -71,6 +74,10 @@ namespace Game
             // Stops SDL text capture immediately on close, which restores normal
             // input behavior and prevents accidental hidden text input.
         }
+        if (m_openStateChanged)
+        {
+             m_openStateChanged(m_isOpen);
+        }
     }
 
     void DebugConsoleUI::Close()
@@ -82,6 +89,10 @@ namespace Game
         SDL_StopTextInput();
         // Provides a safe forced-close path, which keeps console state valid
         // during shutdown or future mode transitions.
+        if (m_openStateChanged)
+        {
+            m_openStateChanged(false);
+        }
     }
 
     void DebugConsoleUI::PushLog(LogType type, const std::string& message)
