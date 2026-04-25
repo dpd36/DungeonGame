@@ -163,6 +163,7 @@
 
 #include "Game/World/Tilemap.h"
 #include "Game/World/WorldGrid.h"
+#include "Game/World/Lightmap.h"
 #include "Engine/Physics/TilemapCollision.h"
 #include "Game/World/GameLoader.h"
 
@@ -235,6 +236,7 @@ namespace Game
 
         Game::Tilemap tilemap;
         Game::WorldGrid worldGrid;
+        Game::Lightmap runtimeLightmap;
         std::unique_ptr<Game::TilemapCollision> collisionOracle;
         std::unique_ptr<Game::EntityLoader> entityLoader;
 

@@ -81,6 +81,10 @@ namespace ECS
     class LightingSystem : public System
     {
     public:
+        LightingSystem()
+            : System(SystemPhase::Render)
+        {}
+
         void SetLightmap(Game::Lightmap* lightmap);
         void SetAmbientLight(float ambientLight);
         void SetTileSize(int tileWidth, int tileHeight);
