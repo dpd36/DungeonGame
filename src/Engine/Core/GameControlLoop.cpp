@@ -963,6 +963,11 @@ namespace Game
             collisionSystem->SetCollisionOracle(collisionOracle.get());
         }
 
+        if (auto* aiSystem = systemManager.GetSystem<ECS::AISystem>())
+        {
+            aiSystem->SetCollisionOracle(collisionOracle.get());
+        }
+
         if (auto* cameraSystem = systemManager.GetSystem<Game::CameraSystem>())
         {
             // The tilemap object itself still exists as a member,
