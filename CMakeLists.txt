@@ -76,6 +76,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/DashInputSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/FacingSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/InputSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/LightingSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/MovementSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/NetworkSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsMovementSystem.cpp
