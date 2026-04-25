@@ -381,6 +381,53 @@ namespace Game
             overlay.LogError("renderer",
                 "RendererSystem: Unknown layer type '" + layerInfo.type +
                 "' for layer id '" + layerInfo.id + "'");
+
+            // ---------------------------------------------------------------------
+            // DEBUG: Lighting Visualization
+            // ---------------------------------------------------------------------
+            const auto& debugCfg = Game::DebugOverlay::Get().GetConfig();
+            
+            if (debugCfg.rendering.showLightmap &&
+                m_lightmap &&
+                m_renderer &&
+                m_camera &&
+                m_tileRenderer)
+            {
+                SDL_Renderer* sdl = m_renderer->GetSDLRenderer();
+            
+                const int tileW = m_tileRenderer->GetTileWidth();
+                const int tileH = m_tileRenderer->GetTileHeight();
+            
+                const int camX = static_cast<int>(m_camera->GetX());
+                const int camY = static_cast<int>(m_camera->GetY());
+            
+                // Guard against uninitialized tile size
+                if (tileW <= 0 || tileH <= 0)
+                    return;
+            
+                for (int y = 0; y < m_lightmap->GetHeight(); ++y)
+                {
+                    for (int x = 0; x < m_lightmap->GetWidth(); ++x)
+                    {
+                        const float value = m_lightmap->Get(x, y);
+                        const Uint8 intensity = static_cast<Uint8>(value * 255.0f);
+            
+                        SDL_SetRenderDrawColor(sdl, intensity, intensity, intensity, 120);
+            
+                        SDL_Rect rect;
+                        rect.x = x * tileW - camX;
+                        rect.y = y * tileH - camY;
+                        rect.w = tileW;
+                        rect.h = tileH;
+            
+                        SDL_RenderFillRect(sdl, &rect);
+            
+                        // Cell border
+                        SDL_SetRenderDrawColor(sdl, 255, 0, 0, 80);
+                        SDL_RenderDrawRect(sdl, &rect);
+                    }
+                }
+            }
         }
 
     }

@@ -44,7 +44,7 @@ namespace Game
         void ApplyConfig(const DebugConfig& cfg);
 
         // -------------------------------------------------------------------------
-        // Hotkey Handling (Ctrl + F1..F8)
+        // Hotkey Handling (Ctrl + F1..F11)
         // -------------------------------------------------------------------------
         void HandleToggleKey(int key, bool ctrlHeld);
 

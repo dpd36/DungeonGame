@@ -145,6 +145,9 @@ namespace Game
                 config.rendering.showGrid        = GetBool(r, "showGrid",        config.rendering.showGrid);
                 config.rendering.showChunkBounds = GetBool(r, "showChunkBounds", config.rendering.showChunkBounds);
                 config.rendering.showTileIDs     = GetBool(r, "showTileIDs",     config.rendering.showTileIDs);
+                config.rendering.showLightmap    = GetBool(r, "showLightmap",    config.rendering.showLightmap);
+                config.rendering.showLightValues = GetBool(r, "showLightValues", config.rendering.showLightValues);
+                config.rendering.showLightRadii  = GetBool(r, "showLightRadii",  config.rendering.showLightRadii);
             }
 
             // ---------------------------------------------------------------------

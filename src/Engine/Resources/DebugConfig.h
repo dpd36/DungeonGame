@@ -108,6 +108,9 @@ namespace Game
             bool showGrid        = false;
             bool showChunkBounds = false;
             bool showTileIDs     = false;
+            bool showLightmap      = false;
+            bool showLightValues   = false;
+            bool showLightRadii    = false;
         } rendering;
 
         // ---------------------------------------------------------

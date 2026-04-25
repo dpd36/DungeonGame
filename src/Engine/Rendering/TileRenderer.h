@@ -58,6 +58,16 @@ namespace Game
         explicit TileRenderer(SDL_Renderer* renderer);
 
         /**
+         * @brief Get last-used tile width from Tilemap rendering.
+         */
+        int GetTileWidth() const { return m_tileWidth; }
+    
+        /**
+         * @brief Get last-used tile height from Tilemap rendering.
+         */
+        int GetTileHeight() const { return m_tileHeight; }
+
+        /**
          * @brief Attach a read-only Lightmap used to tint tile rendering.
          *
          * TileRenderer does not own or modify the Lightmap.
@@ -107,6 +117,12 @@ namespace Game
     private:
         SDL_Renderer*    mRenderer = nullptr;     ///< Borrowed, not owned
         const Lightmap*  m_lightmap = nullptr;    ///< Borrowed, read-only
+
+        // ---------------------------------------------------------------------
+        // Cached tile dimensions (from last rendered Tilemap)
+        // ---------------------------------------------------------------------
+        int m_tileWidth  = 0;
+        int m_tileHeight = 0;
     };
 
 } // namespace Game

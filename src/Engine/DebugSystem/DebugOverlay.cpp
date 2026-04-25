@@ -68,6 +68,18 @@ namespace Game
             case SDLK_F8:
                 config.logging.targetEntity++;
                 break;
+            
+            case SDLK_F9:
+                config.rendering.showLightmap = !config.rendering.showLightmap;
+                break;
+            
+            case SDLK_F10:
+                config.rendering.showLightValues = !config.rendering.showLightValues;
+                break;
+            
+            case SDLK_F11:
+                config.rendering.showLightRadii = !config.rendering.showLightRadii;
+                break;
         }
     }
 

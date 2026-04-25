@@ -174,6 +174,11 @@ void TileRenderer::RenderTileLayer(const Tilemap& map,
     // -------------------------------------------------------------------------
     const int tileW = tileset->tileWidth;
     const int tileH = tileset->tileHeight;
+
+    // Cache tile size for debug systems (e.g., lighting overlay)
+    m_tileWidth  = tileW;
+    m_tileHeight = tileH;
+    
     const int cols  = tileset->columns;
 
     const int mapWidth  = map.GetWidth();
