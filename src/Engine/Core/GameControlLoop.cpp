@@ -368,7 +368,11 @@ namespace Game
         Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
 
         debugCommandExecutor = std::make_unique<Game::DebugCommandExecutor>();
-        debugConsole = std::make_unique<Game::DebugConsoleUI>(*debugCommandExecutor);
+        debugConsole = std::make_unique<Game::DebugConsoleUI>(*debugCommandExecutor, [](bool isOpen)
+        {
+        ECS::InputSystem::SetGameplayInputBlocked(isOpen);
+        });
+
         ECS::InputSystem::SetGameplayInputBlocked(false);
         // Creates the debug console and executor during runtime setup, which
         // keeps the console available without coupling it to gameplay systems.
@@ -613,7 +617,7 @@ namespace Game
             }
              if (debugConsole && debugConsole->HandleEvent(e))
             {
-                ECS::InputSystem::SetGameplayInputBlocked(debugConsole->IsOpen());
+                //ECS::InputSystem::SetGameplayInputBlocked(debugConsole->IsOpen());
                 continue;
                 // Lets the console consume its own events first, which ensures
                 // text entry works everywhere and gameplay input is blocked while open.
