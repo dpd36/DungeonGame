@@ -51,6 +51,7 @@
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
 #include "ECS/Components/CorpseComponent.h"
+#include "ECS/Components/SoundComponent.h"
 
 // AI Components
 #include "ECS/Components/AIStateComponent.h"
@@ -138,6 +139,7 @@ namespace Game
         if (comps.contains("AIJump"))        LoadAIJump(e, comps["AIJump"]);
         if (comps.contains("MovementMode"))  LoadMovementMode(e, comps["MovementMode"]);
         if (comps.contains("LightSource"))   LoadLightSource(e, comps["LightSource"]);
+        if (comps.contains("Sound")) LoadSound(e, comps["Sound"]);
 
         // ============================================================================
         // FINALIZE FEET OFFSET (Sprite + Physics must both exist)
@@ -167,6 +169,17 @@ namespace Game
         ECS::PlayerTag c;
         c.playerIndex = j.value("playerIndex", 0);
         c.isLocal     = j.value("isLocal", true);
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadSound(ECS::Entity e, const json& j)
+    {
+        ECS::SoundComponent c;
+        c.onHit      = j.value("onHit",      "");
+        c.onDeath    = j.value("onDeath",     "");
+        c.onSpawn    = j.value("onSpawn",     "");
+        c.onPickup   = j.value("onPickup",    "");
+        c.footstep   = j.value("footstep",    "");
         m_components.Add(e, c);
     }
 

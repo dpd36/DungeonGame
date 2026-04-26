@@ -116,6 +116,7 @@ namespace Game
         void LoadHealth(ECS::Entity e, const json& j);
         void LoadCombatStats(ECS::Entity e, const json& j);
         void LoadMovementStats(ECS::Entity e, const json& j);
+        void LoadSound(ECS::Entity e, const nlohmann::json& j);
 
         /**
          * @brief Loads SpriteComponent and resolves animations via SpriteSheetCache.

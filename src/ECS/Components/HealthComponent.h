@@ -17,6 +17,7 @@ namespace ECS
         int32_t current = 1;
 
         bool alive = true;
+        bool justDied = false;
     };
 }
 ECS_REQUIRE_NAMESPACE(HealthComponent);

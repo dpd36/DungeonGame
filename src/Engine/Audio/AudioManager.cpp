@@ -87,4 +87,9 @@ namespace Game
         auto it = m_music.find(id);
         return (it != m_music.end()) ? it->second : nullptr;
     }
+    void AudioManager::PlaySFX(const std::string& soundName)
+    {
+    // Stub — delegates to AudioPlayback in future task
+    }
+
 }
