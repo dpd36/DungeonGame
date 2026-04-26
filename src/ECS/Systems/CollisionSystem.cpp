@@ -524,6 +524,13 @@ namespace ECS
                 // -------------------------------------------------------------
                 if (IsMonster(a, components) && IsMonster(b, components))
                     continue;
+
+                // Player ↔ monster body collision is intentionally non-solid.
+                // Combat is handled by Hitbox/Hurtbox systems.
+                // Hard body resolution here causes wedging/jitter when a monster pushes
+                // the player into tile geometry.
+                if (IsPlayerMonsterPair(a, b, components))
+                    continue;    
                 
                 float leftB, topB, rightB, bottomB;
                 ComputeAABB(trB, colB, spriteB, leftB, topB, rightB, bottomB);
