@@ -116,6 +116,13 @@
     "PlayerTag": {
       "playerIndex": 0,
       "isLocal": true
+    },
+    "Sound": {
+      "onHit":    "8",
+      "onDeath":  "",
+      "onSpawn":  "",
+      "onPickup": "",
+      "footstep": "4"
     }
   }
 }
