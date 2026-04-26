@@ -2,7 +2,10 @@
 #include "Game/UI/MenuUIButton.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "ECS/Systems/RendererSystem.h"
+#include "ECS/Systems/UIInputSystem.h"
 #include <SDL.h>
+#include <algorithm>
+#include <string>
 
 // ============================================================================
 // Constructor / Destructor
@@ -42,6 +45,72 @@ void SettingsMenuScreen::OnUpdate(float /*dT*/)
 }
 
 // ============================================================================
+// Volume helpers
+// ============================================================================
+void SettingsMenuScreen::SetVolume(int v)
+{
+    m_masterVolume = std::clamp(v, 0, 100);
+    if (m_onVolumeChanged)
+        m_onVolumeChanged(m_masterVolume);
+}
+
+// ============================================================================
+// Input: Left/Right arrows adjust volume; Up/Down navigate buttons (base).
+// ============================================================================
+void SettingsMenuScreen::OnInput(ECS::UIInputSystem* inputSystem)
+{
+    UIScreen::OnInput(inputSystem);   // handles Up/Down/Enter for button nav
+
+    if (!inputSystem)
+        return;
+
+    if (inputSystem->IsKeyPressed(SDL_SCANCODE_LEFT))
+        SetVolume(m_masterVolume - 5);
+    else if (inputSystem->IsKeyPressed(SDL_SCANCODE_RIGHT))
+        SetVolume(m_masterVolume + 5);
+}
+
+// ============================================================================
+// Events: mouse click and drag on slider track.
+// ============================================================================
+bool SettingsMenuScreen::OnEvent(const SDL_Event& e)
+{
+    if (m_sliderTrack.w == 0)
+        return false;   // Not yet initialized
+
+    auto volFromX = [&](int mx) -> int
+    {
+        const int clamped = std::clamp(mx, m_sliderTrack.x, m_sliderTrack.x + m_sliderTrack.w);
+        return ((clamped - m_sliderTrack.x) * 100) / m_sliderTrack.w;
+    };
+
+    auto hitTrack = [&](int mx, int my) -> bool
+    {
+        const SDL_Rect& t = m_sliderTrack;
+        return mx >= t.x && mx <= t.x + t.w && my >= t.y && my <= t.y + t.h;
+    };
+
+    if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT)
+    {
+        if (hitTrack(e.button.x, e.button.y))
+        {
+            SetVolume(volFromX(e.button.x));
+            return true;
+        }
+    }
+    else if (e.type == SDL_MOUSEMOTION && (e.motion.state & SDL_BUTTON_LMASK))
+    {
+        if (hitTrack(e.motion.x, e.motion.y))
+        {
+            SetVolume(volFromX(e.motion.x));
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// ============================================================================
 // Render
 // ============================================================================
 void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
@@ -74,7 +143,7 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     // -------------------------------------------------------------------------
     SDL_Color titleColor = { 200, 200, 200, 255 };
     SDL_Rect titleRect = { 0, 40, screenW, 60 };
-    rendererSystem->DrawTextCentered("title", "Controls", titleRect, titleColor);
+    rendererSystem->DrawTextCentered("title", "Settings", titleRect, titleColor);
 
     // -------------------------------------------------------------------------
     // Controls list
@@ -104,6 +173,46 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
         rendererSystem->DrawTextCentered("default", k_controls[i].action, labelRect, labelColor);
         rendererSystem->DrawTextCentered("default", k_controls[i].keys,   valueRect, valueColor);
     }
+
+    // -------------------------------------------------------------------------
+    // Volume slider
+    // -------------------------------------------------------------------------
+    const int sliderW = 400;
+    const int sliderH = 24;
+    const int sliderX = (screenW - sliderW) / 2;
+    const int sliderY = 370;
+
+    // Recompute every frame so OnEvent always has accurate hit-rect coordinates.
+    m_sliderTrack = { sliderX, sliderY, sliderW, sliderH };
+
+    // Section label
+    SDL_Rect volLabelRect = { sliderX, 330, sliderW, 32 };
+    rendererSystem->DrawTextCentered("default", "Master Volume", volLabelRect, labelColor);
+
+    // Track background
+    rendererSystem->DrawFilledRect(m_sliderTrack, { 60, 60, 60, 255 });
+
+    // Fill bar
+    const int fillW = (m_masterVolume * sliderW) / 100;
+    if (fillW > 0)
+    {
+        SDL_Rect fill = { sliderX, sliderY, fillW, sliderH };
+        rendererSystem->DrawFilledRect(fill, { 80, 140, 220, 255 });
+    }
+
+    // Knob (12px wide, full height)
+    const int knobW  = 12;
+    const int knobX  = std::max(sliderX, sliderX + fillW - knobW / 2);
+    SDL_Rect knob    = { std::min(knobX, sliderX + sliderW - knobW), sliderY, knobW, sliderH };
+    rendererSystem->DrawFilledRect(knob, { 220, 220, 255, 255 });
+
+    // Track border
+    rendererSystem->DrawRect(m_sliderTrack, { 160, 160, 200, 255 });
+
+    // Value text (e.g. "75") to the right of the track
+    const std::string volStr = std::to_string(m_masterVolume);
+    SDL_Rect volValRect = { sliderX + sliderW + 14, sliderY, 52, sliderH };
+    rendererSystem->DrawTextCentered("times", volStr, volValRect, { 200, 200, 200, 255 });
 
     // -------------------------------------------------------------------------
     // Back button
