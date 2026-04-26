@@ -163,6 +163,14 @@
       ],
       "current": 0,
       "waitTimer": 0.0
+    },
+
+    "Sound": {
+    "onHit":    "9",
+    "onDeath":  "10",
+    "onSpawn":  "",
+    "onPickup": "",
+    "footstep": "4"
     }
   }
 }
