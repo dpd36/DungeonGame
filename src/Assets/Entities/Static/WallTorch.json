@@ -8,8 +8,8 @@
     },
 
     "Sprite": {
-      "scaleX": 1.0,
-      "scaleY": 1.0,
+      "scaleX": 1.75,
+      "scaleY": 1.75,
       "rotation": 0.0,
       "pivotX": 0.5,
       "pivotY": 1.0
@@ -17,7 +17,7 @@
 
     "LightSource": {
       "radiusTiles": 6.0,
-      "intensity": 1.0,
+      "intensity": 1.25,
       "falloff": 1.0,
       "enabled": true,
       "dynamic": false
