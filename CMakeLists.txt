@@ -215,3 +215,39 @@ add_definitions(-DPROJECT_ROOT="${CMAKE_SOURCE_DIR}")
 #
 # No developer-specific hacks. No hidden IDE behavior.
 # Just clean, reproducible CMake.
+
+# ------------------------------------------------------------
+# Test Executable
+# ------------------------------------------------------------
+find_package(GTest CONFIG REQUIRED)
+
+set(GAME_LIB_SOURCES ${GAME_SOURCES})
+list(REMOVE_ITEM GAME_LIB_SOURCES ${PROJECT_SOURCE_DIR}/src/main.cpp)
+
+add_executable(dungeon_tests
+    ${GAME_LIB_SOURCES}
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/BackdropRenderer.cpp
+    ${PROJECT_SOURCE_DIR}/src/Tests/AudioManagerTest.cpp
+)
+
+target_include_directories(dungeon_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/src/Engine
+    ${PROJECT_SOURCE_DIR}/src/Game
+    ${PROJECT_SOURCE_DIR}/src/ECS
+    ${PROJECT_SOURCE_DIR}/src/Tests
+    ${PROJECT_SOURCE_DIR}/Config
+    ${PROJECT_SOURCE_DIR}/Thirdparty/Include
+)
+
+target_link_libraries(dungeon_tests PRIVATE
+    GTest::gtest_main
+    SDL2::SDL2
+    $<IF:$<TARGET_EXISTS:SDL2_image::SDL2_image>,SDL2_image::SDL2_image,SDL2_image::SDL2_image-static>
+    $<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer::SDL2_mixer-static>
+    $<IF:$<TARGET_EXISTS:SDL2_ttf::SDL2_ttf>,SDL2_ttf::SDL2_ttf,SDL2_ttf::SDL2_ttf-static>
+)
+
+enable_testing()
+include(GoogleTest)
+gtest_discover_tests(dungeon_tests DISCOVERY_MODE PRE_TEST)
