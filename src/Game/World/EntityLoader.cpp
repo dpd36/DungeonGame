@@ -250,6 +250,7 @@ namespace Game
         c.width   = j.value("width", 40.0f);
         c.height  = j.value("height", 80.0f);
         c.isSolid = j.value("isSolid", true);
+        c.offsetX = j.value("offsetX", 0.0f);
         c.offsetY = j.value("offsetY", -8.0f);
         m_components.Add(e, c);
     }
