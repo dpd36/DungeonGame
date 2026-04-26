@@ -109,7 +109,7 @@
       "radiusTiles": 6.0,
       "intensity": 1.0,
       "falloff": 1.0,
-      "enabled": true,
+      "enabled": false,
       "dynamic": true
     },
 

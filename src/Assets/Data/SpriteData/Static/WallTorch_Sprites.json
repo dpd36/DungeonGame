@@ -4,8 +4,8 @@
       "texture": "torch.png",
       "spriteWidth": 64,
       "spriteHeight": 64,
-      "frames": [0, 1, 2, 3, 4, 5, 6, 7],
-      "speed": 0.15,
+      "frames": [8, 9, 10, 11, 12, 13, 14, 15],
+      "speed": 0.30,
       "loop": true
     }
   }
