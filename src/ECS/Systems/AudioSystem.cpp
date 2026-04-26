@@ -40,7 +40,7 @@ namespace ECS
             if (components.Has<HealthComponent>(entity))
             {
                 const auto& health = components.Get<HealthComponent>(entity);
-                if (!health.alive && !sound.onDeath.empty())
+                if (!health.alive && health.justDied && !sound.onDeath.empty())
                     m_audioManager->PlaySFX(sound.onDeath);
             }
 
