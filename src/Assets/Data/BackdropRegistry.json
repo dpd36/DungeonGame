@@ -36,26 +36,26 @@
     "description": "Dungeon backdrop stack using placeholder forest layers until dungeon assets are sourced",
     "layers": [
       {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_bg_01.png",
+        "texture": "src/Assets/Sprites/Backgrounds/dungeon.png",
         "mode": "cover",
         "parallaxX": 0.05,
         "parallaxY": 0.02,
-        "overscan": 1.25
+        "overscan": 1.00
       },
       {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_far_01.png",
+        "texture": "src/Assets/Sprites/Backgrounds/dungeon.png",
         "mode": "tile_x",
         "parallaxX": 0.15,
         "parallaxY": 0.06
       },
       {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_mid_01.png",
+        "texture": "src/Assets/Sprites/Backgrounds/dungeon.png",
         "mode": "tile_x",
         "parallaxX": 0.30,
         "parallaxY": 0.10
       },
       {
-        "texture": "src/Assets/Sprites/Backgrounds/forest_near_01.png",
+        "texture": "src/Assets/Sprites/Backgrounds/dungeon.png",
         "mode": "tile_x",
         "parallaxX": 0.55,
         "parallaxY": 0.18
