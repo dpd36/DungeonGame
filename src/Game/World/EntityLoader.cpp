@@ -322,6 +322,7 @@ namespace Game
         c.walkSpeed      = j.value("walkSpeed", 180.0f);
         c.runSpeed       = j.value("runSpeed", 380.0f);
         c.acceleration   = j.value("acceleration", 1000.0f);
+        c.deceleration   = j.value("deceleration", c.acceleration * 1.5f);
         c.airControl     = j.value("airControl", 0.65f);
         c.jumpImpulse    = j.value("jumpImpulse", 400.0f);
         c.coyoteTime     = j.value("coyoteTime", 0.10f);

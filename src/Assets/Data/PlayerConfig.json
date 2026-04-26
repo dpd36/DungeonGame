@@ -3,7 +3,7 @@
     "movement": {
       "moveSpeed": 6.0,
       "acceleration": 40.0,
-      "deceleration": 50.0,
+      "deceleration": 60.0,
       "airControl": 0.6
     },
 

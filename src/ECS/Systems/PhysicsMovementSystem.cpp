@@ -72,8 +72,14 @@ namespace ECS
                     // === ACCELERATION WHEN MOVING ===
                     const float targetVx = inputDir * move.runSpeed;
 
+                    const bool reversing =
+                        inputDir != 0.0f &&
+                        phys.vx != 0.0f &&
+                        ((inputDir > 0.0f && phys.vx < 0.0f) ||
+                        (inputDir < 0.0f && phys.vx > 0.0f));
+                    
                     float accel = phys.isGrounded
-                                ? move.acceleration
+                                ? (reversing ? move.deceleration : move.acceleration)
                                 : move.acceleration * move.airControl;
 
                     const float maxStep = accel * dt;
