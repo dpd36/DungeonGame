@@ -71,6 +71,16 @@ namespace Game::LoadSystemFonts
             ok = false;
         }
 
+        // Times New Roman (used in settings slider value, etc.)
+        const std::string timesFontPath = JoinPath(fontsRoot, "times.ttf");
+        if (!fontSystem.LoadFont("times", timesFontPath, 24))
+        {
+            Log::Error("SystemLoader",
+                       "Failed to load 'times' font from '%s'",
+                       timesFontPath.c_str());
+            ok = false;
+        }
+
         return ok;
     }
 }
