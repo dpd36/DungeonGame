@@ -34,6 +34,7 @@
 
 #include "Game/UI/UIManager.h"
 #include "Game/UI/UITextCache.h"            //  for auto-init
+#include "ECS/Systems/UIMouseInput.h"
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include <SDL.h>
@@ -60,6 +61,13 @@ namespace Game
         this->inputSystem = inputSystem;
         if (inputSystem)
             DebugOverlay::Get().LogInfo("UIManager", "InputSystem injected");
+    }
+
+    void UIManager::SetMouseInput(ECS::UIMouseInput* mouseInput)
+    {
+        this->mouseInput = mouseInput;
+        if (mouseInput)
+            DebugOverlay::Get().LogInfo("UIManager", "UIMouseInput injected");
     }
 
     void UIManager::SetRendererSystem(Game::RendererSystem* rendererSys)
@@ -192,6 +200,8 @@ namespace Game
         top->OnUpdate(dt);
         if (inputSystem)
             top->OnInput(inputSystem);
+        if (mouseInput)
+            top->OnMouseInput(mouseInput);
 
         // Modal screens block update propagation.
         if (top->IsModal())
