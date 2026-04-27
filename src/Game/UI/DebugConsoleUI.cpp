@@ -263,8 +263,8 @@ namespace Game
         const int logicalH = renderer->GetLogicalHeight();
 
         const int padding        = 8;
-        const int inputBarHeight = 28;
-        const int logAreaHeight  = 54;
+        const int inputBarHeight = 36;
+        const int logAreaHeight  = 90;
         const int totalHeight    = inputBarHeight + logAreaHeight + (padding * 2);
 
         const SDL_Rect backgroundRect
@@ -322,7 +322,7 @@ namespace Game
                          logRect.x,
                          logY,
                          ToColor(entry.type));
-            logY += 16;
+            logY += 30;
         }
 
         const std::string promptText = "> " + m_inputBuffer;
