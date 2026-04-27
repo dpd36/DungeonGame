@@ -27,6 +27,14 @@
 
  namespace ECS
  {
+    namespace
+    {
+        Uint8 Alpha(float value)
+        {
+            return static_cast<Uint8>(std::clamp(value, 0.0f, 255.0f));
+        }
+    }
+
      void HUDSystem::Update(EntityRegistry& registry,
                             ComponentManager& components,
                             float dt)
@@ -141,15 +149,15 @@
          const int chipW = static_cast<int>(innerW * m_chipRatio);
  
          const bool lowHealth = actualRatio <= 0.25f;
-
-         int pulseGrow = 0;
+         const bool criticalHealth = actualRatio <= 0.10f;
+         
+         float pulse = 0.0f;
          if (lowHealth && m_damageFlashTimer <= 0.0f)
          {
-             const float pulse =
-                 0.5f + 0.5f * std::sin(m_lowHealthPulseTimer * 10.5f);
-         
-             pulseGrow = pulse > 0.55f ? 1 : 0;
+             pulse = 0.5f + 0.5f * std::sin(m_lowHealthPulseTimer * 10.5f);
          }
+         
+         const int pulseGrow = (lowHealth && pulse > 0.55f) ? 1 : 0;
          
          SDL_Rect outer{
              x,
@@ -192,9 +200,6 @@
          }
          else if (lowHealth)
          {
-             const float pulse =
-                 0.5f + 0.5f * std::sin(m_lowHealthPulseTimer * 10.5f);
-         
              hpColor = SDL_Color{
                  static_cast<Uint8>(170 + 85 * pulse),
                  static_cast<Uint8>(18  + 55 * pulse),
@@ -208,8 +213,20 @@
          SDL_Rect shadow = outer;
          shadow.x += 2;
          shadow.y += 2;
- 
-         SDL_SetRenderDrawColor(sdl, shadowColor.r, shadowColor.g, shadowColor.b, shadowColor.a);
+         
+         SDL_Color activeShadow = shadowColor;
+         if (lowHealth && m_damageFlashTimer <= 0.0f)
+         {
+             activeShadow.a = Alpha(150.0f + 80.0f * pulse);
+         }
+         
+         SDL_SetRenderDrawColor(
+             sdl,
+             activeShadow.r,
+             activeShadow.g,
+             activeShadow.b,
+             activeShadow.a
+         );
          SDL_RenderFillRect(sdl, &shadow);
  
          SDL_SetRenderDrawColor(sdl, borderColor.r, borderColor.g, borderColor.b, borderColor.a);
@@ -243,7 +260,25 @@
  
          SDL_SetRenderDrawColor(sdl, 0, 0, 0, 255);
          SDL_RenderDrawRect(sdl, &outer);
- 
+         
+         // Critical health vignette: subtle red screen-edge warning under 10% HP.
+         if (criticalHealth && m_damageFlashTimer <= 0.0f)
+         {
+             const Uint8 vignetteAlpha = Alpha(30.0f + 35.0f * pulse);
+         
+             SDL_SetRenderDrawColor(sdl, 120, 0, 0, vignetteAlpha);
+         
+             SDL_Rect topEdge{0, 0, 800, 18};
+             SDL_Rect bottomEdge{0, 582, 800, 18};
+             SDL_Rect leftEdge{0, 0, 18, 600};
+             SDL_Rect rightEdge{782, 0, 18, 600};
+         
+             SDL_RenderFillRect(sdl, &topEdge);
+             SDL_RenderFillRect(sdl, &bottomEdge);
+             SDL_RenderFillRect(sdl, &leftEdge);
+             SDL_RenderFillRect(sdl, &rightEdge);
+         }
+         
          SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_NONE);
      }
  }
