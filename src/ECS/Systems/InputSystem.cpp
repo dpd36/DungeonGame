@@ -24,8 +24,7 @@
 namespace
 {
     bool g_gameplayInputBlocked = false;
-    // Stores whether gameplay input should be suppressed, which lets the
-    // debug console disable player controls without coupling to gameplay systems.
+    bool g_invertX              = false;
 }
 
 namespace ECS
@@ -40,8 +39,16 @@ namespace ECS
     bool InputSystem::IsGameplayInputBlocked()
     {
         return g_gameplayInputBlocked;
-        // Exposes the current block state for verification/debugging without
-        // adding new cross-system dependencies.
+    }
+
+    void InputSystem::SetInvertX(bool invert)
+    {
+        g_invertX = invert;
+    }
+
+    bool InputSystem::IsInvertX()
+    {
+        return g_invertX;
     }
 
     void InputSystem::Update(ECS::EntityRegistry& registry,
@@ -103,6 +110,7 @@ namespace ECS
         float moveX = 0.0f;
         if (keys[SDL_SCANCODE_A] || keys[SDL_SCANCODE_LEFT])  moveX = -1.0f;
         if (keys[SDL_SCANCODE_D] || keys[SDL_SCANCODE_RIGHT]) moveX = +1.0f;
+        if (g_invertX) moveX = -moveX;
 
         // ------------------------------------------------------------
         // Actions
