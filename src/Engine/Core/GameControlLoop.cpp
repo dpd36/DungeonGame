@@ -220,6 +220,7 @@
 #include "ECS/Systems/DropSystem.h"
 #include "ECS/Systems/PickupSystem.h"
 #include "ECS/Systems/PotionUseSystem.h"
+#include "ECS/Systems/AudioSystem.h"
 
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
@@ -286,9 +287,11 @@ namespace Game
     //   • GameControlLoop wires these callbacks to game-level actions.
     // ============================================================================
     bool GameControlLoop::Init(LoadedGame game,
-                            SystemLoader* systemLoader)
+                            SystemLoader* systemLoader,
+                            Game::AudioManager* audioManager)
     {
         g_SystemLoader = systemLoader;
+        m_audioManager = audioManager;
 
         Log::Info("GameLoop","[GameLoop] Entering game loop init...");
         DebugOverlay::Get().ApplyConfig(DebugConfig::Get());
@@ -349,6 +352,7 @@ namespace Game
         systemManager.AddSystem<PickupSystem>(SystemOrder::Pickup);
         systemManager.AddSystem<PotionUseSystem>(SystemOrder::PotionUse);
         systemManager.AddSystem<FacingSystem>(SystemOrder::Facing);
+        systemManager.AddSystem<ECS::AudioSystem>(SystemOrder::Audio, m_audioManager);
         systemManager.AddSystem<MovementSystem>(SystemOrder::Movement);
         systemManager.AddSystem<EntityStateSystem>(SystemOrder::EntityState);
         systemManager.AddSystem<AnimationSelectionSystem>(SystemOrder::AnimationSelect);
