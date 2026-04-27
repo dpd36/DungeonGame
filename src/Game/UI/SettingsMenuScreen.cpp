@@ -160,7 +160,7 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     // -------------------------------------------------------------------------
     if (!m_initialized)
     {
-        const int btnW = 200;
+        const int btnW = 130;
         const int btnH = 50;
         const int resetBtnW = 310;
         AddButton(std::make_shared<MenuUIButton>(
