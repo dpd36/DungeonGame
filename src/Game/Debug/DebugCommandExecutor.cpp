@@ -36,10 +36,27 @@ namespace
 
         return tokens;
     }
+        static bool TryParseInt(const std::string& text, int& outValue)
+    {
+        char* end = nullptr;
+        const long value = std::strtol(text.c_str(), &end, 10);
+
+        if (end == text.c_str() || *end != '\0')
+            return false;
+
+        outValue = static_cast<int>(value);
+        return true;
+    }
 }
 
 namespace Game
 {
+        void DebugCommandExecutor::SetSpawnHandler(SpawnHandler handler)
+    {
+        m_spawnHandler = std::move(handler);
+        // WHAT: Stores the callback used by the spawn command.
+        // WHY: Keeps the command system decoupled from ECS and SpawnConductor.
+    }
     DebugCommandResult DebugCommandExecutor::Execute(const std::string& commandText)
     {
         const std::string trimmed = TrimCopy(commandText);
