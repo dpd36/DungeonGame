@@ -46,6 +46,7 @@ namespace Game::LoadSystemFonts
         // SystemLoader already passed: <absolute>/src/Assets/Fonts
         // Loader modules append *filenames only*.
         const std::string defaultFontPath = JoinPath(fontsRoot, "Groovy Pixel Demo.ttf");
+        const std::string hudFontPath = JoinPath(fontsRoot, "AcadianRunes.ttf");
 
         Log::Info("SystemLoader",
                   "Loading UI fonts from '%s'",
@@ -59,6 +60,15 @@ namespace Game::LoadSystemFonts
             Log::Error("SystemLoader",
                        "Failed to load 'default' font from '%s'",
                        defaultFontPath.c_str());
+            ok = false;
+        }
+
+        // HUD font
+        if (!fontSystem.LoadFont("hud", hudFontPath, 18))
+        {
+            Log::Error("SystemLoader",
+                    "Failed to load 'hud' font from '%s'",
+                    defaultFontPath.c_str());
             ok = false;
         }
 

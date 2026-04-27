@@ -216,6 +216,7 @@
 #include "ECS/Systems/CorpseSystem.h"
 #include "ECS/Systems/LightingSystem.h"
 #include "ECS/Systems/UIInputSystem.h"
+#include "ECS/Systems/HUDSystem.h"
 
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
@@ -374,6 +375,10 @@ namespace Game
         rendererSystem.SetTileRenderer(renderer->GetTileRenderer());
         rendererSystem.SetLightmap(&runtimeLightmap);
         rendererSystem.SetBackdropRenderer(renderer->GetBackdropRenderer());
+
+        auto& hudSystem =
+            systemManager.AddSystem<HUDSystem>(SystemOrder::HUD);
+        hudSystem.SetRenderer(renderer);
 
         // ------------------------------------------------------------------------
         // UIManager wiring (GAME-LEVEL, not an ECS system)
