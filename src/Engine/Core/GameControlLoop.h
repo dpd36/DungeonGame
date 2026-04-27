@@ -169,6 +169,7 @@
 
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/Rendering/Camera.h"
+#include "Engine/Audio/AudioManager.h"
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
 #include "ECS/Systems/UIInputSystem.h"
@@ -195,7 +196,8 @@ namespace Game
 
         // Init receives a fully loaded world from GameLoader (by value for ownership transfer)
         bool Init(Game::LoadedGame game,
-                  SystemLoader* systemLoader);
+                  SystemLoader* systemLoader,
+                  Game::AudioManager* audioManager);
 
         void Run();
         void Shutdown();
@@ -273,5 +275,8 @@ namespace Game
         std::unique_ptr<Game::DebugConsoleUI> debugConsole;
         // Owns the always-available debug console overlay, which lets the
         // console open without switching into full UI mode.
+
+        Game::AudioManager* m_audioManager = nullptr;
+        // Non-owning pointer to AudioManager owned by main.cpp.
     };
 } // namespace Game
