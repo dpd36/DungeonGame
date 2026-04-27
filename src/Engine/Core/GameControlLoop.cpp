@@ -415,6 +415,11 @@ namespace Game
             {
                 uiManagerInstance->PopScreen();
             };
+            settings->m_onInvertXChanged = [](bool v)
+            {
+                ECS::InputSystem::SetInvertX(v);
+            };
+            settings->m_invertX = ECS::InputSystem::IsInvertX();
             uiManagerInstance->PushScreen(settings);
         };
 
@@ -696,6 +701,11 @@ namespace Game
                     {
                         uiManagerInstance->PopScreen();
                     };
+                    settings->m_onInvertXChanged = [](bool v)
+                    {
+                        ECS::InputSystem::SetInvertX(v);
+                    };
+                    settings->m_invertX = ECS::InputSystem::IsInvertX();
                     uiManagerInstance->PushScreen(settings);
                 };
 
@@ -729,6 +739,11 @@ namespace Game
                             {
                                 uiManagerInstance->PopScreen();
                             };
+                            settings->m_onInvertXChanged = [](bool v)
+                            {
+                                ECS::InputSystem::SetInvertX(v);
+                            };
+                            settings->m_invertX = ECS::InputSystem::IsInvertX();
                             uiManagerInstance->PushScreen(settings);
                         };
 
