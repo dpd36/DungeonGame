@@ -176,6 +176,7 @@
 #include "ECS/Systems/UIMouseInput.h"
 #include "Game/UI/DebugConsoleUI.h"
 #include "Game/Debug/DebugCommandExecutor.h"
+#include "Game/Debug/DebugSpawnService.h"
 
 #include "Game/System/SystemLoader/SystemLoader.h"
 #include "Game/World/EntityLoader.h"
@@ -275,6 +276,7 @@ namespace Game
         std::unique_ptr<Game::DebugConsoleUI> debugConsole;
         // Owns the always-available debug console overlay, which lets the
         // console open without switching into full UI mode.
+        std::unique_ptr<DebugSpawnService> debugSpawnService;
 
         Game::AudioManager* m_audioManager = nullptr;
         // Non-owning pointer to AudioManager owned by main.cpp.
