@@ -221,6 +221,8 @@
 #include "ECS/Systems/PickupSystem.h"
 #include "ECS/Systems/PotionUseSystem.h"
 #include "ECS/Systems/AudioSystem.h"
+#include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/PlayerTag.h"
 
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
@@ -411,10 +413,116 @@ namespace Game
 
         Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
 
-        debugCommandExecutor = std::make_unique<Game::DebugCommandExecutor>();
+       /* debugCommandExecutor = std::make_unique<Game::DebugCommandExecutor>();
         debugConsole = std::make_unique<Game::DebugConsoleUI>(*debugCommandExecutor, [](bool isOpen)
         {
         ECS::InputSystem::SetGameplayInputBlocked(isOpen);
+        }); */
+        debugCommandExecutor = std::make_unique<Game::DebugCommandExecutor>();
+
+        debugCommandExecutor->SetSpawnHandler(
+            [this](const std::string& entityType, int count, int level) -> Game::DebugCommandResult
+            {
+                if (!g_SystemLoader)
+                {
+                    return { false, "Error: system loader is not available." };
+                }
+
+                const auto* entry =
+                    g_SystemLoader->GetEntityDataIndex().Get(entityType);
+
+                if (!entry)
+                {
+                    return {
+                        false,
+                        "Error: Unknown entity type '" + entityType + "'."
+                    };
+                }
+
+                bool foundPlayer = false;
+                float playerX = 0.0f;
+                float playerY = 0.0f;
+
+                g_ComponentManager.ForEach<ECS::PlayerTag>(
+                    [&](ECS::Entity e, ECS::PlayerTag&)
+                    {
+                        if (foundPlayer)
+                            return;
+
+                        if (!g_ComponentManager.Has<ECS::TransformComponent>(e))
+                            return;
+
+                        const auto& transform =
+                            g_ComponentManager.Get<ECS::TransformComponent>(e);
+
+                        playerX = transform.x;
+                        playerY = transform.y;
+                        foundPlayer = true;
+                    }
+                );
+
+                if (!foundPlayer)
+                {
+                    return { false, "Error: Cannot spawn because no player position was found." };
+                }
+
+                const int tileW = tilemap.GetTileWidth();
+                const int tileH = tilemap.GetTileHeight();
+
+                if (tileW <= 0 || tileH <= 0 ||
+                    tilemap.GetWidth() <= 0 || tilemap.GetHeight() <= 0)
+                {
+                    return { false, "Error: Cannot spawn because world bounds are invalid." };
+                }
+
+                int gridX = static_cast<int>(playerX) / tileW;
+                int gridY = static_cast<int>(playerY) / tileH;
+
+                const int originalGridX = gridX;
+                const int originalGridY = gridY;
+
+                gridX = std::max(0, std::min(gridX, tilemap.GetWidth() - 1));
+                gridY = std::max(0, std::min(gridY, tilemap.GetHeight() - 1));
+
+                if (!tilemap.IsInBounds(gridX, gridY))
+                {
+                    return {
+                        false,
+                        "Error: Spawn position (" +
+                        std::to_string(originalGridX) + "," +
+                        std::to_string(originalGridY) +
+                        ") is outside world bounds."
+                    };
+                }
+
+                for (int i = 0; i < count; ++i)
+                {
+                    Game::SpawnRequest request;
+                    request.entityId = entry->id;
+                    request.level = level;
+                    request.gridX = gridX;
+                    request.gridY = gridY;
+                    request.source = Game::SpawnSource::Direct;
+
+                    g_Spawner.QueueSpawn(request);
+                }
+
+                return {
+                    true,
+                    "Spawned " + std::to_string(count) + " " + entityType +
+                    "(s) at (" + std::to_string(gridX) + "," +
+                    std::to_string(gridY) + ") with level " +
+                    std::to_string(level) + "."
+                };
+
+                // WHAT: Converts a validated console spawn command into SpawnRequests.
+                // WHY: Entities are still created later by SpawnConductor -> Factory -> EntityLoader.
+            }
+        );
+
+        debugConsole = std::make_unique<Game::DebugConsoleUI>(*debugCommandExecutor, [](bool isOpen)
+        {
+            ECS::InputSystem::SetGameplayInputBlocked(isOpen);
         });
 
         ECS::InputSystem::SetGameplayInputBlocked(false);
