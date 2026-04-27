@@ -26,12 +26,18 @@ public:
     int m_masterVolume = 75;
     std::function<void(int)> m_onVolumeChanged;
 
+    // Invert X axis. Wire m_onInvertXChanged to your input/camera system when ready.
+    bool m_invertX = false;
+    std::function<void(bool)> m_onInvertXChanged;
+
     // Callbacks
     std::function<void()> m_onBack;
 
 private:
     bool m_initialized = false;
     SDL_Rect m_sliderTrack = {};   // Recomputed each frame; used for mouse hit-testing.
+    SDL_Rect m_toggleRect  = {};   // Recomputed each frame; used for mouse hit-testing.
 
     void SetVolume(int v);
+    void ToggleInvertX();
 };
