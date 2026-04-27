@@ -186,12 +186,12 @@
         "current": 0,
         "waitTimer": 2.0
       },
-    "Sound": {
-      "onHit":    "9",
-      "onDeath":  "10",
-      "onSpawn":  "",
-      "onPickup": "",
-      "footstep": "4"
-     }
+      "Sound": {
+        "onHit":    9,
+        "onDeath":  10,
+        "onSpawn":  0,
+        "onPickup": 0,
+        "footstep": 4
+      }
     }
   }

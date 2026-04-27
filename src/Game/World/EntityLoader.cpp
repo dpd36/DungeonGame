@@ -175,11 +175,11 @@ namespace Game
     void EntityLoader::LoadSound(ECS::Entity e, const json& j)
     {
         ECS::SoundComponent c;
-        c.onHit      = j.value("onHit",      "");
-        c.onDeath    = j.value("onDeath",     "");
-        c.onSpawn    = j.value("onSpawn",     "");
-        c.onPickup   = j.value("onPickup",    "");
-        c.footstep   = j.value("footstep",    "");
+        c.onHit     = j.value("onHit",     0);
+        c.onDeath   = j.value("onDeath",   0);
+        c.onSpawn   = j.value("onSpawn",   0);
+        c.onPickup  = j.value("onPickup",  0);
+        c.footstep  = j.value("footstep",  0);
         m_components.Add(e, c);
     }
 
