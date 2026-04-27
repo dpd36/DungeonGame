@@ -33,38 +33,45 @@
  * ============================================================================
  */
 
-#include "ECS/System.h"
-#include "ECS/EntityRegistry.h"
-#include "ECS/ComponentManager.h"
-
-#include "ECS/Components/HealthComponent.h"
-#include "ECS/Components/PlayerTag.h"
-
-#include "Engine/Rendering/Renderer.h"
-
-namespace ECS
-{
-    class HUDSystem : public System
-    {
-    public:
-        HUDSystem()
-            : System(SystemPhase::Render)
-        {
-        }
-
-        void SetRenderer(Engine::Renderer* renderer)
-        {
-            m_renderer = renderer;
-        }
-
-        void Update(EntityRegistry& registry,
-                    ComponentManager& components,
-                    float dt) override;
-
-    private:
-        void DrawHealthBar(const HealthComponent& health) const;
-
-    private:
-        Engine::Renderer* m_renderer = nullptr;
-    };
-}
+ #include "ECS/System.h"
+ #include "ECS/EntityRegistry.h"
+ #include "ECS/ComponentManager.h"
+ 
+ #include "ECS/Components/HealthComponent.h"
+ #include "ECS/Components/PlayerTag.h"
+ 
+ #include "Engine/Rendering/Renderer.h"
+ 
+ namespace ECS
+ {
+     class HUDSystem : public System
+     {
+     public:
+         HUDSystem()
+             : System(SystemPhase::Render)
+         {
+         }
+ 
+         void SetRenderer(Engine::Renderer* renderer)
+         {
+             m_renderer = renderer;
+         }
+ 
+         void Update(EntityRegistry& registry,
+                     ComponentManager& components,
+                     float dt) override;
+ 
+     private:
+         void UpdateHealthAnimation(const HealthComponent& health, float dt);
+         void DrawHealthBar(const HealthComponent& health) const;
+ 
+     private:
+         Engine::Renderer* m_renderer = nullptr;
+ 
+         int   m_lastHP = -1;
+         float m_displayRatio = 1.0f;
+         float m_chipRatio = 1.0f;
+         float m_damageFlashTimer = 0.0f;
+         float m_lowHealthPulseTimer = 0.0f;
+     };
+ }

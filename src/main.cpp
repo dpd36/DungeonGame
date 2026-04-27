@@ -66,7 +66,7 @@ int main(int argc, char* argv[])
     // ---------------------------------------------------------
     Game::GameLoader loader;
 
-    int testChunkId = 902001; // TODO: externalize this later
+    int testChunkId = 901002; // TODO: externalize this later
     const Game::ChunkTemplate* chunkPtr = Game::ChunkRegistry::GetById(testChunkId);
 
     if (!chunkPtr)

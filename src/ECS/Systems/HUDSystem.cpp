@@ -1,6 +1,7 @@
 #include "HUDSystem.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <SDL2/SDL.h>
 
@@ -24,171 +25,225 @@
  * ============================================================================
  */
 
-namespace ECS
-{
-    void HUDSystem::Update(EntityRegistry& registry,
-                           ComponentManager& components,
-                           float /*dt*/)
-    {
-        if (!m_renderer)
-            return;
+ namespace ECS
+ {
+     void HUDSystem::Update(EntityRegistry& registry,
+                            ComponentManager& components,
+                            float dt)
+     {
+         if (!m_renderer)
+             return;
+ 
+         Entity localPlayer{};
+         bool foundPlayer = false;
+ 
+         components.ForEach<PlayerTag>(
+             [&](Entity e, PlayerTag& tag)
+             {
+                 if (foundPlayer)
+                     return;
+ 
+                 if (!tag.isLocal)
+                     return;
+ 
+                 if (!registry.IsAlive(e))
+                     return;
+ 
+                 if (!components.Has<HealthComponent>(e))
+                     return;
+ 
+                 localPlayer = e;
+                 foundPlayer = true;
+             }
+         );
+ 
+         if (!foundPlayer)
+             return;
+ 
+         const auto& health = components.Get<HealthComponent>(localPlayer);
+ 
+         UpdateHealthAnimation(health, dt);
+         DrawHealthBar(health);
+     }
+ 
+     void HUDSystem::UpdateHealthAnimation(const HealthComponent& health, float dt)
+     {
+         const int maxHP = std::max(health.maxHP, 1);
+         const int currentHP = std::clamp(health.current, 0, maxHP);
+ 
+         const float targetRatio =
+             static_cast<float>(currentHP) / static_cast<float>(maxHP);
+ 
+         if (m_lastHP < 0)
+         {
+             m_lastHP = currentHP;
+             m_displayRatio = targetRatio;
+             m_chipRatio = targetRatio;
+         }
+ 
+         if (currentHP < m_lastHP)
+         {
+             m_damageFlashTimer = 0.18f;
+             m_displayRatio = targetRatio;
+         }
+         else if (currentHP > m_lastHP)
+         {
+             m_displayRatio = targetRatio;
+             m_chipRatio = targetRatio;
+         }
+ 
+         m_lastHP = currentHP;
+ 
+         if (m_damageFlashTimer > 0.0f)
+             m_damageFlashTimer = std::max(0.0f, m_damageFlashTimer - dt);
+ 
+         constexpr float CHIP_SHRINK_SPEED = 1.8f;
+         if (m_chipRatio > m_displayRatio)
+         {
+             m_chipRatio -= CHIP_SHRINK_SPEED * dt;
+             if (m_chipRatio < m_displayRatio)
+                 m_chipRatio = m_displayRatio;
+         }
+         else
+         {
+             m_chipRatio = m_displayRatio;
+         }
+ 
+         if (targetRatio <= 0.25f)
+             m_lowHealthPulseTimer += dt;
+         else
+             m_lowHealthPulseTimer = 0.0f;
+     }
+ 
+     void HUDSystem::DrawHealthBar(const HealthComponent& health) const
+     {
+         SDL_Renderer* sdl = m_renderer->GetSDLRenderer();
+         if (!sdl)
+             return;
+ 
+         const int maxHP = std::max(health.maxHP, 1);
+         const int currentHP = std::clamp(health.current, 0, maxHP);
+ 
+         const float actualRatio =
+             static_cast<float>(currentHP) / static_cast<float>(maxHP);
+ 
+         constexpr int x = 16;
+         constexpr int y = 16;
+ 
+         constexpr int outerW = 120;
+         constexpr int outerH = 14;
+         constexpr int padding = 2;
+ 
+         constexpr int innerW = outerW - padding * 2;
+         constexpr int innerH = outerH - padding * 2;
+ 
+         const int fillW = static_cast<int>(innerW * m_displayRatio);
+         const int chipW = static_cast<int>(innerW * m_chipRatio);
+ 
+         const bool lowHealth = actualRatio <= 0.25f;
 
-        Entity localPlayer{};
-        bool foundPlayer = false;
-
-        components.ForEach<PlayerTag>(
-            [&](Entity e, PlayerTag& tag)
-            {
-                if (foundPlayer)
-                    return;
-
-                if (!tag.isLocal)
-                    return;
-
-                if (!registry.IsAlive(e))
-                    return;
-
-                if (!components.Has<HealthComponent>(e))
-                    return;
-
-                localPlayer = e;
-                foundPlayer = true;
-            }
-        );
-
-        if (!foundPlayer)
-            return;
-
-        const auto& health = components.Get<HealthComponent>(localPlayer);
-        DrawHealthBar(health);
-    }
-
-    void HUDSystem::DrawHealthBar(const HealthComponent& health) const
-    {
-        SDL_Renderer* sdl = m_renderer->GetSDLRenderer();
-        if (!sdl)
-            return;
-
-        const int maxHP = std::max(health.maxHP, 1);
-        const int currentHP = std::clamp(health.current, 0, maxHP);
-
-        const float ratio =
-            static_cast<float>(currentHP) / static_cast<float>(maxHP);
-
-        // ---------------------------------------------------------------------
-        // Layout: minimal Style B top-left HUD.
-        // ---------------------------------------------------------------------
-        constexpr int x = 16;
-        constexpr int y = 16;
-
-        constexpr int outerW = 120;
-        constexpr int outerH = 14;
-        constexpr int padding = 2;
-
-        constexpr int innerW = outerW - padding * 2;
-        constexpr int innerH = outerH - padding * 2;
-
-        const int fillW = static_cast<int>(innerW * ratio);
-
-        SDL_Rect outer{
-            x,
-            y,
-            outerW,
-            outerH
-        };
-
-        SDL_Rect innerBg{
-            x + padding,
-            y + padding,
-            innerW,
-            innerH
-        };
-
-        SDL_Rect fill{
-            x + padding,
-            y + padding,
-            fillW,
-            innerH
-        };
-
-        // ---------------------------------------------------------------------
-        // Colors: dark fantasy minimal palette.
-        // ---------------------------------------------------------------------
-        const SDL_Color shadowColor{0, 0, 0, 160};
-        const SDL_Color borderColor{109, 90, 58, 255};
-        const SDL_Color innerColor {20, 20, 20, 220};
-        const SDL_Color hpColor    {198, 40, 40, 255};
-
-        SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_BLEND);
-
-        // Shadow/backing.
-        SDL_Rect shadow = outer;
-        shadow.x += 2;
-        shadow.y += 2;
-
-        SDL_SetRenderDrawColor(
-            sdl,
-            shadowColor.r,
-            shadowColor.g,
-            shadowColor.b,
-            shadowColor.a
-        );
-        SDL_RenderFillRect(sdl, &shadow);
-
-        // Outer frame.
-        SDL_SetRenderDrawColor(
-            sdl,
-            borderColor.r,
-            borderColor.g,
-            borderColor.b,
-            borderColor.a
-        );
-        SDL_RenderFillRect(sdl, &outer);
-
-        // Inner background.
-        SDL_SetRenderDrawColor(
-            sdl,
-            innerColor.r,
-            innerColor.g,
-            innerColor.b,
-            innerColor.a
-        );
-        SDL_RenderFillRect(sdl, &innerBg);
-
-        // Health fill.
-        SDL_SetRenderDrawColor(
-            sdl,
-            hpColor.r,
-            hpColor.g,
-            hpColor.b,
-            hpColor.a
-        );
-        SDL_RenderFillRect(sdl, &fill);
-        
-        // Optional HP text.
-        const std::string hpText =
-        "HP " +
-        std::to_string(currentHP);
-        
-        SDL_Rect textBounds{
-            outer.x + outer.w + 10,
-            outer.y - 1,
-            90,
-            outer.h
-        };
-        
-        m_renderer->GetFontSystem().DrawText(
-            "hud",
-            hpText,
-            textBounds.x,
-            textBounds.y,
-            SDL_Color{235, 214, 184, 255}
-        );
-        
-        // Thin black outline.
-        SDL_SetRenderDrawColor(sdl, 0, 0, 0, 255);
-        SDL_RenderDrawRect(sdl, &outer);
-        
-        SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_NONE);
-    }
-}
+         int pulseGrow = 0;
+         if (lowHealth && m_damageFlashTimer <= 0.0f)
+         {
+             const float pulse =
+                 0.5f + 0.5f * std::sin(m_lowHealthPulseTimer * 10.5f);
+         
+             pulseGrow = pulse > 0.55f ? 1 : 0;
+         }
+         
+         SDL_Rect outer{
+             x,
+             y - pulseGrow,
+             outerW,
+             outerH + pulseGrow * 2
+         };
+         
+         SDL_Rect innerBg{
+             outer.x + padding,
+             outer.y + padding,
+             innerW,
+             outer.h - padding * 2
+         };
+         
+         SDL_Rect chip{
+             innerBg.x,
+             innerBg.y,
+             chipW,
+             innerBg.h
+         };
+         
+         SDL_Rect fill{
+             innerBg.x,
+             innerBg.y,
+             fillW,
+             innerBg.h
+         };
+ 
+         const SDL_Color shadowColor{0, 0, 0, 160};
+         const SDL_Color borderColor{109, 90, 58, 255};
+         const SDL_Color innerColor {20, 20, 20, 220};
+         const SDL_Color chipColor  {220, 150, 70, 220};
+ 
+         SDL_Color hpColor{198, 40, 40, 255};
+ 
+         if (m_damageFlashTimer > 0.0f)
+         {
+             hpColor = SDL_Color{255, 235, 210, 255};
+         }
+         else if (lowHealth)
+         {
+             const float pulse =
+                 0.5f + 0.5f * std::sin(m_lowHealthPulseTimer * 10.5f);
+         
+             hpColor = SDL_Color{
+                 static_cast<Uint8>(170 + 85 * pulse),
+                 static_cast<Uint8>(18  + 55 * pulse),
+                 static_cast<Uint8>(18  + 55 * pulse),
+                 255
+             };
+         }
+ 
+         SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_BLEND);
+ 
+         SDL_Rect shadow = outer;
+         shadow.x += 2;
+         shadow.y += 2;
+ 
+         SDL_SetRenderDrawColor(sdl, shadowColor.r, shadowColor.g, shadowColor.b, shadowColor.a);
+         SDL_RenderFillRect(sdl, &shadow);
+ 
+         SDL_SetRenderDrawColor(sdl, borderColor.r, borderColor.g, borderColor.b, borderColor.a);
+         SDL_RenderFillRect(sdl, &outer);
+ 
+         SDL_SetRenderDrawColor(sdl, innerColor.r, innerColor.g, innerColor.b, innerColor.a);
+         SDL_RenderFillRect(sdl, &innerBg);
+ 
+         SDL_SetRenderDrawColor(sdl, chipColor.r, chipColor.g, chipColor.b, chipColor.a);
+         SDL_RenderFillRect(sdl, &chip);
+ 
+         SDL_SetRenderDrawColor(sdl, hpColor.r, hpColor.g, hpColor.b, hpColor.a);
+         SDL_RenderFillRect(sdl, &fill);
+ 
+         const std::string hpText = "HP " + std::to_string(currentHP);
+ 
+         SDL_Rect textBounds{
+             outer.x + outer.w + 10,
+             outer.y - 1,
+             90,
+             outer.h
+         };
+ 
+         m_renderer->GetFontSystem().DrawText(
+             "hud",
+             hpText,
+             textBounds.x,
+             textBounds.y,
+             SDL_Color{235, 214, 184, 255}
+         );
+ 
+         SDL_SetRenderDrawColor(sdl, 0, 0, 0, 255);
+         SDL_RenderDrawRect(sdl, &outer);
+ 
+         SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_NONE);
+     }
+ }
