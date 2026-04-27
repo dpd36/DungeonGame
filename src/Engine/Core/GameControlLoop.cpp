@@ -239,6 +239,8 @@
 #include "ECS/Components/PlayerTag.h"
 #include "ECS/Components/InventoryComponent.h"
 #include "ECS/Components/PotionUseRequestComponent.h"
+#include "Game/Debug/DebugCommandExecutor.h"
+#include "Game/Debug/DebugContext.h"
 
 #include "Engine/Core/Logging/Log.h"
 #include "Engine/Rendering/TextureManager.h"
@@ -677,6 +679,23 @@ namespace Game
             if (e.type == SDL_QUIT)
             {
                 running = false;
+                continue;
+            }
+            // ------------------------------------------------------------
+            // DEBUG: F1 toggles global debug mode.
+            // This gives developers a quick way to enable/disable debug tools.
+            // ------------------------------------------------------------
+            if (e.type == SDL_KEYDOWN &&
+                e.key.repeat == 0 &&
+                e.key.keysym.sym == SDLK_F1)
+            {
+                DebugContext::debugEnabled = !DebugContext::debugEnabled;
+
+                Log::Info("Debug",
+                          DebugContext::debugEnabled
+                              ? "Debug mode enabled."
+                              : "Debug mode disabled.");
+
                 continue;
             }
              if (debugConsole && debugConsole->HandleEvent(e))
