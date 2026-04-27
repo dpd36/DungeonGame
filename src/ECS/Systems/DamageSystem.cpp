@@ -88,6 +88,13 @@ if (DebugContext::debugEnabled && DebugContext::noDamage)
      components.ForEach<DamageEventComponent>(
         [&](Entity e, DamageEventComponent& evt)
         {
+        if (components.Has<HitboxComponent>(evt.source))
+    {
+    auto& sourceHitbox = components.Get<HitboxComponent>(evt.source);
+    sourceHitbox.active = false;
+    sourceHitbox.blockedThisSwing = true;
+    }
+
             components.Remove<DamageEventComponent>(e);
         }
     );
@@ -163,6 +170,12 @@ if (DebugContext::debugEnabled && DebugContext::noDamage)
                     DebugContext::godmode &&
                     components.Has<PlayerTag>(e))
                 {
+                     if (components.Has<HitboxComponent>(evt.source))
+                {
+                    auto& sourceHitbox = components.Get<HitboxComponent>(evt.source);
+                    sourceHitbox.active = false;
+                     sourceHitbox.blockedThisSwing = true;
+                 }
                     components.Remove<DamageEventComponent>(e);
                     return;
                 }
