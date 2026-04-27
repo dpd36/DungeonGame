@@ -49,17 +49,17 @@
     },
 
     "Collision": {
-      "width": 22.0,
+      "width": 24.0,
       "height": 55.0,
       "isSolid": true,
-      "offsetX": -9.0,
+      "offsetX": -12.0,
       "offsetY": -4.0
     },
 
     "Hurtbox": {
-      "width": 22.0,
+      "width": 24.0,
       "height": 55.0,
-      "offsetX": -9.0,
+      "offsetX": -12.0,
       "offsetY": -4.0,
       "active": true,
       "team": 0,
@@ -98,7 +98,7 @@
       "runSpeed": 380.0,
       "acceleration": 450.0,
       "airControl": 0.45,
-      "jumpImpulse": 475.0,
+      "jumpImpulse": 525.0,
       "coyoteTime": 0.10,
       "jumpBufferTime": 0.20,
       "dashSpeed": 950.0,

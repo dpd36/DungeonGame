@@ -106,6 +106,14 @@ namespace ECS
 
         return (aAboveB && aAirborneFalling) || (bAboveA && bAirborneFalling);
         }
+
+        constexpr float MIN_GROUND_SUPPORT_PX = 6.0f;
+
+        bool HasEnoughGroundSupport(float overlapX, float boxWidth)
+        {
+            const float requiredSupport = std::min(MIN_GROUND_SUPPORT_PX, boxWidth * 0.35f);
+            return overlapX >= requiredSupport;
+        }
     
     }
 
@@ -295,12 +303,18 @@ namespace ECS
 
                 if (phys && phys->vy > 0.0f)
                 {
+                    if (!HasEnoughGroundSupport(overlapX, col.width))
+                        continue;
+                
                     transform.y -= overlapY;
                     phys->vy = 0.0f;
                     groundedThisFrame = true;
                 }
                 else if (phys && phys->vy < 0.0f)
                 {
+                    if (overlapX < overlapY)
+                        continue;
+                
                     transform.y += overlapY;
                     phys->vy = 0.0f;
                 }
@@ -510,6 +524,13 @@ namespace ECS
                 // -------------------------------------------------------------
                 if (IsMonster(a, components) && IsMonster(b, components))
                     continue;
+
+                // Player ↔ monster body collision is intentionally non-solid.
+                // Combat is handled by Hitbox/Hurtbox systems.
+                // Hard body resolution here causes wedging/jitter when a monster pushes
+                // the player into tile geometry.
+                if (IsPlayerMonsterPair(a, b, components))
+                    continue;    
                 
                 float leftB, topB, rightB, bottomB;
                 ComputeAABB(trB, colB, spriteB, leftB, topB, rightB, bottomB);

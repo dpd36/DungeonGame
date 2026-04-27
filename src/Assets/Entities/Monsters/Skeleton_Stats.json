@@ -48,7 +48,7 @@
       "Collision": {
         "width": 22.0,
         "height": 70.0,
-        "offsetX": -20.0,
+        "offsetX": -11.0,
         "offsetY": -3.0,
         "isSolid": true
       },
@@ -72,7 +72,7 @@
       },
   
       "Hurtbox": {
-        "offsetX": -12.0,
+        "offsetX": -11.0,
         "offsetY": -3.0,
         "width": 22.0,
         "height": 70.0,

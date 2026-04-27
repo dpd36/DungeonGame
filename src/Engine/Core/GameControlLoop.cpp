@@ -198,6 +198,7 @@
 #include "ECS/Systems/AI/AICombatSystem.h"
 #include "ECS/Systems/AI/AIMovementSystem.h"
 #include "ECS/Systems/AI/AISeparationSystem.h"
+#include "ECS/Systems/SoftSeparationSystem.h"
 #include "ECS/Systems/AnimationSystem.h"
 #include "ECS/Systems/RendererSystem.h"
 #include "ECS/Systems/InputSystem.h"
@@ -304,6 +305,10 @@ namespace Game
         aiMovementSystem.SetCollisionOracle(collisionOracle.get());
 
         systemManager.AddSystem<AISeparationSystem>(SystemOrder::AISeparation);
+
+        systemManager.AddSystem<SoftSeparationSystem>(
+            SystemOrder::PlayerEnemySeparation
+        );
 
         systemManager.AddSystem<PhysicsMovementSystem>(SystemOrder::PhysicsMovement);
 
