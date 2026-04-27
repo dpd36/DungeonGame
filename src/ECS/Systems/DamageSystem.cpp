@@ -83,24 +83,19 @@ namespace ECS
         // ------------------------------------------------------------
 // DEBUG: Global no-damage override
 // ------------------------------------------------------------
+// nodamage
 if (DebugContext::debugEnabled && DebugContext::noDamage)
 {
-     components.ForEach<DamageEventComponent>(
-        [&](Entity e, DamageEventComponent& evt)
+    components.ForEach<DamageEventComponent>(
+        [&](Entity e, DamageEventComponent&)
         {
-        if (components.Has<HitboxComponent>(evt.source))
-    {
-    auto& sourceHitbox = components.Get<HitboxComponent>(evt.source);
-    sourceHitbox.active = false;
-    sourceHitbox.blockedThisSwing = true;
-    }
-
             components.Remove<DamageEventComponent>(e);
         }
     );
-    return; // skip all damage processing
+    return;
 }
-        components.ForEach<DamageEventComponent>(
+
+   components.ForEach<DamageEventComponent>(
             [&](Entity e, DamageEventComponent& evt)
             {
                 // Must have these components to process damage
@@ -180,6 +175,17 @@ if (DebugContext::debugEnabled && DebugContext::noDamage)
                     return;
                 }
 
+                                // -----------------------------------------------------------------
+                // DEBUG: godmode protects only the player.
+                // This consumes the damage event without changing combat hitbox state.
+                // -----------------------------------------------------------------
+                if (DebugContext::debugEnabled &&
+                    DebugContext::godmode &&
+                    components.Has<PlayerTag>(e))
+                {
+                    components.Remove<DamageEventComponent>(e);
+                    return;
+                }
                 // -----------------------------------------------------------------
                 // APPLY DAMAGE
                 // -----------------------------------------------------------------
