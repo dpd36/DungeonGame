@@ -86,8 +86,15 @@ namespace Game
 
     void AudioManager::PlaySFX(int soundId)
     {
-        // Stub — delegates to AudioPlayback in a future task.
-        // AudioPlayback will resolve soundId to a Mix_Chunk* via GetSFX and call Mix_PlayChannel.
+        if (!m_initialized)
+            return;
+
+        auto it = m_sfx.find(soundId);
+        if (it == m_sfx.end() || !it->second)
+            return;
+
+        Mix_Chunk* chunk = static_cast<Mix_Chunk*>(it->second);
+        Mix_PlayChannel(-1, chunk, 0);
     }
 
 } // namespace Game
