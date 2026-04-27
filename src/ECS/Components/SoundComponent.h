@@ -7,11 +7,11 @@ namespace ECS
 {
     struct SoundComponent
     {
-        std::string onHit;
-        std::string onDeath;
-        std::string onSpawn;
-        std::string onPickup;
-        std::string footstep;
+        int onHit     = 0;
+        int onDeath   = 0;
+        int onSpawn   = 0;
+        int onPickup  = 0;
+        int footstep  = 0;
     };
 }
 
