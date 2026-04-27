@@ -43,6 +43,8 @@
 #include "Engine/Rendering/Direction.h"
 #include "Engine/Core/Logging/Log.h"
 
+#include "Game/Debug/DebugContext.h"
+
 static bool IsHitFromFront(ECS::Entity target,
                            ECS::Entity source,
                            ECS::ComponentManager& components)
@@ -78,6 +80,19 @@ namespace ECS
                               ComponentManager& components,
                               float dt)
     {
+        // ------------------------------------------------------------
+// DEBUG: Global no-damage override
+// ------------------------------------------------------------
+if (DebugContext::debugEnabled && DebugContext::noDamage)
+{
+     components.ForEach<DamageEventComponent>(
+        [&](Entity e, DamageEventComponent& evt)
+        {
+            components.Remove<DamageEventComponent>(e);
+        }
+    );
+    return; // skip all damage processing
+}
         components.ForEach<DamageEventComponent>(
             [&](Entity e, DamageEventComponent& evt)
             {
@@ -137,6 +152,19 @@ namespace ECS
                             return;
                         }
                     }
+                }
+
+
+                // -----------------------------------------------------------------
+                // DEBUG: godmode protects only the player.
+                // This keeps enemy damage normal while testing player safety.
+                // -----------------------------------------------------------------
+                if (DebugContext::debugEnabled &&
+                    DebugContext::godmode &&
+                    components.Has<PlayerTag>(e))
+                {
+                    components.Remove<DamageEventComponent>(e);
+                    return;
                 }
 
                 // -----------------------------------------------------------------
