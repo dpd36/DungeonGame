@@ -81,10 +81,9 @@ namespace ECS
         constexpr int x = 16;
         constexpr int y = 16;
 
-        constexpr int outerW = 164;
-        constexpr int outerH = 22;
-
-        constexpr int padding = 3;
+        constexpr int outerW = 120;
+        constexpr int outerH = 14;
+        constexpr int padding = 2;
 
         constexpr int innerW = outerW - padding * 2;
         constexpr int innerH = outerH - padding * 2;
@@ -173,7 +172,7 @@ namespace ECS
         
         SDL_Rect textBounds{
             outer.x + outer.w + 10,
-            outer.y + 2,
+            outer.y - 1,
             90,
             outer.h
         };
