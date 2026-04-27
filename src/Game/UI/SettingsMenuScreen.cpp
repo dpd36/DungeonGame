@@ -73,6 +73,19 @@ void SettingsMenuScreen::ResetToDefaults()
 
     if (m_invertX)
         ToggleInvertX();   // Only toggle if it's currently on, to fire the callback correctly.
+
+    m_difficultyIndex  = 1;   // Normal
+    m_dropdownOpen     = false;
+    m_scrollY          = 0;
+    m_isDraggingScroll = false;
+}
+
+// ============================================================================
+// Difficulty change (placeholder)
+// ============================================================================
+void SettingsMenuScreen::DifficultyChange()
+{
+    Game::DebugOverlay::Get().LogInfo("SettingsMenuScreen", "Difficulty changed (placeholder)");
 }
 
 // ============================================================================
@@ -96,6 +109,20 @@ void SettingsMenuScreen::OnInput(ECS::UIInputSystem* inputSystem)
 // ============================================================================
 bool SettingsMenuScreen::OnEvent(const SDL_Event& e)
 {
+    // Mouse wheel scrolls content regardless of initialisation state
+    if (e.type == SDL_MOUSEWHEEL)
+    {
+        m_scrollY -= e.wheel.y * 30;
+        return true;
+    }
+
+    // Release scrollbar drag
+    if (e.type == SDL_MOUSEBUTTONUP && e.button.button == SDL_BUTTON_LEFT)
+    {
+        m_isDraggingScroll = false;
+        return false;
+    }
+
     if (m_sliderTrack.w == 0)
         return false;   // Not yet initialized
 
@@ -113,12 +140,24 @@ bool SettingsMenuScreen::OnEvent(const SDL_Event& e)
 
     if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT)
     {
+        // Scrollbar thumb — begin drag
+        if (m_scrollThumb.w > 0 &&
+            e.button.x >= m_scrollThumb.x && e.button.x <= m_scrollThumb.x + m_scrollThumb.w &&
+            e.button.y >= m_scrollThumb.y && e.button.y <= m_scrollThumb.y + m_scrollThumb.h)
+        {
+            m_isDraggingScroll        = true;
+            m_scrollDragAnchorY       = e.button.y;
+            m_scrollDragAnchorScrollY = m_scrollY;
+            return true;
+        }
+
         if (hitTrack(e.button.x, e.button.y))
         {
             SetVolume(volFromX(e.button.x));
+            m_dropdownOpen = false;
             return true;
         }
-        // Invert Y toggle
+        // Invert X toggle
         if (m_toggleRect.w > 0)
         {
             const SDL_Rect& t = m_toggleRect;
@@ -126,12 +165,58 @@ bool SettingsMenuScreen::OnEvent(const SDL_Event& e)
                 e.button.y >= t.y && e.button.y <= t.y + t.h)
             {
                 ToggleInvertX();
+                m_dropdownOpen = false;
                 return true;
+            }
+        }
+        // Difficulty dropdown
+        if (m_dropdownRect.w > 0)
+        {
+            static constexpr int k_optH    = 36;
+            static constexpr int k_numOpts = 4;
+            const SDL_Rect& dr = m_dropdownRect;
+
+            // Click on the main bar — toggle open/closed
+            if (e.button.x >= dr.x && e.button.x <= dr.x + dr.w &&
+                e.button.y >= dr.y && e.button.y <= dr.y + dr.h)
+            {
+                m_dropdownOpen = !m_dropdownOpen;
+                return true;
+            }
+
+            // Click on an option while open
+            if (m_dropdownOpen)
+            {
+                for (int i = 0; i < k_numOpts; ++i)
+                {
+                    const int optY = dr.y + dr.h + i * k_optH;
+                    if (e.button.x >= dr.x && e.button.x <= dr.x + dr.w &&
+                        e.button.y >= optY  && e.button.y <= optY + k_optH)
+                    {
+                        m_difficultyIndex = i;
+                        m_dropdownOpen    = false;
+                        DifficultyChange();
+                        return true;
+                    }
+                }
+                // Click outside the open dropdown — close it
+                m_dropdownOpen = false;
+                return false;
             }
         }
     }
     else if (e.type == SDL_MOUSEMOTION && (e.motion.state & SDL_BUTTON_LMASK))
     {
+        // Scrollbar drag
+        if (m_isDraggingScroll && m_scrollTrack.h > 0 && m_scrollThumb.h > 0)
+        {
+            static constexpr int k_contentH = 700;
+            const int maxScroll = std::max(1, k_contentH - m_scrollTrack.h);
+            const int dy        = e.motion.y - m_scrollDragAnchorY;
+            m_scrollY = m_scrollDragAnchorScrollY
+                      + (dy * maxScroll) / std::max(1, m_scrollTrack.h - m_scrollThumb.h);
+            return true;
+        }
         if (hitTrack(e.motion.x, e.motion.y))
         {
             SetVolume(volFromX(e.motion.x));
@@ -184,6 +269,21 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     rendererSystem->DrawTextCentered("title", "Settings", titleRect, titleColor);
 
     // -------------------------------------------------------------------------
+    // Scrollable content zone setup
+    // -------------------------------------------------------------------------
+    static constexpr int k_contentH = 700;   // virtual height of all scrollable content
+    const int viewportTopY = 110;
+    const int viewportBotY = screenH - 140;
+    const int viewportH    = viewportBotY - viewportTopY;
+
+    const int maxScroll = std::max(0, k_contentH - viewportH);
+    m_scrollY = std::clamp(m_scrollY, 0, maxScroll);
+
+    SDL_Renderer* sdl = rendererSystem->GetSDLRenderer();
+    SDL_Rect contentClip = { 0, viewportTopY, screenW - 20, viewportH };
+    SDL_RenderSetClipRect(sdl, &contentClip);
+
+    // -------------------------------------------------------------------------
     // Controls list
     // -------------------------------------------------------------------------
     struct ControlEntry { const char* action; const char* keys; };
@@ -199,9 +299,9 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     SDL_Color valueColor  = { 120, 200, 120, 255 };
 
     const int rowH      = 50;
-    const int startY    = 140;
-    const int colLabel  = screenW / 2 - 280;
-    const int colValue  = screenW / 2 + 20;
+    const int startY    = 140 - m_scrollY;
+    const int colLabel  = screenW / 2 - 340;
+    const int colValue  = screenW / 2 - 40;
     const int colW      = 260;
 
     for (int i = 0; i < 4; ++i)
@@ -218,13 +318,13 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     const int sliderW = 400;
     const int sliderH = 24;
     const int sliderX = (screenW - sliderW) / 2;
-    const int sliderY = 370;
+    const int sliderY = 370 - m_scrollY;
 
     // Recompute every frame so OnEvent always has accurate hit-rect coordinates.
     m_sliderTrack = { sliderX, sliderY, sliderW, sliderH };
 
     // Section label
-    SDL_Rect volLabelRect = { sliderX, 330, sliderW, 32 };
+    SDL_Rect volLabelRect = { sliderX, sliderY - 40, sliderW, 32 };
     rendererSystem->DrawTextCentered("default", "Master Volume", volLabelRect, labelColor);
 
     // Track background
@@ -280,7 +380,79 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     }
 
     // -------------------------------------------------------------------------
-    // Back button
+    // Difficulty dropdown
+    // -------------------------------------------------------------------------
+    static constexpr const char* k_diffLabels[] = { "Easy", "Normal", "Hard", "Nightmare" };
+    static constexpr int k_numDiffs = 4;
+    static constexpr int k_optH     = 36;
+
+    const int dropW  = 220;
+    const int dropBH = 36;
+    const int dropX  = (screenW - dropW) / 2;
+    const int dropY  = toggleY + checkSize + 60;
+
+    // Store for hit-testing in OnEvent
+    m_dropdownRect = { dropX, dropY, dropW, dropBH };
+
+    // Section label
+    SDL_Rect diffLabelRect = { dropX - 200, dropY, 150, dropBH };
+    rendererSystem->DrawTextCentered("default", "Difficulty", diffLabelRect, labelColor);
+
+    // Main bar (shows selected option)
+    rendererSystem->DrawFilledRect(m_dropdownRect, { 50, 50, 70, 255 });
+    rendererSystem->DrawRect(m_dropdownRect, { 160, 160, 200, 255 });
+    rendererSystem->DrawTextCentered("default",
+        k_diffLabels[m_difficultyIndex], m_dropdownRect, { 220, 220, 220, 255 });
+
+    // Arrow indicator on the right side
+    SDL_Rect arrowRect = { dropX + dropW - 34, dropY + 4, 28, dropBH - 8 };
+    rendererSystem->DrawTextCentered("default", m_dropdownOpen ? "^" : "v",
+        arrowRect, { 180, 180, 200, 255 });
+
+    // Option list when open (rendered last so it sits on top)
+    if (m_dropdownOpen)
+    {
+        for (int i = 0; i < k_numDiffs; ++i)
+        {
+            SDL_Rect optRect = { dropX, dropY + dropBH + i * k_optH, dropW, k_optH };
+            const bool isSelected = (i == m_difficultyIndex);
+            rendererSystem->DrawFilledRect(optRect, isSelected
+                ? SDL_Color{ 70, 100, 160, 255 }
+                : SDL_Color{ 35,  35,  50, 255 });
+            rendererSystem->DrawRect(optRect, { 120, 120, 160, 255 });
+            rendererSystem->DrawTextCentered("default", k_diffLabels[i], optRect,
+                { 220, 220, 220, 255 });
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // End scrollable content
+    // -------------------------------------------------------------------------
+    SDL_RenderSetClipRect(sdl, nullptr);
+
+    // -------------------------------------------------------------------------
+    // Scrollbar
+    // -------------------------------------------------------------------------
+    if (maxScroll > 0)
+    {
+        const int trackX  = screenW - 18;
+        m_scrollTrack = { trackX, viewportTopY, 12, viewportH };
+        rendererSystem->DrawFilledRect(m_scrollTrack, { 40, 40, 40, 255 });
+        rendererSystem->DrawRect(m_scrollTrack, { 80, 80, 110, 255 });
+
+        const int thumbH = std::max(20, viewportH * viewportH / k_contentH);
+        const int thumbY = viewportTopY + (m_scrollY * (viewportH - thumbH)) / maxScroll;
+        m_scrollThumb = { trackX, thumbY, 12, thumbH };
+        rendererSystem->DrawFilledRect(m_scrollThumb, { 100, 120, 200, 255 });
+    }
+    else
+    {
+        m_scrollTrack = {};
+        m_scrollThumb = {};
+    }
+
+    // -------------------------------------------------------------------------
+    // Back button (pinned)
     // -------------------------------------------------------------------------
     RenderButtons(rendererSystem);
 }
