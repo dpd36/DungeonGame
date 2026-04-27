@@ -1,11 +1,9 @@
 #include "ECS/Systems/AudioSystem.h"
-
 #include "ECS/Components/SoundComponent.h"
 #include "ECS/Components/DamageEventComponent.h"
 #include "ECS/Components/HealthComponent.h"
 #include "ECS/Components/PhysicsComponent.h"
 #include "Engine/Audio/AudioManager.h"
-
 #include <cmath>
 
 namespace ECS
@@ -30,7 +28,7 @@ namespace ECS
             // -----------------------------------------------------------------
             if (components.Has<DamageEventComponent>(entity))
             {
-                if (!sound.onHit.empty())
+                if (sound.onHit != 0)
                     m_audioManager->PlaySFX(sound.onHit);
             }
 
@@ -40,7 +38,7 @@ namespace ECS
             if (components.Has<HealthComponent>(entity))
             {
                 const auto& health = components.Get<HealthComponent>(entity);
-                if (!health.alive && health.justDied && !sound.onDeath.empty())
+                if (!health.alive && health.justDied && sound.onDeath != 0)
                     m_audioManager->PlaySFX(sound.onDeath);
             }
 
@@ -51,8 +49,7 @@ namespace ECS
             {
                 const auto& physics = components.Get<PhysicsComponent>(entity);
                 const bool isMoving = std::abs(physics.vx) > 10.0f;
-
-                if (physics.isGrounded && isMoving && !sound.footstep.empty())
+                if (physics.isGrounded && isMoving && sound.footstep != 0)
                     m_audioManager->PlaySFX(sound.footstep);
             }
         });

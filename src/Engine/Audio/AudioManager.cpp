@@ -1,8 +1,6 @@
 #include "Engine/Audio/AudioManager.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
-
 #include <SDL_mixer.h>
-#include <string>
 
 namespace Game
 {
@@ -59,7 +57,6 @@ namespace Game
             DebugOverlay::Get().LogError("audio", "Duplicate SFX ID: " + std::to_string(id));
             return;
         }
-
         m_sfx[id] = handle;
         DebugOverlay::Get().LogInfo("audio", "Registered SFX: " + std::to_string(id));
     }
@@ -71,7 +68,6 @@ namespace Game
             DebugOverlay::Get().LogError("audio", "Duplicate Music ID: " + std::to_string(id));
             return;
         }
-
         m_music[id] = handle;
         DebugOverlay::Get().LogInfo("audio", "Registered music: " + std::to_string(id));
     }
@@ -87,9 +83,11 @@ namespace Game
         auto it = m_music.find(id);
         return (it != m_music.end()) ? it->second : nullptr;
     }
-    void AudioManager::PlaySFX(const std::string& soundName)
+
+    void AudioManager::PlaySFX(int soundId)
     {
-    // Stub — delegates to AudioPlayback in future task
+        // Stub — delegates to AudioPlayback in a future task.
+        // AudioPlayback will resolve soundId to a Mix_Chunk* via GetSFX and call Mix_PlayChannel.
     }
 
-}
+} // namespace Game

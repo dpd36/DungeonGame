@@ -1,6 +1,5 @@
 #pragma once
 
-#include <string>
 #include <unordered_map>
 
 /**
@@ -50,7 +49,7 @@ namespace Game
         // Lookup
         SfxHandle   GetSFX(int id) const;
         MusicHandle GetMusic(int id) const;
-        void PlaySFX(const std::string& soundName);
+        void PlaySFX(int soundId);
 
     private:
         std::unordered_map<int, SfxHandle>   m_sfx;
