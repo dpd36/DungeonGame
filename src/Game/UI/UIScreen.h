@@ -16,6 +16,7 @@ namespace Game
 namespace ECS
 {
     class UIInputSystem;    // Input routing (not owned)
+    class UIMouseInput;     // Mouse state (not owned)
 }
 
 class UIButton;
@@ -131,6 +132,16 @@ public:
     // Default implementation handles button navigation if buttons exist.
     // Override this to add screen-specific input behavior.
     virtual void OnInput(ECS::UIInputSystem* inputSystem);
+
+    // ------------------------------------------------------------------------
+    // Mouse Input Handling
+    // ------------------------------------------------------------------------
+    // Called once per frame with the current mouse state.
+    //
+    // Default implementation: hovers the button under the cursor (updating
+    // m_selectedButton) and activates the button on left-click.
+    // Override to add screen-specific mouse behavior.
+    virtual void OnMouseInput(ECS::UIMouseInput* mouse);
 
     // ------------------------------------------------------------------------
     // Rendering

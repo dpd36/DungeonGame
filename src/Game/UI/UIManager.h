@@ -7,6 +7,8 @@
 #include "ECS/Systems/RendererSystem.h"     // Game-level renderer (legacy location)
 #include "Engine/Rendering/Renderer.h"      // Low-level SDL wrapper
 
+namespace ECS { class UIMouseInput; }
+
 namespace Game
 {
     // =========================================================================
@@ -64,6 +66,7 @@ namespace Game
         //   - Ensures UIScreens can safely render text immediately.
         void SetInputSystem(ECS::UIInputSystem* inputSystem);
         void SetRendererSystem(Game::RendererSystem* rendererSys);
+        void SetMouseInput(ECS::UIMouseInput* mouseInput);
 
         // ---------------------------------------------------------------------
         // Screen Stack Management
@@ -145,6 +148,7 @@ namespace Game
 
         // Injected dependencies (not owned)
         ECS::UIInputSystem*   inputSystem    = nullptr;
+        ECS::UIMouseInput*    mouseInput     = nullptr;
         Game::RendererSystem* rendererSystem = nullptr;
     };
 }

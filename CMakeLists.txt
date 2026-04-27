@@ -86,6 +86,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CorpseSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/UIInputSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AudioSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/UIMouseInput.cpp
     
 
     #Debug 
@@ -119,12 +120,14 @@ set(GAME_SOURCES
 
     # Game/UI
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/UIButtonMouseHandler.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/MainMenuScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/MenuUIButton.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/PauseMenuScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UIScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UITextCache.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/ConfirmationDialogScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/SettingsMenuScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/DebugConsoleUI.cpp
 
     # Game/System

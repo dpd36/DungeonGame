@@ -172,6 +172,7 @@
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
 #include "ECS/Systems/UIInputSystem.h"
+#include "ECS/Systems/UIMouseInput.h"
 #include "Game/UI/DebugConsoleUI.h"
 #include "Game/Debug/DebugCommandExecutor.h"
 
@@ -246,6 +247,7 @@ namespace Game
         Game::UIManager* uiManager = nullptr;
 
         ECS::UIInputSystem uiInputSystem;
+        ECS::UIMouseInput  uiMouseInput;
 
         Engine::Camera camera;
 

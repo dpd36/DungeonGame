@@ -220,6 +220,7 @@
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
 #include "Game/UI/PauseMenuScreen.h"
+#include "Game/UI/SettingsMenuScreen.h"
 #include "Game/UI/ConfirmationDialogScreen.h"
 #include "Game/UI/DebugConsoleUI.h"
 #include "Game/Debug/DebugCommandExecutor.h"
@@ -381,6 +382,7 @@ namespace Game
 
         uiManagerInstance = std::make_unique<Game::UIManager>();
         uiManagerInstance->SetInputSystem(&uiInputSystem);
+        uiManagerInstance->SetMouseInput(&uiMouseInput);
         uiManagerInstance->SetRendererSystem(&rendererSystem);
 
         Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
@@ -408,7 +410,17 @@ namespace Game
 
         mainMenu->m_onSettings = [this]
         {
-            Log::Info("GameLoop", "[GameLoop] Settings selected — no settings screen yet");
+            auto settings = std::make_shared<SettingsMenuScreen>();
+            settings->m_onBack = [this]
+            {
+                uiManagerInstance->PopScreen();
+            };
+            settings->m_onInvertXChanged = [](bool v)
+            {
+                ECS::InputSystem::SetInvertX(v);
+            };
+            settings->m_invertX = ECS::InputSystem::IsInvertX();
+            uiManagerInstance->PushScreen(settings);
         };
 
         mainMenu->m_onCredits = [this]
@@ -454,6 +466,7 @@ namespace Game
             Uint64 current      = SDL_GetPerformanceCounter();
             double deltaSeconds = (current - prevCounter) / freq;
             uiInputSystem.BeginFrame();
+            uiMouseInput.BeginFrame();
             prevCounter         = current;
 
             float dt = static_cast<float>(deltaSeconds);
@@ -535,6 +548,7 @@ namespace Game
         {
             // Only UI logic runs in UI mode; gameplay is frozen.
             uiInputSystem.Update();
+            uiMouseInput.Update();
             uiManagerInstance->Update(dt);
         }
 
@@ -679,10 +693,20 @@ namespace Game
                     ExitUIMode();
                 };
 
-                // Settings: placeholder for future settings screen.
+                // Settings: push settings screen on top of pause menu.
                 pauseMenu->m_onSettings = [this]
                 {
-                    Log::Info("GameLoop", "[GameLoop] PauseMenu → Settings selected (not implemented)");
+                    auto settings = std::make_shared<SettingsMenuScreen>();
+                    settings->m_onBack = [this]
+                    {
+                        uiManagerInstance->PopScreen();
+                    };
+                    settings->m_onInvertXChanged = [](bool v)
+                    {
+                        ECS::InputSystem::SetInvertX(v);
+                    };
+                    settings->m_invertX = ECS::InputSystem::IsInvertX();
+                    uiManagerInstance->PushScreen(settings);
                 };
 
                 // Quit to Main Menu: push confirmation dialog.
@@ -710,7 +734,17 @@ namespace Game
 
                         mainMenu->m_onSettings = [this]
                         {
-                            Log::Info("GameLoop", "[GameLoop] Settings selected — no settings screen yet");
+                            auto settings = std::make_shared<SettingsMenuScreen>();
+                            settings->m_onBack = [this]
+                            {
+                                uiManagerInstance->PopScreen();
+                            };
+                            settings->m_onInvertXChanged = [](bool v)
+                            {
+                                ECS::InputSystem::SetInvertX(v);
+                            };
+                            settings->m_invertX = ECS::InputSystem::IsInvertX();
+                            uiManagerInstance->PushScreen(settings);
                         };
 
                         mainMenu->m_onCredits = [this]

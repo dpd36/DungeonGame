@@ -48,12 +48,12 @@ namespace ECS
 
 
     static void SetGameplayInputBlocked(bool blocked);
-    // Allows higher-level runtime UI overlays to suppress gameplay polling,
-    // which cleanly blocks player control while the console is open.
-
     static bool IsGameplayInputBlocked();
-    // Exposes current block state for debugging/testing, which makes console
-    // input behavior easier to verify without coupling systems together.
+
+    static void SetInvertX(bool invert);
+    // Reverses left/right key mapping for the local player.
+
+    static bool IsInvertX();
 
 
     private:

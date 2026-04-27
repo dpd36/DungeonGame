@@ -26,6 +26,7 @@ MainMenuScreen::~MainMenuScreen()
 void MainMenuScreen::OnEnter()
 {
     Game::DebugOverlay::Get().LogInfo("MainMenuScreen", "MainMenuScreen entered");
+    m_fadeTimer = k_fadeDuration;   // reset fade every time the screen enters
     // IMPORTANT: DO NOT CREATE BUTTONS HERE ANYMORE.
     // Screen size is unknown here.
 }
@@ -41,9 +42,12 @@ void MainMenuScreen::OnExit()
 // ============================================================================
 // Update
 // ============================================================================
-void MainMenuScreen::OnUpdate(float /*dt*/)
+void MainMenuScreen::OnUpdate(float dt)
 {
-    // No per-frame logic needed yet
+    if (m_fadeTimer > 0.0f)
+        m_fadeTimer -= dt;
+    if (m_fadeTimer < 0.0f)
+        m_fadeTimer = 0.0f;
 }
 
 // ============================================================================
@@ -111,4 +115,15 @@ void MainMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     // Draw Buttons
     // ------------------------------------------------------------
     RenderButtons(rendererSystem);
+
+    // ------------------------------------------------------------
+    // Fade-in overlay: black rect with alpha proportional to timer
+    // ------------------------------------------------------------
+    if (m_fadeTimer > 0.0f)
+    {
+        const float t = m_fadeTimer / k_fadeDuration;   // 1.0 → 0.0
+        const Uint8 alpha = static_cast<Uint8>(t * 255.0f);
+        SDL_Rect full = { 0, 0, screenW, screenH };
+        rendererSystem->DrawFilledRect(full, { 0, 0, 0, alpha });
+    }
 }

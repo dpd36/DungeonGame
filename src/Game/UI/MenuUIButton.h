@@ -51,8 +51,11 @@ public:
     void SetFontId(const std::string& fontId) { m_fontId = fontId; }
     const std::string& GetFontId() const      { return m_fontId; }
 
-    // Button bounds (for layout or hit-testing if needed later).
+    // Button bounds (layout access).
     const SDL_Rect& GetBounds() const { return m_bounds; }
+
+    // Returns the hit rect for mouse interaction (UIButtonMouseHandler).
+    const SDL_Rect* GetHitRect() const override { return &m_bounds; }
 
 private:
     SDL_Rect              m_bounds;

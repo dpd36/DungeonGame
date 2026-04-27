@@ -1,5 +1,6 @@
 #pragma once
 
+#include <SDL2/SDL.h>
 #include <string>
 
 namespace Game
@@ -61,6 +62,17 @@ public:
     //
     // Pure virtual: every button must implement its own rendering.
     virtual void OnRender(Game::RendererSystem* rendererSystem, bool isSelected) = 0;
+
+    // ------------------------------------------------------------------------
+    // Hit Rect (mouse support)
+    // ------------------------------------------------------------------------
+    // Returns the screen-space rectangle used for mouse hit-testing, or
+    // nullptr if this button does not participate in mouse interaction.
+    //
+    // Override in concrete subclasses that have a visual bounds (e.g.
+    // MenuUIButton). Buttons that return nullptr are silently skipped by
+    // UIButtonMouseHandler — no modifications to the handler are required.
+    virtual const SDL_Rect* GetHitRect() const { return nullptr; }
 
 private:
     std::string m_label;
