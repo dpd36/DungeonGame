@@ -55,6 +55,16 @@ void SettingsMenuScreen::SetVolume(int v)
 }
 
 // ============================================================================
+// Invert X
+// ============================================================================
+void SettingsMenuScreen::ToggleInvertX()
+{
+    m_invertX = !m_invertX;
+    if (m_onInvertXChanged)
+        m_onInvertXChanged(m_invertX);
+}
+
+// ============================================================================
 // Input: Left/Right arrows adjust volume; Up/Down navigate buttons (base).
 // ============================================================================
 void SettingsMenuScreen::OnInput(ECS::UIInputSystem* inputSystem)
@@ -96,6 +106,17 @@ bool SettingsMenuScreen::OnEvent(const SDL_Event& e)
         {
             SetVolume(volFromX(e.button.x));
             return true;
+        }
+        // Invert Y toggle
+        if (m_toggleRect.w > 0)
+        {
+            const SDL_Rect& t = m_toggleRect;
+            if (e.button.x >= t.x && e.button.x <= t.x + t.w &&
+                e.button.y >= t.y && e.button.y <= t.y + t.h)
+            {
+                ToggleInvertX();
+                return true;
+            }
         }
     }
     else if (e.type == SDL_MOUSEMOTION && (e.motion.state & SDL_BUTTON_LMASK))
@@ -213,6 +234,33 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     const std::string volStr = std::to_string(m_masterVolume);
     SDL_Rect volValRect = { sliderX + sliderW + 14, sliderY, 52, sliderH };
     rendererSystem->DrawTextCentered("times", volStr, volValRect, { 200, 200, 200, 255 });
+
+    // -------------------------------------------------------------------------
+    // Invert Y axis toggle
+    // -------------------------------------------------------------------------
+    const int toggleY    = sliderY + sliderH + 30;
+    const int checkSize  = 26;
+    const int checkX     = (screenW + 60) / 2;
+    const int toggleLblX = checkX - 300;
+    const int toggleLblW = 280;
+
+    // Entire clickable row (label + checkbox)
+    m_toggleRect = { toggleLblX, toggleY, checkX - toggleLblX + checkSize + 10, checkSize };
+
+    SDL_Rect toggleLabelRect = { toggleLblX, toggleY, toggleLblW, checkSize };
+    rendererSystem->DrawTextCentered("default", "Invert X Axis", toggleLabelRect, labelColor);
+
+    // Checkbox background
+    SDL_Rect checkBox = { checkX, toggleY, checkSize, checkSize };
+    rendererSystem->DrawFilledRect(checkBox, { 40, 40, 40, 255 });
+    rendererSystem->DrawRect(checkBox, { 160, 160, 200, 255 });
+
+    // Fill when checked
+    if (m_invertX)
+    {
+        SDL_Rect innerBox = { checkX + 5, toggleY + 5, checkSize - 10, checkSize - 10 };
+        rendererSystem->DrawFilledRect(innerBox, { 80, 200, 120, 255 });
+    }
 
     // -------------------------------------------------------------------------
     // Back button
