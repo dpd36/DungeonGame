@@ -14,6 +14,7 @@
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/AIStateComponent.h"
 #include "Engine/Rendering/Direction.h"
+#include "Game/Debug/DebugContext.h"
 
 namespace ECS
 {
@@ -349,6 +350,11 @@ namespace ECS
                     attackDamage = components.Get<CombatStatsComponent>(attacker).attackDamage;
                 }
 
+                 if (DebugContext::debugEnabled && DebugContext::noDamage)
+                {
+                    continue;
+                }
+
                 if (!components.Has<DamageEventComponent>(target))
                 {
                     DamageEventComponent evt;
@@ -371,11 +377,15 @@ namespace ECS
                 {
                     hitbox.hitCooldown = 0.10f;
                 }
-                
+
+
+                if (!(DebugContext::debugEnabled && DebugContext::noDamage))    
+            {
                 if (m_requestHitstop && hitbox.hitstopOnHit > 0.0f)
                 {
                     m_requestHitstop(hitbox.hitstopOnHit);
                 }
+            }
 
                 // Single-hit behavior
                 if (hitbox.singleHit)
