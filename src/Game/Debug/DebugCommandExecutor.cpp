@@ -1,4 +1,5 @@
 #include "Game/Debug/DebugCommandExecutor.h"
+#include "Game/Debug/DebugContext.h"
 
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "Engine/Resources/DebugConfig.h"
@@ -72,6 +73,10 @@ namespace Game
             // Confirms the command pipeline works end-to-end, which helps
             // validate the console before wiring riskier debug actions.
         }
+         if (command == "clear")
+        {
+            return { true, "__CLEAR_CONSOLE_LOG__" };
+        }
 
         if (command == "debug_overlay")
         {
@@ -105,35 +110,74 @@ namespace Game
             return { false, "Usage: debug_overlay on|off" };
         }
 
-        if (command == "clear")
+        if (command == "debug")
         {
-            return { true, "__CLEAR_CONSOLE_LOG__" };
-            // Returns a sentinel result instead of touching the UI directly,
-            // which keeps console rendering/log state owned by the UI class.
+            if (tokens.size() != 2)
+                return { false, "Usage: debug on|off" };
+
+            if (tokens[1] == "on")
+            {
+                DebugContext::debugEnabled = true;
+                return { true, "Debug mode enabled." };
+            }
+
+            if (tokens[1] == "off")
+            {
+                DebugContext::debugEnabled = false;
+                return { true, "Debug mode disabled." };
+            }
+
+            return { false, "Usage: debug on|off" };
+        }
+
+        if (command == "godmode")
+        {
+            if (tokens.size() != 2)
+                return { false, "Usage: godmode on|off" };
+
+            if (tokens[1] == "on")
+            {
+                DebugContext::godmode = true;
+                return { true, "Godmode enabled." };
+            }
+
+            if (tokens[1] == "off")
+            {
+                DebugContext::godmode = false;
+                return { true, "Godmode disabled." };
+            }
+
+            return { false, "Usage: godmode on|off" };
+        }
+
+        if (command == "nodamage")
+        {
+            if (tokens.size() != 2)
+                return { false, "Usage: nodamage on|off" };
+
+            if (tokens[1] == "on")
+            {
+                DebugContext::noDamage = true;
+                return { true, "NoDamage enabled." };
+            }
+
+            if (tokens[1] == "off")
+            {
+                DebugContext::noDamage = false;
+                return { true, "NoDamage disabled." };
+            }
+
+            return { false, "Usage: nodamage on|off" };
         }
 
         if (command == "spawn")
         {
             return {
                 false,
-                "spawn is not wired yet because no spawn debug command path exists yet."
+                "spawn is not wired yet. Next step is routing it through SpawnConductor."
             };
-            // Fails safely for not-yet-implemented gameplay commands, which
-            // avoids hidden state mutation or half-wired debug behavior.
-        }
-
-        if (command == "godmode")
-        {
-            return {
-                false,
-                "godmode is not wired yet because no gameplay debug hook exists yet."
-            };
-            // Keeps the parser extensible without pretending a gameplay hook
-            // exists, which avoids misleading behavior and future bugs.
         }
 
         return { false, "Unknown command. Type 'help' for available commands." };
-        // Produces deterministic feedback for malformed input, which satisfies
-        // the requirement that bad commands never crash the game.
     }
 }
