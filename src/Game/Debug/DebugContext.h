@@ -14,3 +14,12 @@ struct DebugContext
     static bool godmode;
     static bool noDamage;
 };
+
+static bool IsDebugAllowed()
+{
+#ifndef NDEBUG
+    return true;
+#else
+    return false;
+#endif
+}
