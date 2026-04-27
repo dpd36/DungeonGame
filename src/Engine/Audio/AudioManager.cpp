@@ -1,60 +1,93 @@
-#pragma once
-#include <unordered_map>
-
-/**
- * ============================================================================
- * @file AudioManager.h
- * @brief Owns the SDL_mixer audio device and stores runtime audio handles.
- *
- * OVERVIEW
- * --------
- * AudioManager manages the full audio device lifecycle:
- *   Init() opens the device, Shutdown() frees all handles and closes it.
- *
- * RESPONSIBILITIES
- * ----------------
- * - Own the SDL_mixer audio device (open / close)
- * - Store SFX and Music handles keyed by integer ID
- * - Free all Mix_Chunk / Mix_Music handles on shutdown
- * - Provide lookup for AudioPlayback
- *
- * NON-RESPONSIBILITIES
- * --------------------
- * - JSON parsing          (AudioRegistry)
- * - File loading          (LoadAudioResources)
- * - SDL_mixer playback    (AudioPlayback)
- * ============================================================================
- */
+#include "Engine/Audio/AudioManager.h"
+#include "Engine/DebugSystem/DebugOverlay.h"
+#include <SDL_mixer.h>
 
 namespace Game
 {
-    class AudioManager
+    AudioManager::~AudioManager()
     {
-    public:
-        using SfxHandle   = void*;
-        using MusicHandle = void*;
+        Shutdown();
+    }
 
-        AudioManager() = default;
-        ~AudioManager();
+    bool AudioManager::Init(int frequency, int channels, int chunkSize)
+    {
+        if (m_initialized)
+            return true;
 
-        // Lifecycle
-        bool Init(int frequency = 44100, int channels = 2, int chunkSize = 2048);
-        void Shutdown();
+        if (Mix_OpenAudio(frequency, MIX_DEFAULT_FORMAT, channels, chunkSize) < 0)
+        {
+            DebugOverlay::Get().LogError("audio",
+                "Failed to open audio device: " + std::string(Mix_GetError()));
+            return false;
+        }
 
-        // Registration
-        void RegisterSFX(int id, SfxHandle handle);
-        void RegisterMusic(int id, MusicHandle handle);
+        m_initialized = true;
+        DebugOverlay::Get().LogInfo("audio", "Audio device opened");
+        return true;
+    }
 
-        // Lookup
-        SfxHandle   GetSFX(int id) const;
-        MusicHandle GetMusic(int id) const;
+    void AudioManager::Shutdown()
+    {
+        if (!m_initialized)
+            return;
 
-        // Playback
-        void PlaySFX(int soundId);
+        for (auto& [id, handle] : m_sfx)
+        {
+            if (handle)
+                Mix_FreeChunk(static_cast<Mix_Chunk*>(handle));
+        }
+        m_sfx.clear();
 
-    private:
-        std::unordered_map<int, SfxHandle>   m_sfx;
-        std::unordered_map<int, MusicHandle> m_music;
-        bool m_initialized = false;
-    };
-}
+        for (auto& [id, handle] : m_music)
+        {
+            if (handle)
+                Mix_FreeMusic(static_cast<Mix_Music*>(handle));
+        }
+        m_music.clear();
+
+        Mix_CloseAudio();
+        m_initialized = false;
+        DebugOverlay::Get().LogInfo("audio", "Audio device closed");
+    }
+
+    void AudioManager::RegisterSFX(int id, SfxHandle handle)
+    {
+        if (m_sfx.count(id))
+        {
+            DebugOverlay::Get().LogError("audio", "Duplicate SFX ID: " + std::to_string(id));
+            return;
+        }
+        m_sfx[id] = handle;
+        DebugOverlay::Get().LogInfo("audio", "Registered SFX: " + std::to_string(id));
+    }
+
+    void AudioManager::RegisterMusic(int id, MusicHandle handle)
+    {
+        if (m_music.count(id))
+        {
+            DebugOverlay::Get().LogError("audio", "Duplicate Music ID: " + std::to_string(id));
+            return;
+        }
+        m_music[id] = handle;
+        DebugOverlay::Get().LogInfo("audio", "Registered music: " + std::to_string(id));
+    }
+
+    AudioManager::SfxHandle AudioManager::GetSFX(int id) const
+    {
+        auto it = m_sfx.find(id);
+        return (it != m_sfx.end()) ? it->second : nullptr;
+    }
+
+    AudioManager::MusicHandle AudioManager::GetMusic(int id) const
+    {
+        auto it = m_music.find(id);
+        return (it != m_music.end()) ? it->second : nullptr;
+    }
+
+    void AudioManager::PlaySFX(int soundId)
+    {
+        // Stub — delegates to AudioPlayback in a future task.
+        // AudioPlayback will resolve soundId to a Mix_Chunk* via GetSFX and call Mix_PlayChannel.
+    }
+
+} // namespace Game
