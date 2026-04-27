@@ -8,6 +8,7 @@
 #include <vector>
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 
 namespace
 {
@@ -187,12 +188,55 @@ namespace Game
             return { false, "Usage: nodamage on|off" };
         }
 
-        if (command == "spawn")
+                if (command == "spawn")
         {
-            return {
-                false,
-                "spawn is not wired yet. Next step is routing it through SpawnConductor."
-            };
+            if (!DebugContext::debugEnabled)
+            {
+                return { false, "Error: Debug mode must be enabled before spawning." };
+            }
+
+            if (tokens.size() < 2 || tokens.size() > 4)
+            {
+                return { false, "Usage: spawn <entityType> [count] [level]" };
+            }
+
+            const std::string& entityType = tokens[1];
+
+            int count = 1;
+            int level = 1;
+
+            if (tokens.size() >= 3 && !TryParseInt(tokens[2], count))
+            {
+                return { false, "Error: count must be a number." };
+            }
+
+            if (tokens.size() >= 4 && !TryParseInt(tokens[3], level))
+            {
+                return { false, "Error: level must be a number." };
+            }
+
+            if (count < 1 || count > 50)
+            {
+                return { false, "Error: count must be between 1 and 50." };
+            }
+
+            if (level < 1 || level > 4)
+            {
+                return {
+                    false,
+                    "Error: Level " + std::to_string(level) +
+                    " is out of range (valid: 1-4)."
+                };
+            }
+
+            if (!m_spawnHandler)
+            {
+                return { false, "Error: spawn system is not available." };
+            }
+
+            return m_spawnHandler(entityType, count, level);
+            // WHAT: Delegates actual spawning to GameControlLoop.
+            // WHY: Keeps entity creation routed through the existing ECS spawn pipeline.
         }
 
         return { false, "Unknown command. Type 'help' for available commands." };
