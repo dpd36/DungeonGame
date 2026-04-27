@@ -40,4 +40,5 @@ private:
 
     void SetVolume(int v);
     void ToggleInvertX();
+    void ResetToDefaults();
 };

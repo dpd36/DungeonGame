@@ -65,6 +65,17 @@ void SettingsMenuScreen::ToggleInvertX()
 }
 
 // ============================================================================
+// Reset to defaults
+// ============================================================================
+void SettingsMenuScreen::ResetToDefaults()
+{
+    SetVolume(75);
+
+    if (m_invertX)
+        ToggleInvertX();   // Only toggle if it's currently on, to fire the callback correctly.
+}
+
+// ============================================================================
 // Input: Left/Right arrows adjust volume; Up/Down navigate buttons (base).
 // ============================================================================
 void SettingsMenuScreen::OnInput(ECS::UIInputSystem* inputSystem)
@@ -151,9 +162,15 @@ void SettingsMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
     {
         const int btnW = 200;
         const int btnH = 50;
+        const int resetBtnW = 310;
+        AddButton(std::make_shared<MenuUIButton>(
+            "Reset to Defaults",
+            SDL_Rect{ (screenW - resetBtnW) / 2, screenH - 120, resetBtnW, btnH },
+            [this]{ ResetToDefaults(); }
+        ));
         AddButton(std::make_shared<MenuUIButton>(
             "Back",
-            SDL_Rect{ (screenW - btnW) / 2, screenH - 80, btnW, btnH },
+            SDL_Rect{ (screenW - btnW) / 2, screenH - 60, btnW, btnH },
             [this]{ if (m_onBack) m_onBack(); }
         ));
         m_initialized = true;
