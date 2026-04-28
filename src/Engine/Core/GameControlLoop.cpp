@@ -1067,6 +1067,12 @@ namespace Game
         if (auto* aiMove = systemManager.GetSystem<ECS::AIMovementSystem>())
             aiMove->SetCollisionOracle(collisionOracle.get());
 
+        // Update the camera system with the new world dimensions.
+        // ClearWorld() resets these to (0,0); without this, the camera clamps
+        // to the single-tilemap footprint instead of the full multi-chunk world.
+        if (auto* cameraSystem = systemManager.GetSystem<Game::CameraSystem>())
+            cameraSystem->SetWorldSizePx(worldGrid.GetWorldWidthPx(), worldGrid.GetWorldHeightPx());
+
         entityLoader = std::make_unique<Game::EntityLoader>(
             g_EntityRegistry,
             g_ComponentManager,
