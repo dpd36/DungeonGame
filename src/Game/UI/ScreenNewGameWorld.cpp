@@ -10,17 +10,17 @@
 // ============================================================================
 // Constants
 // ============================================================================
-static constexpr int k_optH      = 36;
-static constexpr int k_numSizes  = 3;
-static constexpr int k_numDiffs  = 4;
-static constexpr int k_numBiomes  = 3;
-static constexpr int k_numClasses = 2;
-static constexpr int k_contentH   = 650;
+static constexpr int k_optH            = 36;
+static constexpr int k_numSizes        = 3;
+static constexpr int k_numDiffs        = 4;
+static constexpr int k_numBiomeToggles = 4;
+static constexpr int k_numClasses      = 2;
+static constexpr int k_contentH        = 700;
 
-static constexpr const char* k_sizeLabels [k_numSizes]   = { "Small",  "Medium",  "Large"   };
-static constexpr const char* k_diffLabels [k_numDiffs]   = { "Easy",   "Normal",  "Hard",   "Nightmare" };
-static constexpr const char* k_biomeLabels[k_numBiomes]  = { "Cave",   "Forest",  "Dungeon" };
-static constexpr const char* k_classLabels[k_numClasses] = { "Knight", "Rogue" };
+static constexpr const char* k_sizeLabels       [k_numSizes]        = { "Small",   "Medium",  "Large"    };
+static constexpr const char* k_diffLabels       [k_numDiffs]        = { "Easy",    "Normal",  "Hard",    "Nightmare" };
+static constexpr const char* k_biomeToggleLabels[k_numBiomeToggles] = { "Dungeon", "Forest",  "Desert",  "Cave" };
+static constexpr const char* k_classLabels       [k_numClasses]      = { "Knight",  "Rogue" };
 
 // ============================================================================
 // Constructor / Destructor
@@ -54,20 +54,31 @@ void ScreenNewGameWorld::OnUpdate(float /*dT*/) {}
 // Helpers
 // ============================================================================
 void ScreenNewGameWorld::CloseAllDropdowns()
-{// Suppress button navigation while a dropdown is consuming keyboard input.
-    if (m_sizeDropdownOpen || m_diffDropdownOpen || m_biomeDropdownOpen)
-        return;
-
-    
-    m_sizeDropdownOpen  = false;  m_sizeHoverIndex  = -1;
-    m_diffDropdownOpen  = false;  m_diffHoverIndex  = -1;
-    m_biomeDropdownOpen = false;  m_biomeHoverIndex = -1;
+{
+    m_sizeDropdownOpen = false;  m_sizeHoverIndex = -1;
+    m_diffDropdownOpen = false;  m_diffHoverIndex = -1;
 }
 
 void ScreenNewGameWorld::Confirm()
 {
-    if (m_onConfirm)
-        m_onConfirm(m_options);
+    if (!m_onConfirm)
+        return;
+
+    NewGameOptions opts;
+    opts.worldSize     = k_sizeLabels[m_sizeSelIndex];
+    opts.difficulty    = k_diffLabels[m_diffSelIndex];
+    opts.playerClass   = k_classLabels[m_classSelIndex];
+    opts.useRandomSeed = m_options.useRandomSeed;
+    opts.seed          = m_options.seed;
+
+    if (m_dungeonSelected) opts.selectedBiomes.push_back("Dungeon");
+    if (m_forestSelected)  opts.selectedBiomes.push_back("Forest");
+    if (m_desertSelected)  opts.selectedBiomes.push_back("Desert");
+    if (m_caveSelected)    opts.selectedBiomes.push_back("Cave");
+
+    if (opts.selectedBiomes.empty()) opts.selectedBiomes.push_back("Dungeon");
+
+    m_onConfirm(opts);
 }
 
 // ============================================================================
@@ -76,7 +87,7 @@ void ScreenNewGameWorld::Confirm()
 void ScreenNewGameWorld::OnInput(ECS::UIInputSystem* inputSystem)
 {
     // Suppress button navigation while a dropdown is consuming keyboard input.
-    if (m_sizeDropdownOpen || m_diffDropdownOpen || m_biomeDropdownOpen)
+    if (m_sizeDropdownOpen || m_diffDropdownOpen)
         return;
 
     UIScreen::OnInput(inputSystem);
@@ -108,14 +119,14 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
         {
             if (e.key.keysym.sym == SDLK_UP)
             {
-                m_options.worldSizeIndex = (m_options.worldSizeIndex - 1 + k_numSizes) % k_numSizes;
-                m_sizeHoverIndex = m_options.worldSizeIndex;
+                m_sizeSelIndex = (m_sizeSelIndex - 1 + k_numSizes) % k_numSizes;
+                m_sizeHoverIndex = m_sizeSelIndex;
                 return true;
             }
             if (e.key.keysym.sym == SDLK_DOWN)
             {
-                m_options.worldSizeIndex = (m_options.worldSizeIndex + 1) % k_numSizes;
-                m_sizeHoverIndex = m_options.worldSizeIndex;
+                m_sizeSelIndex = (m_sizeSelIndex + 1) % k_numSizes;
+                m_sizeHoverIndex = m_sizeSelIndex;
                 return true;
             }
             if (e.key.keysym.sym == SDLK_RETURN || e.key.keysym.sym == SDLK_SPACE)
@@ -133,14 +144,14 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
         {
             if (e.key.keysym.sym == SDLK_UP)
             {
-                m_options.difficultyIndex = (m_options.difficultyIndex - 1 + k_numDiffs) % k_numDiffs;
-                m_diffHoverIndex = m_options.difficultyIndex;
+                m_diffSelIndex = (m_diffSelIndex - 1 + k_numDiffs) % k_numDiffs;
+                m_diffHoverIndex = m_diffSelIndex;
                 return true;
             }
             if (e.key.keysym.sym == SDLK_DOWN)
             {
-                m_options.difficultyIndex = (m_options.difficultyIndex + 1) % k_numDiffs;
-                m_diffHoverIndex = m_options.difficultyIndex;
+                m_diffSelIndex = (m_diffSelIndex + 1) % k_numDiffs;
+                m_diffHoverIndex = m_diffSelIndex;
                 return true;
             }
             if (e.key.keysym.sym == SDLK_RETURN || e.key.keysym.sym == SDLK_SPACE)
@@ -151,31 +162,6 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
             if (e.key.keysym.sym == SDLK_ESCAPE)
             {
                 m_diffDropdownOpen = false; m_diffHoverIndex = -1;
-                return true;
-            }
-        }
-        else if (m_biomeDropdownOpen)
-        {
-            if (e.key.keysym.sym == SDLK_UP)
-            {
-                m_options.biomeIndex = (m_options.biomeIndex - 1 + k_numBiomes) % k_numBiomes;
-                m_biomeHoverIndex = m_options.biomeIndex;
-                return true;
-            }
-            if (e.key.keysym.sym == SDLK_DOWN)
-            {
-                m_options.biomeIndex = (m_options.biomeIndex + 1) % k_numBiomes;
-                m_biomeHoverIndex = m_options.biomeIndex;
-                return true;
-            }
-            if (e.key.keysym.sym == SDLK_RETURN || e.key.keysym.sym == SDLK_SPACE)
-            {
-                m_biomeDropdownOpen = false; m_biomeHoverIndex = -1;
-                return true;
-            }
-            if (e.key.keysym.sym == SDLK_ESCAPE)
-            {
-                m_biomeDropdownOpen = false; m_biomeHoverIndex = -1;
                 return true;
             }
         }
@@ -188,9 +174,8 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
         const int my = e.motion.y;
 
         // Reset hover first
-        m_sizeHoverIndex  = -1;
-        m_diffHoverIndex  = -1;
-        m_biomeHoverIndex = -1;
+        m_sizeHoverIndex = -1;
+        m_diffHoverIndex = -1;
 
         auto hitInList = [&](const SDL_Rect& bar, int count) -> int
         {
@@ -204,12 +189,10 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
             return -1;
         };
 
-        if (m_sizeDropdownOpen  && m_sizeDropdownRect.w  > 0)
-            m_sizeHoverIndex  = hitInList(m_sizeDropdownRect,  k_numSizes);
-        if (m_diffDropdownOpen  && m_diffDropdownRect.w  > 0)
-            m_diffHoverIndex  = hitInList(m_diffDropdownRect,  k_numDiffs);
-        if (m_biomeDropdownOpen && m_biomeDropdownRect.w > 0)
-            m_biomeHoverIndex = hitInList(m_biomeDropdownRect, k_numBiomes);
+        if (m_sizeDropdownOpen && m_sizeDropdownRect.w > 0)
+            m_sizeHoverIndex = hitInList(m_sizeDropdownRect, k_numSizes);
+        if (m_diffDropdownOpen && m_diffDropdownRect.w > 0)
+            m_diffHoverIndex = hitInList(m_diffDropdownRect, k_numDiffs);
 
         // Also handle scrollbar drag
         if (m_isDraggingScroll && m_scrollTrack.h > 0 && m_scrollThumb.h > 0)
@@ -247,9 +230,8 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
             const SDL_Rect& dr = m_sizeDropdownRect;
             if (mx >= dr.x && mx <= dr.x + dr.w && my >= dr.y && my <= dr.y + dr.h)
             {
-                m_sizeDropdownOpen  = !m_sizeDropdownOpen;
-                m_diffDropdownOpen  = false; m_diffHoverIndex  = -1;
-                m_biomeDropdownOpen = false; m_biomeHoverIndex = -1;
+                m_sizeDropdownOpen = !m_sizeDropdownOpen;
+                m_diffDropdownOpen = false; m_diffHoverIndex = -1;
                 return true;
             }
             if (m_sizeDropdownOpen)
@@ -260,7 +242,7 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
                     if (mx >= dr.x && mx <= dr.x + dr.w &&
                         my >= optY  && my <= optY + k_optH)
                     {
-                        m_options.worldSizeIndex = i;
+                        m_sizeSelIndex = i;
                         m_sizeDropdownOpen = false; m_sizeHoverIndex = -1;
                         return true;
                     }
@@ -276,9 +258,8 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
             const SDL_Rect& dr = m_diffDropdownRect;
             if (mx >= dr.x && mx <= dr.x + dr.w && my >= dr.y && my <= dr.y + dr.h)
             {
-                m_diffDropdownOpen  = !m_diffDropdownOpen;
-                m_sizeDropdownOpen  = false; m_sizeHoverIndex  = -1;
-                m_biomeDropdownOpen = false; m_biomeHoverIndex = -1;
+                m_diffDropdownOpen = !m_diffDropdownOpen;
+                m_sizeDropdownOpen = false; m_sizeHoverIndex = -1;
                 return true;
             }
             if (m_diffDropdownOpen)
@@ -289,7 +270,7 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
                     if (mx >= dr.x && mx <= dr.x + dr.w &&
                         my >= optY  && my <= optY + k_optH)
                     {
-                        m_options.difficultyIndex = i;
+                        m_diffSelIndex = i;
                         m_diffDropdownOpen = false; m_diffHoverIndex = -1;
                         return true;
                     }
@@ -299,49 +280,34 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
             }
         }
 
-        // ---- Biome dropdown ----
-        if (m_biomeDropdownRect.w > 0)
+        // ---- Biome multi-select toggles ----
+        for (int i = 0; i < k_numBiomeToggles; ++i)
         {
-            const SDL_Rect& dr = m_biomeDropdownRect;
-            if (mx >= dr.x && mx <= dr.x + dr.w && my >= dr.y && my <= dr.y + dr.h)
+            const SDL_Rect& r = m_biomeToggleRects[i];
+            if (r.w > 0 && mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h)
             {
-                m_biomeDropdownOpen = !m_biomeDropdownOpen;
-                m_sizeDropdownOpen  = false; m_sizeHoverIndex  = -1;
-                m_diffDropdownOpen  = false; m_diffHoverIndex  = -1;
+                bool* sel[] = { &m_dungeonSelected, &m_forestSelected,
+                                &m_desertSelected,  &m_caveSelected };
+                *sel[i] = !(*sel[i]);
+                CloseAllDropdowns();
                 return true;
-            }
-            if (m_biomeDropdownOpen)
-            {
-                for (int i = 0; i < k_numBiomes; ++i)
-                {
-                    const int optY = dr.y + dr.h + i * k_optH;
-                    if (mx >= dr.x && mx <= dr.x + dr.w &&
-                        my >= optY  && my <= optY + k_optH)
-                    {
-                        m_options.biomeIndex = i;
-                        m_biomeDropdownOpen = false; m_biomeHoverIndex = -1;
-                        return true;
-                    }
-                }
-                m_biomeDropdownOpen = false; m_biomeHoverIndex = -1;
-                return false;
             }
         }
 
-        // ---- Player Class radio buttons ----
+        // ---- Player Class toggles ----
         for (int i = 0; i < k_numClasses; ++i)
         {
-            const SDL_Rect& r = m_classRadioRects[i];
+            const SDL_Rect& r = m_classToggleRects[i];
             if (r.w > 0 && mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h)
             {
-                m_options.playerClassIndex = i;
+                m_classSelIndex = i;
                 CloseAllDropdowns();
                 return true;
             }
         }
 
         // Close any open dropdown when clicking elsewhere
-        if (m_sizeDropdownOpen || m_diffDropdownOpen || m_biomeDropdownOpen)
+        if (m_sizeDropdownOpen || m_diffDropdownOpen)
         {
             CloseAllDropdowns();
             return false;
@@ -427,7 +393,7 @@ void ScreenNewGameWorld::OnRender(Game::RendererSystem* rendererSystem)
     rendererSystem->DrawFilledRect(m_sizeDropdownRect, { 50, 50, 70, 255 });
     rendererSystem->DrawRect(m_sizeDropdownRect, { 160, 160, 200, 255 });
     rendererSystem->DrawTextCentered("default",
-        k_sizeLabels[m_options.worldSizeIndex], m_sizeDropdownRect, { 220, 220, 220, 255 });
+        k_sizeLabels[m_sizeSelIndex], m_sizeDropdownRect, { 220, 220, 220, 255 });
     rendererSystem->DrawTextCentered("default", m_sizeDropdownOpen ? "^" : "v",
         { dropX + dropW - 34, sizeY + 4, 28, dropBH - 8 }, { 180, 180, 200, 255 });
 
@@ -439,41 +405,61 @@ void ScreenNewGameWorld::OnRender(Game::RendererSystem* rendererSystem)
     rendererSystem->DrawFilledRect(m_diffDropdownRect, { 50, 50, 70, 255 });
     rendererSystem->DrawRect(m_diffDropdownRect, { 160, 160, 200, 255 });
     rendererSystem->DrawTextCentered("default",
-        k_diffLabels[m_options.difficultyIndex], m_diffDropdownRect, { 220, 220, 220, 255 });
+        k_diffLabels[m_diffSelIndex], m_diffDropdownRect, { 220, 220, 220, 255 });
     rendererSystem->DrawTextCentered("default", m_diffDropdownOpen ? "^" : "v",
         { dropX + dropW - 34, diffY + 4, 28, dropBH - 8 }, { 180, 180, 200, 255 });
 
-    // ---- Biome bar ----
-    const int biomeY = viewportTopY + 200 - m_scrollY;
-    rendererSystem->DrawTextCentered("default", "Biome",
-        { lblX, biomeY, lblW, dropBH }, labelColor);
-    m_biomeDropdownRect = { dropX, biomeY, dropW, dropBH };
-    rendererSystem->DrawFilledRect(m_biomeDropdownRect, { 50, 50, 70, 255 });
-    rendererSystem->DrawRect(m_biomeDropdownRect, { 160, 160, 200, 255 });
-    rendererSystem->DrawTextCentered("default",
-        k_biomeLabels[m_options.biomeIndex], m_biomeDropdownRect, { 220, 220, 220, 255 });
-    rendererSystem->DrawTextCentered("default", m_biomeDropdownOpen ? "^" : "v",
-        { dropX + dropW - 34, biomeY + 4, 28, dropBH - 8 }, { 180, 180, 200, 255 });
+    // ---- Biome multi-select toggles ----
+    const int biomeY    = viewportTopY + 200 - m_scrollY;
+    const int toggleW   = 160;
+    const int toggleH   = 44;
+    const int toggleGap = 10;
+    // Label row — centered across full screen width
+    rendererSystem->DrawTextCentered("default", "Biomes",
+        { 0, biomeY, screenW, dropBH }, labelColor);
+    // Button row — centered below the label
+    {
+        const int btnY      = biomeY + dropBH + 6;
+        const int totalBtnW = k_numBiomeToggles * toggleW + (k_numBiomeToggles - 1) * toggleGap;
+        const int btnStartX = (screenW - totalBtnW) / 2;
+        const bool* states[] = { &m_dungeonSelected, &m_forestSelected,
+                                  &m_desertSelected,  &m_caveSelected };
+        for (int i = 0; i < k_numBiomeToggles; ++i)
+        {
+            m_biomeToggleRects[i] = { btnStartX + i * (toggleW + toggleGap), btnY, toggleW, toggleH };
+            const SDL_Rect& r = m_biomeToggleRects[i];
+            const bool sel = *states[i];
+            rendererSystem->DrawFilledRect(r, sel ? SDL_Color{70, 100, 160, 255} : SDL_Color{50, 50, 70, 255});
+            rendererSystem->DrawRect(r,      sel ? SDL_Color{160, 200, 255, 255} : SDL_Color{160, 160, 200, 255});
+            rendererSystem->DrawTextCentered("default", k_biomeToggleLabels[i], r, { 220, 220, 220, 255 });
+        }
+    }
 
     // ---- Seed note ----
     const int seedY = viewportTopY + 310 - m_scrollY;
     rendererSystem->DrawTextCentered("default", "Seed: Random",
         { 0, seedY, screenW, dropBH }, { 120, 120, 120, 255 });
 
-    // ---- Player Class (radio buttons) ----
-    const int classY   = viewportTopY + 390 - m_scrollY;
-    const int radioW   = 110;
-    const int radioGap = 8;
+    // ---- Player Class toggles ----
+    const int classLabelY = viewportTopY + 380 - m_scrollY;
+    const int classToggleW = 160;
+    const int classToggleH = 44;
+    const int classToggleGap = 10;
     rendererSystem->DrawTextCentered("default", "Player Class",
-        { lblX, classY, lblW, dropBH }, labelColor);
-    for (int i = 0; i < k_numClasses; ++i)
+        { 0, classLabelY, screenW, dropBH }, labelColor);
     {
-        m_classRadioRects[i] = { dropX + i * (radioW + radioGap), classY, radioW, dropBH };
-        const SDL_Rect& r = m_classRadioRects[i];
-        const bool sel = (m_options.playerClassIndex == i);
-        rendererSystem->DrawFilledRect(r, sel ? SDL_Color{70, 100, 160, 255} : SDL_Color{50, 50, 70, 255});
-        rendererSystem->DrawRect(r,      sel ? SDL_Color{160, 200, 255, 255} : SDL_Color{160, 160, 200, 255});
-        rendererSystem->DrawTextCentered("default", k_classLabels[i], r, { 220, 220, 220, 255 });
+        const int btnY      = classLabelY + dropBH + 6;
+        const int totalW    = k_numClasses * classToggleW + (k_numClasses - 1) * classToggleGap;
+        const int btnStartX = (screenW - totalW) / 2;
+        for (int i = 0; i < k_numClasses; ++i)
+        {
+            m_classToggleRects[i] = { btnStartX + i * (classToggleW + classToggleGap), btnY, classToggleW, classToggleH };
+            const SDL_Rect& r = m_classToggleRects[i];
+            const bool sel = (m_classSelIndex == i);
+            rendererSystem->DrawFilledRect(r, sel ? SDL_Color{70, 100, 160, 255} : SDL_Color{50, 50, 70, 255});
+            rendererSystem->DrawRect(r,      sel ? SDL_Color{160, 200, 255, 255} : SDL_Color{160, 160, 200, 255});
+            rendererSystem->DrawTextCentered("default", k_classLabels[i], r, { 220, 220, 220, 255 });
+        }
     }
 
     // ---- Open dropdown option list (rendered last — covers other bars) ----
@@ -497,14 +483,11 @@ void ScreenNewGameWorld::OnRender(Game::RendererSystem* rendererSystem)
     };
 
     if (m_sizeDropdownOpen)
-        renderOptions(m_sizeDropdownRect,  k_sizeLabels,  k_numSizes,
-                      m_options.worldSizeIndex,  m_sizeHoverIndex);
+        renderOptions(m_sizeDropdownRect, k_sizeLabels, k_numSizes,
+                      m_sizeSelIndex, m_sizeHoverIndex);
     else if (m_diffDropdownOpen)
-        renderOptions(m_diffDropdownRect,  k_diffLabels,  k_numDiffs,
-                      m_options.difficultyIndex, m_diffHoverIndex);
-    else if (m_biomeDropdownOpen)
-        renderOptions(m_biomeDropdownRect, k_biomeLabels, k_numBiomes,
-                      m_options.biomeIndex,      m_biomeHoverIndex);
+        renderOptions(m_diffDropdownRect, k_diffLabels, k_numDiffs,
+                      m_diffSelIndex, m_diffHoverIndex);
 
     SDL_RenderSetClipRect(sdl, nullptr);
 
