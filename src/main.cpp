@@ -69,7 +69,7 @@ int main(int argc, char* argv[])
     // ---------------------------------------------------------
     Game::GameLoader loader;
 
-    const std::array<int, 4> chainChunkIds = {901031, 901032, 901033, 901034};
+    const std::array<int, 5> chainChunkIds = {901031, 901032, 901033, 901034, 901035};
     std::vector<const Game::ChunkTemplate*> chainChunks;
     chainChunks.reserve(chainChunkIds.size());
 

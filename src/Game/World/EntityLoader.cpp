@@ -54,6 +54,7 @@
 #include "ECS/Components/SoundComponent.h"
 #include "ECS/Components/InventoryComponent.h"
 #include "ECS/Components/PickupComponent.h"
+#include "ECS/Components/ChestComponent.h"
 
 // AI Components
 #include "ECS/Components/AIStateComponent.h"
@@ -144,6 +145,7 @@ namespace Game
         if (comps.contains("MovementMode"))  LoadMovementMode(e, comps["MovementMode"]);
         if (comps.contains("LightSource"))   LoadLightSource(e, comps["LightSource"]);
         if (comps.contains("Sound")) LoadSound(e, comps["Sound"]);
+    if (comps.contains("Chest"))        LoadChestComponent(e, comps["Chest"]);
 
         // ============================================================================
         // FINALIZE FEET OFFSET (Sprite + Physics must both exist)
@@ -692,6 +694,12 @@ else
         comp.spriteID   = j.value("spriteID", "");
         comp.animation  = j.value("animation", "dead");
         m_components.Add<CorpseComponent>(e, comp);
+    }
+
+    void EntityLoader::LoadChestComponent(ECS::Entity e, const json& /*j*/)
+    {
+        ECS::ChestComponent c{};
+        m_components.Add<ECS::ChestComponent>(e, c);
     }
 
 } // namespace Game

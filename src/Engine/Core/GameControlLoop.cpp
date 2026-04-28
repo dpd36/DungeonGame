@@ -218,6 +218,7 @@
 #include "ECS/Systems/UIInputSystem.h"
 #include "ECS/Systems/HUDSystem.h"
 #include "ECS/Systems/DropSystem.h"
+#include "ECS/Systems/ChestSystem.h"
 #include "ECS/Systems/PickupSystem.h"
 #include "ECS/Systems/PotionUseSystem.h"
 #include "ECS/Systems/AudioSystem.h"
@@ -353,6 +354,10 @@ namespace Game
         auto& dropSystem =
             systemManager.AddSystem<DropSystem>(SystemOrder::Drop);
         dropSystem.SetSpawner(&g_Spawner);
+
+        auto& chestSystem =
+            systemManager.AddSystem<ChestSystem>(SystemOrder::Chest);
+        chestSystem.SetSpawner(&g_Spawner);
         
         systemManager.AddSystem<PickupSystem>(SystemOrder::Pickup);
         systemManager.AddSystem<PotionUseSystem>(SystemOrder::PotionUse);

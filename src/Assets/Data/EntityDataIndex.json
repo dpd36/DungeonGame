@@ -23,6 +23,14 @@
     "textureRoot": "src/Assets/Sprites/Monsters/Skeleton/"
   },
 
+  "1070000": {
+    "name": "Mantis",
+    "category": "Monster",
+    "entityConfig": "src/Assets/Entities/Monsters/Mantis_Stats.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/Monsters/Mantis/Mantis_Sprites.json",
+    "textureRoot": "src/Assets/Sprites/Monsters/Mantis/"
+  },
+
   "2010000": {
     "name": "Gold",
     "category": "Item",
@@ -61,5 +69,13 @@
     "entityConfig": "src/Assets/Entities/Static/WallTorch.json",
     "spriteMetadata": "src/Assets/Data/SpriteData/Static/WallTorch_Sprites.json",
     "textureRoot": "src/Assets/Sprites/Static/"
+  },
+
+  "3020000": {
+    "name": "DungeonChest",
+    "category": "Static",
+    "entityConfig": "src/Assets/Entities/Static/Dungeon_Chest.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/Static/Dungeon_Chest_Sprites.json",
+    "textureRoot": "src/Assets/Sprites/Static/chest/" 
   }
 }

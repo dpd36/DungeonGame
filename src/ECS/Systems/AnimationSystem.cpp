@@ -86,7 +86,20 @@ namespace ECS
                 // ---------------------------------------------------------------------
                 auto it = sprite.animations.find(sprite.currentAnimation);
                 if (it == sprite.animations.end())
-                    return;
+                {
+                    if (sprite.animations.empty())
+                    {
+                        sprite.sheet = nullptr;
+                        return;
+                    }
+
+                    auto fallback = sprite.animations.find("idle_south");
+                    if (fallback == sprite.animations.end())
+                        fallback = sprite.animations.begin();
+
+                    sprite.currentAnimation = fallback->first;
+                    it = fallback;
+                }
 
                 Game::SpriteSheet& sheetRef = it->second;
 

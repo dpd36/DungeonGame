@@ -72,6 +72,14 @@ using json = nlohmann::json;
 
 namespace Game
 {
+    namespace
+    {
+        int GetBaseEntityId(int id)
+        {
+            return (id / 100) * 100;
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Static registry instances
     // -------------------------------------------------------------------------
@@ -91,9 +99,15 @@ namespace Game
     const json* SystemLoader::GetEntityTemplate(int id) const
     {
         auto it = entityTemplates.find(id);
-        if (it == entityTemplates.end())
+        if (it != entityTemplates.end())
+            return &it->second;
+
+        const int baseId = GetBaseEntityId(id);
+        if (baseId == id)
             return nullptr;
-        return &it->second;
+
+        it = entityTemplates.find(baseId);
+        return (it != entityTemplates.end()) ? &it->second : nullptr;
     }
 
     // -------------------------------------------------------------------------

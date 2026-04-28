@@ -1,0 +1,29 @@
+{
+  "animations": {
+    "chest_opened": {
+      "texture": "chest_opened.png",
+      "spriteWidth":128,
+      "spriteHeight": 128,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+    "idle": {
+      "texture": "chest_closed.png",
+      "spriteWidth": 128,
+      "spriteHeight": 128,
+      "frames": [0],
+      "speed": 0.0,
+      "loop": false
+    },
+
+    "chest_opening": {
+      "texture": "chest_opening_sheet.png",
+      "spriteWidth": 128,
+      "spriteHeight": 128,
+      "frames": [0,1,2,3,4,5,6,7,8],
+      "speed": 0.20,
+      "loop": false
+    }
+  }
+}

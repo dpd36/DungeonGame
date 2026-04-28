@@ -52,6 +52,33 @@
           "offsetX": 44.0,
           "offsetY": -16.0
         }
+      ],
+
+      "Mantis": [
+        {
+          "entityId": 2010000,
+          "chance": 1.0,
+          "minQuantity": 4,
+          "maxQuantity": 10,
+          "offsetX": 14.0,
+          "offsetY": -16.0
+        },
+        {
+          "entityId": 2010001,
+          "chance": 0.12,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "offsetX": 28.0,
+          "offsetY": -16.0
+        },
+        {
+          "entityId": 2010002,
+          "chance": 0.04,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "offsetX": 44.0,
+          "offsetY": -16.0
+        }
       ]
     }
   }

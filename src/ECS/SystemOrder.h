@@ -58,6 +58,7 @@ namespace SystemOrder
     // LOGIC STEP
     // ---------------------------------------------------------------------
     static constexpr int Combat           = 500;
+    static constexpr int Chest            = 505;
     static constexpr int Damage           = 510;
     static constexpr int Drop             = 512;
     static constexpr int Pickup           = 515;
