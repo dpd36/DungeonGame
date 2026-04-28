@@ -57,6 +57,7 @@
 #include "Game/System/SystemLoader/LoadSystemFonts.h"
 #include "Game/System/SystemLoader/LoadBackdrops.h"
 #include "Game/System/SystemLoader/LoadAudioResources.h"
+#include "Game/System/SystemLoader/LoadTreasureRegistry.h"
 
 #include "Engine/Audio/AudioManager.h"
 #include "Engine/Rendering/TextureManager.h"
@@ -131,6 +132,17 @@ namespace Game
             Log::Error("SystemLoader",
                        "Failed to load biome spawn rules from '%s'",
                        dataRoot.c_str());
+            return false;
+        }
+
+        // ---------------------------------------------------------------------
+        // 2b. Treasure drop rules
+        // ---------------------------------------------------------------------
+        if (!LoadTreasureRegistry(dataRoot))
+        {
+            Log::Error("SystemLoader",
+                    "Failed to load treasure registry from '%s'",
+                    dataRoot.c_str());
             return false;
         }
 

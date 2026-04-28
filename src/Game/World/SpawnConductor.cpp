@@ -62,11 +62,16 @@ void SpawnConductor::Execute(const SpawnRequest&    request,
     const int categoryP = entityId / 100000;
     const int familyMMM = (entityId / 100) % 1000;
 
-    // ----------------------------------------------------------------------
-    // 3. Convert tile coordinates → world position
-    // ----------------------------------------------------------------------
-    const float worldX = static_cast<float>(request.gridX * tilemap.GetTileWidth());
-    const float worldY = static_cast<float>(request.gridY * tilemap.GetTileHeight());
+    // 3. Convert spawn request position.
+    // Runtime drops/projectiles may request exact world-space placement.
+    // Static/direct chunk spawns still use tile coordinates.
+    const float worldX = request.useWorldPosition
+        ? request.worldX
+        : static_cast<float>(request.gridX * tilemap.GetTileWidth());
+    
+    const float worldY = request.useWorldPosition
+        ? request.worldY
+        : static_cast<float>(request.gridY * tilemap.GetTileHeight());
 
     // ----------------------------------------------------------------------
     // 4. Retrieve metadata + JSON template

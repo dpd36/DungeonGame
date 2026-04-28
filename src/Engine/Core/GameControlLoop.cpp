@@ -217,6 +217,7 @@
 #include "ECS/Systems/LightingSystem.h"
 #include "ECS/Systems/UIInputSystem.h"
 #include "ECS/Systems/HUDSystem.h"
+#include "ECS/Systems/DropSystem.h"
 #include "ECS/Systems/PickupSystem.h"
 #include "ECS/Systems/PotionUseSystem.h"
 
@@ -336,6 +337,10 @@ namespace Game
 
         combatSystem.SetHitstopCallback(hitstopCallback);
         damageSystem.SetHitstopCallback(hitstopCallback);
+
+        auto& dropSystem =
+            systemManager.AddSystem<DropSystem>(SystemOrder::Drop);
+        dropSystem.SetSpawner(&g_Spawner);
         
         systemManager.AddSystem<PickupSystem>(SystemOrder::Pickup);
         systemManager.AddSystem<PotionUseSystem>(SystemOrder::PotionUse);
