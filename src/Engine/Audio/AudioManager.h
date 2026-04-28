@@ -50,6 +50,8 @@ namespace Game
         SfxHandle   GetSFX(int id) const;
         MusicHandle GetMusic(int id) const;
         void PlaySFX(int soundId);
+        void PlayMusic(int musicId, int loops = -1);
+        void StopMusic();
 
     private:
         std::unordered_map<int, SfxHandle>   m_sfx;

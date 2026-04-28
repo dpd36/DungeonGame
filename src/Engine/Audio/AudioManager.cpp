@@ -97,4 +97,22 @@ namespace Game
         Mix_PlayChannel(-1, chunk, 0);
     }
 
+    void AudioManager::PlayMusic(int musicId, int loops)
+{
+    if (!m_initialized)
+        return;
+
+    auto it = m_music.find(musicId);
+    if (it == m_music.end() || !it->second)
+        return;
+
+    Mix_Music* music = static_cast<Mix_Music*>(it->second);
+    Mix_PlayMusic(music, loops);
+}
+
+void AudioManager::StopMusic()
+{
+    Mix_HaltMusic();
+}
+
 } // namespace Game
