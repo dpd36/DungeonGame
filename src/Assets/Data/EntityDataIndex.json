@@ -43,7 +43,7 @@
     "name": "PotionMedium",
     "category": "Item",
     "entityConfig": "src/Assets/Entities/Items/Potion2.json",
-    "spriteMetadata": "src/Assets/Data/SpriteData/InventoryItems/Potion1_Sprite.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/InventoryItems/Potion2_Sprite.json",
     "textureRoot": "src/Assets/Sprites/InventoryItems/"
   },
   
@@ -51,7 +51,7 @@
     "name": "PotionLarge",
     "category": "Item",
     "entityConfig": "src/Assets/Entities/Items/Potion3.json",
-    "spriteMetadata": "src/Assets/Data/SpriteData/InventoryItems/Potion1_Sprite.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/InventoryItems/Potion3_Sprite.json",
     "textureRoot": "src/Assets/Sprites/InventoryItems/"
   },
   

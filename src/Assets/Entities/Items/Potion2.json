@@ -1,6 +1,6 @@
 {
     "name": "PotionMedium",
-    "spriteData": "src/Assets/Data/SpriteData/InventoryItems/Potion1_Sprite.json",
+    "spriteData": "src/Assets/Data/SpriteData/InventoryItems/Potion2_Sprite.json",
   
     "components": {
       "Transform": { "x": 0.0, "y": 0.0 },
@@ -18,8 +18,8 @@
       },
   
       "Sprite": {
-        "scaleX": 1.0,
-        "scaleY": 1.0,
+        "scaleX": 1.1,
+        "scaleY": 1.1,
         "rotation": 0.0,
         "pivotX": 0.5,
         "pivotY": 1.0

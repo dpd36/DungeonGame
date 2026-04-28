@@ -1,0 +1,31 @@
+{
+    "slots": [
+      {
+        "key": "gold",
+        "label": "Gold",
+        "type": "Gold",
+        "entityId": 2010000
+      },
+      {
+        "key": "lesser_healing_potion",
+        "label": "Lesser",
+        "type": "Potion",
+        "tier": "Lesser",
+        "entityId": 2010001
+      },
+      {
+        "key": "moderate_healing_potion",
+        "label": "Moderate",
+        "type": "Potion",
+        "tier": "Moderate",
+        "entityId": 2010002
+      },
+      {
+        "key": "greater_healing_potion",
+        "label": "Greater",
+        "type": "Potion",
+        "tier": "Greater",
+        "entityId": 2010003
+      }
+    ]
+  }

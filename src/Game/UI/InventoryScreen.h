@@ -45,5 +45,6 @@ public:
 
 
 private:
-    int m_selectedPotionRow = 0;
+    int m_selectedPotionSlot = 0;
+    bool m_ignoreInitialInventoryKey = true;
 };
