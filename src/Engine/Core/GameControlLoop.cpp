@@ -911,6 +911,9 @@ namespace Game
         m_mode = GameMode::Gameplay;
         accumulator = 0.0f;
         m_gameplayStarted = true;
+
+        if (m_audioManager)
+            m_audioManager->PlayMusic(100);
     }
 
     // ============================================================================
