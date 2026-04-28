@@ -127,10 +127,10 @@
 
     "Sound": {
       "onHit":    8,
-      "onDeath":  0,
+      "onDeath":  4,
       "onSpawn":  0,
       "onPickup": 0,
-      "footstep": 4
+      "footstep": 10
     }
   }
 }

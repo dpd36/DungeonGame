@@ -33,6 +33,7 @@
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/InputComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
+#include "ECS/Components/SoundComponent.h"
 
 #include "Engine/Rendering/Direction.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
@@ -51,7 +52,7 @@ namespace ECS
                                    ComponentManager& components,
                                    float dt)
     {
-        constexpr float HURT_DURATION   = 0.35f;
+        constexpr float HURT_DURATION = 0.35f;
 
         components.ForEach<PlayerTag>(
             [&](Entity e, PlayerTag&)
@@ -189,7 +190,7 @@ namespace ECS
                 }
 
                 // =========================================================================
-                // DASH
+                // DASH INPUT
                 // =========================================================================
                 if (input && input->dashPressed && state.dashCooldown <= 0.0f)
                 {
@@ -203,15 +204,10 @@ namespace ECS
                     float dx = 0.0f;
                     float dy = 0.0f;
 
-                    // Prefer input direction if available
                     if (input && std::abs(input->moveX) > 0.1f)
-                    {
                         dx = (input->moveX > 0.0f) ? 1.0f : -1.0f;
-                    }
                     else
-                    {
                         Game::Direction::ToVector(face.dir, dx, dy);
-                    }
 
                     phys.vx = dx * move.dashSpeed;
                     phys.vy = dy * move.dashSpeed;
@@ -224,8 +220,6 @@ namespace ECS
                 // =========================================================================
                 if (state.state == PlayerState::Attack)
                 {
-                    // Attack now ends on animation completion in AnimationSystem.
-                    // Preserve movement/momentum while the attack animation plays.
                     return;
                 }
 
@@ -260,17 +254,17 @@ namespace ECS
                     state.jumpBufferTimer < move.jumpBufferTime &&
                     (phys.isGrounded || state.coyoteTimer < move.coyoteTime);
 
-                    if (canJump)
-                    {
-                        state.previousState   = state.state;
-                        state.state           = PlayerState::Jump;
-                        state.stateTimer      = 0.0f;
-                        state.jumpCutApplied  = false;
-                    
-                        phys.vy = -move.jumpImpulse;
-                        state.jumpBufferTimer = move.jumpBufferTime;
-                        return;
-                    }
+                if (canJump)
+                {
+                    state.previousState   = state.state;
+                    state.state           = PlayerState::Jump;
+                    state.stateTimer      = 0.0f;
+                    state.jumpCutApplied  = false;
+
+                    phys.vy = -move.jumpImpulse;
+                    state.jumpBufferTimer = move.jumpBufferTime;
+                    return;
+                }
 
                 // =========================================================================
                 // WALK / RUN / IDLE
@@ -288,6 +282,31 @@ namespace ECS
                     state.state = PlayerState::Walk;
                 else
                     state.state = PlayerState::Idle;
+
+                // =========================================================================
+                // FOOTSTEP REQUEST
+                // =========================================================================
+                if (components.Has<SoundComponent>(e))
+                {
+                    auto& sound = components.Get<SoundComponent>(e);
+
+                    if (sound.footstepTimer > 0.0f)
+                        sound.footstepTimer -= dt;
+
+                    const bool stepping = phys.isGrounded &&
+                                          (state.state == PlayerState::Walk ||
+                                           state.state == PlayerState::Run);
+
+                    if (stepping && sound.footstepTimer <= 0.0f)
+                    {
+                        sound.requestFootstep = true;
+                        sound.footstepTimer   = sound.footstepInterval;
+                    }
+                    else if (!stepping)
+                    {
+                        sound.footstepTimer = 0.0f;
+                    }
+                }
             }
         );
     }

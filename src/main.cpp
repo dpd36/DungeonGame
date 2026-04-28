@@ -82,7 +82,7 @@ int main(int argc, char* argv[])
     // ---------------------------------------------------------
     Game::GameControlLoop game(&engineRenderer);
 
-    if (!game.Init(std::move(loaded), &systemLoader))
+    if (!game.Init(std::move(loaded), &systemLoader, &audioManager))
     {
         Log::Error("Main", "Game initialization failed");
         return 1;
