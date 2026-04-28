@@ -136,6 +136,7 @@ set(GAME_SOURCES
 
     # Game/System
     ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/TreasureRegistry.cpp
 
     # Game/System/SystemLoader
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadBackdrops.cpp
@@ -152,6 +153,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSceneLayers.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSystemFonts.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSpriteData.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadTreasureRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/SystemLoader.cpp
 
     # Game/World/Generation
