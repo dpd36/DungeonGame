@@ -6,16 +6,24 @@
           "chance": 1.0,
           "minQuantity": 3,
           "maxQuantity": 8,
-          "offsetX": -14.0,
-          "offsetY": -4.0
+          "offsetX": 14.0,
+          "offsetY": -16.0
         },
         {
           "entityId": 2010001,
-          "chance": 0.20,
+          "chance": 0.10,
           "minQuantity": 1,
           "maxQuantity": 1,
-          "offsetX": 14.0,
-          "offsetY": -4.0
+          "offsetX": 28.0,
+          "offsetY": -16.0
+        },
+        {
+          "entityId": 2010002,
+          "chance": 0.05,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "offsetX": 44.0,
+          "offsetY": -16.0
         }
       ],
   
@@ -25,16 +33,24 @@
           "chance": 1.0,
           "minQuantity": 5,
           "maxQuantity": 12,
-          "offsetX": -14.0,
-          "offsetY": -4.0
+          "offsetX": 14.0,
+          "offsetY": -16.0
         },
         {
           "entityId": 2010001,
           "chance": 0.10,
           "minQuantity": 1,
           "maxQuantity": 1,
-          "offsetX": 14.0,
-          "offsetY": -4.0
+          "offsetX": 28.0,
+          "offsetY": -16.0
+        },
+        {
+          "entityId": 2010003,
+          "chance": 0.02,
+          "minQuantity": 1,
+          "maxQuantity": 1,
+          "offsetX": 44.0,
+          "offsetY": -16.0
         }
       ]
     }
