@@ -27,6 +27,7 @@
 #include "ECS/EntityRegistry.h"
 #include "ECS/ComponentManager.h"
 #include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/PickupComponent.h"
 
 #include "Game/Factories/MonsterFactory.h"
 #include "Game/Factories/PlayerFactory.h"
@@ -161,6 +162,16 @@ void SpawnConductor::Execute(const SpawnRequest&    request,
             transform.x = worldX;
             transform.y = worldY;
         }
+    }
+
+    // ----------------------------------------------------------------------
+    // 7. Apply optional pickup quantity override
+    // ----------------------------------------------------------------------
+    if (request.pickupQuantityOverride >= 0 &&
+        components.Has<ECS::PickupComponent>(entity))
+    {
+        auto& pickup = components.Get<ECS::PickupComponent>(entity);
+        pickup.quantity = request.pickupQuantityOverride;
     }
 
     Log::Info("spawn",

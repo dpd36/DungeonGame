@@ -57,6 +57,10 @@ namespace Game
         float worldX = 0.0f;
         float worldY = 0.0f;
 
+        // Optional pickup quantity override.
+        // -1 means use the quantity defined in the pickup entity JSON.
+        int pickupQuantityOverride = -1;
+
         // Optional projectile launch metadata
         float velocityX = 0.0f;
         float velocityY = 0.0f;

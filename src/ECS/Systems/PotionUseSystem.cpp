@@ -37,16 +37,19 @@ namespace ECS
 
                 if (!input.usePotionPressed)
                     return;
-
+                
+                // Consume the request before validation so this press can only attempt one use.
+                input.usePotionPressed = false;
+                
                 auto& inventory = components.Get<InventoryComponent>(e);
                 auto& health    = components.Get<HealthComponent>(e);
-
+                
                 if (!health.alive)
                     return;
-
+                
                 if (health.current >= health.maxHP)
                     return;
-
+                
                 if (TryUsePotion(inventory, health))
                 {
                     Log::Info("potion",

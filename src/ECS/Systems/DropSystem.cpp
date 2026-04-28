@@ -76,9 +76,7 @@ namespace ECS
                     req.worldX = tr.x + drop.offsetX;
                     req.worldY = tr.y + drop.offsetY;
                 
-                    // quantity override comes next step
-                    // req.quantityOverride = quantity;
-                    (void)quantity;
+                    req.pickupQuantityOverride = quantity;
                 
                     m_spawner->QueueSpawn(req);
                 }
