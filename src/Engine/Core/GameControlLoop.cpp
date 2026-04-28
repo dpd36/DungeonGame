@@ -223,6 +223,7 @@
 
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
+#include "Game/UI/ScreenNewGameWorld.h"
 #include "Game/UI/PauseMenuScreen.h"
 #include "Game/UI/SettingsMenuScreen.h"
 #include "Game/UI/ConfirmationDialogScreen.h"
@@ -420,8 +421,18 @@ namespace Game
 
         mainMenu->m_onStartGame = [this]
         {
-            uiManagerInstance->PopScreen();
-            ExitUIMode();
+            auto newGameScreen = std::make_shared<ScreenNewGameWorld>();
+            newGameScreen->m_onBack = [this]
+            {
+                uiManagerInstance->PopScreen();
+            };
+            newGameScreen->m_onConfirm = [this](const NewWorldOptions& /*opts*/)
+            {
+                uiManagerInstance->PopScreen(); // pop ScreenNewGameWorld
+                uiManagerInstance->PopScreen(); // pop main menu
+                ExitUIMode();
+            };
+            uiManagerInstance->PushScreen(newGameScreen);
         };
 
         mainMenu->m_onSettings = [this]
@@ -791,10 +802,20 @@ namespace Game
 
                         mainMenu->m_onStartGame = [this]
                         {
-                            uiManagerInstance->PopScreen();
-                            if (m_worldFactory)
-                                LoadWorld(m_worldFactory());
-                            ExitUIMode();
+                            auto newGameScreen = std::make_shared<ScreenNewGameWorld>();
+                            newGameScreen->m_onBack = [this]
+                            {
+                                uiManagerInstance->PopScreen();
+                            };
+                            newGameScreen->m_onConfirm = [this](const NewWorldOptions& /*opts*/)
+                            {
+                                uiManagerInstance->PopScreen(); // pop ScreenNewGameWorld
+                                uiManagerInstance->PopScreen(); // pop main menu
+                                if (m_worldFactory)
+                                    LoadWorld(m_worldFactory());
+                                ExitUIMode();
+                            };
+                            uiManagerInstance->PushScreen(newGameScreen);
                         };
 
                         mainMenu->m_onSettings = [this]
