@@ -226,6 +226,7 @@
 #include "Game/UI/PauseMenuScreen.h"
 #include "Game/UI/SettingsMenuScreen.h"
 #include "Game/UI/ConfirmationDialogScreen.h"
+#include "Game/UI/InventoryScreen.h"
 #include "Game/UI/DebugConsoleUI.h"
 #include "Game/Debug/DebugCommandExecutor.h"
 #include "Game/UI/UITextCache.h"
@@ -233,6 +234,8 @@
 #include "Game/World/Spawner.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
 #include "Game/World/EntityLoader.h"
+#include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/InventoryComponent.h"
 
 #include "Engine/Core/Logging/Log.h"
 #include "Engine/Rendering/TextureManager.h"
@@ -686,6 +689,55 @@ namespace Game
 
                 // If not consumed, we currently do not forward to gameplay.
                 // (Hybrid UI/gameplay input can be added later if needed.)
+                continue;
+            }
+
+            // Gameplay mode: I opens inventory screen.
+            if (m_mode == GameMode::Gameplay &&
+                e.type == SDL_KEYDOWN &&
+                e.key.repeat == 0 &&
+                e.key.keysym.sym == SDLK_i)
+            {
+                EnterUIMode();
+
+                auto inventory = std::make_shared<InventoryScreen>();
+
+                inventory->m_getInventoryData = []
+                {
+                    InventoryViewData data{};
+
+                    g_ComponentManager.ForEach<ECS::PlayerTag>(
+                        [&](ECS::Entity e, ECS::PlayerTag& tag)
+                        {
+                            if (!tag.isLocal)
+                                return;
+
+                            if (!g_EntityRegistry.IsAlive(e))
+                                return;
+
+                            if (!g_ComponentManager.Has<ECS::InventoryComponent>(e))
+                                return;
+
+                            const auto& inv =
+                                g_ComponentManager.Get<ECS::InventoryComponent>(e);
+
+                            data.gold = inv.gold;
+                            data.lesserHealingPotions = inv.lesserHealingPotions;
+                            data.healingPotions = inv.healingPotions;
+                            data.greaterHealingPotions = inv.greaterHealingPotions;
+                        }
+                    );
+
+                    return data;
+                };
+
+                inventory->m_onClose = [this]
+                {
+                    uiManagerInstance->PopScreen();
+                    ExitUIMode();
+                };
+
+                uiManagerInstance->PushScreen(inventory);
                 continue;
             }
 
