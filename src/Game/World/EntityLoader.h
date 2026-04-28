@@ -116,6 +116,8 @@ namespace Game
         void LoadHealth(ECS::Entity e, const json& j);
         void LoadCombatStats(ECS::Entity e, const json& j);
         void LoadMovementStats(ECS::Entity e, const json& j);
+        void LoadInventory(ECS::Entity e, const json& j);
+        void LoadPickup(ECS::Entity e, const json& j);
         void LoadSound(ECS::Entity e, const nlohmann::json& j);
 
         /**

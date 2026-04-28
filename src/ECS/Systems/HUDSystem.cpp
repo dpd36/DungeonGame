@@ -68,10 +68,14 @@
          if (!foundPlayer)
              return;
  
-         const auto& health = components.Get<HealthComponent>(localPlayer);
- 
-         UpdateHealthAnimation(health, dt);
-         DrawHealthBar(health);
+        const auto& health = components.Get<HealthComponent>(localPlayer);
+
+        const InventoryComponent* inventory = nullptr;
+        if (components.Has<InventoryComponent>(localPlayer))
+            inventory = &components.Get<InventoryComponent>(localPlayer);
+        
+        UpdateHealthAnimation(health, dt);
+        DrawHealthBar(health, inventory);
      }
  
      void HUDSystem::UpdateHealthAnimation(const HealthComponent& health, float dt)
@@ -123,7 +127,8 @@
              m_lowHealthPulseTimer = 0.0f;
      }
  
-     void HUDSystem::DrawHealthBar(const HealthComponent& health) const
+     void HUDSystem::DrawHealthBar(const HealthComponent& health,
+                                   const InventoryComponent* inventory) const
      {
          SDL_Renderer* sdl = m_renderer->GetSDLRenderer();
          if (!sdl)
@@ -257,6 +262,26 @@
              textBounds.y,
              SDL_Color{235, 214, 184, 255}
          );
+
+         if (inventory)
+        {
+            const int totalPotions =
+                inventory->lesserHealingPotions +
+                inventory->healingPotions +
+                inventory->greaterHealingPotions;
+
+            const std::string itemText =
+                "Gold " + std::to_string(inventory->gold) +
+                "   Potions " + std::to_string(totalPotions);
+
+            m_renderer->GetFontSystem().DrawText(
+                "hud",
+                itemText,
+                outer.x,
+                outer.y + outer.h + 8,
+                SDL_Color{235, 214, 184, 255}
+            );
+        }
  
          SDL_SetRenderDrawColor(sdl, 0, 0, 0, 255);
          SDL_RenderDrawRect(sdl, &outer);

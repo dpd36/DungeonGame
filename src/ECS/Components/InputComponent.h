@@ -91,6 +91,16 @@ namespace ECS
         bool interact = false;
 
         // ------------------------------------------------------------
+        // Item use input
+        // ------------------------------------------------------------
+
+        /// True ONLY on the frame potion/use-item transitions from up → down.
+        bool usePotionPressed = false;
+
+        /// True while the potion/use-item key is physically held.
+        bool usePotionHeld = false;
+
+        // ------------------------------------------------------------
         // Pause / menu input
         // ------------------------------------------------------------
 

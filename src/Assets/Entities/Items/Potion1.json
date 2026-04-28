@@ -9,6 +9,18 @@
       "y": 0.0
     },
 
+    "Physics": {
+      "vx": 0.0,
+      "vy": 0.0,
+      "ax": 0.0,
+      "ay": 0.0,
+      "mass": 1.0,
+      "friction": 0.9,
+      "gravityEnabled": true,
+      "gravityScale": 20.0,
+      "damping": 0.95
+    },
+
     "Sprite": {
       "scaleX": 1.0,
       "scaleY": 1.0,
@@ -17,8 +29,18 @@
       "pivotY": 1.0
     },
 
-    "Item": {
-      "type": "potion1"
+    "Collision": {
+      "width": 18.0,
+      "height": 18.0,
+      "offsetX": -9.0,
+      "offsetY": 0.0,
+      "isSolid": false,
+      "isTrigger": true
+    },
+
+    "Pickup": {
+      "type": "LesserHealingPotion",
+      "quantity": 1
     }
   }
 }

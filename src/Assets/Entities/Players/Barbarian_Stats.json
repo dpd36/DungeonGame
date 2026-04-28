@@ -113,17 +113,18 @@
       "dynamic": true
     },
 
+    "Inventory": {
+      "gold": 0,
+      "lesserHealingPotions": 0,
+      "healingPotions": 0,
+      "greaterHealingPotions": 0
+    },
+
     "PlayerTag": {
       "playerIndex": 0,
       "isLocal": true
     },
-    "LightSource": {
-    "radiusTiles": 6.0,
-    "intensity": 1.0,
-    "falloff": 1.0,
-    "enabled": true,
-    "dynamic": false
-    },
+
     "Sound": {
       "onHit":    8,
       "onDeath":  0,

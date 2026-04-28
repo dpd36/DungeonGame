@@ -217,6 +217,8 @@
 #include "ECS/Systems/LightingSystem.h"
 #include "ECS/Systems/UIInputSystem.h"
 #include "ECS/Systems/HUDSystem.h"
+#include "ECS/Systems/PickupSystem.h"
+#include "ECS/Systems/PotionUseSystem.h"
 
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
@@ -335,7 +337,8 @@ namespace Game
         combatSystem.SetHitstopCallback(hitstopCallback);
         damageSystem.SetHitstopCallback(hitstopCallback);
         
-        systemManager.AddSystem<DamageSystem>(SystemOrder::Damage);
+        systemManager.AddSystem<PickupSystem>(SystemOrder::Pickup);
+        systemManager.AddSystem<PotionUseSystem>(SystemOrder::PotionUse);
         systemManager.AddSystem<FacingSystem>(SystemOrder::Facing);
         systemManager.AddSystem<MovementSystem>(SystemOrder::Movement);
         systemManager.AddSystem<EntityStateSystem>(SystemOrder::EntityState);

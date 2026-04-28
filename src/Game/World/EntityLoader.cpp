@@ -52,6 +52,8 @@
 #include "ECS/Components/MovementStatsComponent.h"
 #include "ECS/Components/CorpseComponent.h"
 #include "ECS/Components/SoundComponent.h"
+#include "ECS/Components/InventoryComponent.h"
+#include "ECS/Components/PickupComponent.h"
 
 // AI Components
 #include "ECS/Components/AIStateComponent.h"
@@ -118,6 +120,8 @@ namespace Game
         if (comps.contains("Health"))         LoadHealth(e, comps["Health"]);
         if (comps.contains("CombatStats"))    LoadCombatStats(e, comps["CombatStats"]);
         if (comps.contains("MovementStats"))  LoadMovementStats(e, comps["MovementStats"]);
+        if (comps.contains("Inventory"))      LoadInventory(e, comps["Inventory"]);
+        if (comps.contains("Pickup"))         LoadPickup(e, comps["Pickup"]);
         if (comps.contains("Corpse"))         LoadCorpseComponent(e, comps["Corpse"]);
 
         if (comps.contains("Sprite"))
@@ -329,6 +333,38 @@ namespace Game
         c.jumpBufferTime = j.value("jumpBufferTime", 0.20f);
         c.dashSpeed      = j.value("dashSpeed", 600.0f);
         c.dashDuration   = j.value("dashDuration", 0.3f);
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadInventory(ECS::Entity e, const json& j)
+    {
+        ECS::InventoryComponent c;
+
+        c.gold = j.value("gold", 0);
+        c.lesserHealingPotions  = j.value("lesserHealingPotions", 0);
+        c.healingPotions        = j.value("healingPotions", 0);
+        c.greaterHealingPotions = j.value("greaterHealingPotions", 0);
+
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadPickup(ECS::Entity e, const json& j)
+    {
+        ECS::PickupComponent c;
+
+        const std::string type = j.value("type", "Gold");
+
+        if (type == "LesserHealingPotion")
+            c.type = ECS::PickupType::LesserHealingPotion;
+        else if (type == "HealingPotion")
+            c.type = ECS::PickupType::HealingPotion;
+        else if (type == "GreaterHealingPotion")
+            c.type = ECS::PickupType::GreaterHealingPotion;
+        else
+            c.type = ECS::PickupType::Gold;
+
+        c.quantity = j.value("quantity", 1);
+
         m_components.Add(e, c);
     }
 
