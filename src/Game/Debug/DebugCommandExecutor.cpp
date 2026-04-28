@@ -1,4 +1,5 @@
 #include "Game/Debug/DebugCommandExecutor.h"
+#include "Game/Debug/DebugContext.h"
 
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "Engine/Resources/DebugConfig.h"
@@ -7,6 +8,7 @@
 #include <vector>
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 
 namespace
 {
@@ -35,10 +37,27 @@ namespace
 
         return tokens;
     }
+        static bool TryParseInt(const std::string& text, int& outValue)
+    {
+        char* end = nullptr;
+        const long value = std::strtol(text.c_str(), &end, 10);
+
+        if (end == text.c_str() || *end != '\0')
+            return false;
+
+        outValue = static_cast<int>(value);
+        return true;
+    }
 }
 
 namespace Game
 {
+        void DebugCommandExecutor::SetSpawnHandler(SpawnHandler handler)
+    {
+        m_spawnHandler = std::move(handler);
+        // WHAT: Stores the callback used by the spawn command.
+        // WHY: Keeps the command system decoupled from ECS and SpawnConductor.
+    }
     DebugCommandResult DebugCommandExecutor::Execute(const std::string& commandText)
     {
         const std::string trimmed = TrimCopy(commandText);
@@ -57,7 +76,15 @@ namespace Game
         {
             return {
                 true,
-                "Commands: help | echo <text> | clear | debug_overlay on|off"
+        "Commands:\n"
+        "  help\n"
+        "  echo <text>\n"
+        "  clear\n"
+        "  debug_overlay on|off\n"
+        "  debug on|off\n"
+        "  godmode on|off\n"
+        "  nodamage on|off\n"
+        "  spawn <entityType> [count] [level]"
             };
             // Exposes a minimal deterministic command surface, which gives
             // developers discoverability without overengineering the system.
@@ -71,6 +98,10 @@ namespace Game
             return { true, echoed.empty() ? "(empty)" : echoed };
             // Confirms the command pipeline works end-to-end, which helps
             // validate the console before wiring riskier debug actions.
+        }
+         if (command == "clear")
+        {
+            return { true, "__CLEAR_CONSOLE_LOG__" };
         }
 
         if (command == "debug_overlay")
@@ -105,35 +136,117 @@ namespace Game
             return { false, "Usage: debug_overlay on|off" };
         }
 
-        if (command == "clear")
+        if (command == "debug")
         {
-            return { true, "__CLEAR_CONSOLE_LOG__" };
-            // Returns a sentinel result instead of touching the UI directly,
-            // which keeps console rendering/log state owned by the UI class.
-        }
+            if (tokens.size() != 2)
+                return { false, "Usage: debug on|off" };
 
-        if (command == "spawn")
-        {
-            return {
-                false,
-                "spawn is not wired yet because no spawn debug command path exists yet."
-            };
-            // Fails safely for not-yet-implemented gameplay commands, which
-            // avoids hidden state mutation or half-wired debug behavior.
+            if (tokens[1] == "on")
+            {
+                DebugContext::debugEnabled = true;
+                return { true, "Debug mode enabled." };
+            }
+
+            if (tokens[1] == "off")
+            {
+                DebugContext::debugEnabled = false;
+                return { true, "Debug mode disabled." };
+            }
+
+            return { false, "Usage: debug on|off" };
         }
 
         if (command == "godmode")
         {
-            return {
-                false,
-                "godmode is not wired yet because no gameplay debug hook exists yet."
-            };
-            // Keeps the parser extensible without pretending a gameplay hook
-            // exists, which avoids misleading behavior and future bugs.
+            if (tokens.size() != 2)
+                return { false, "Usage: godmode on|off" };
+
+            if (tokens[1] == "on")
+            {
+                DebugContext::godmode = true;
+                return { true, "Godmode enabled." };
+            }
+
+            if (tokens[1] == "off")
+            {
+                DebugContext::godmode = false;
+                return { true, "Godmode disabled." };
+            }
+
+            return { false, "Usage: godmode on|off" };
+        }
+
+        if (command == "nodamage")
+        {
+            if (tokens.size() != 2)
+                return { false, "Usage: nodamage on|off" };
+
+            if (tokens[1] == "on")
+            {
+                DebugContext::noDamage = true;
+                return { true, "NoDamage enabled." };
+            }
+
+            if (tokens[1] == "off")
+            {
+                DebugContext::noDamage = false;
+                return { true, "NoDamage disabled." };
+            }
+
+            return { false, "Usage: nodamage on|off" };
+        }
+
+                if (command == "spawn")
+        {
+            if (!DebugContext::debugEnabled)
+            {
+                return { false, "Error: Debug mode must be enabled before spawning." };
+            }
+
+            if (tokens.size() < 2 || tokens.size() > 4)
+            {
+                return { false, "Usage: spawn <entityType> [count] [level]" };
+            }
+
+            const std::string& entityType = tokens[1];
+
+            int count = 1;
+            int level = 1;
+
+            if (tokens.size() >= 3 && !TryParseInt(tokens[2], count))
+            {
+                return { false, "Error: count must be a number." };
+            }
+
+            if (tokens.size() >= 4 && !TryParseInt(tokens[3], level))
+            {
+                return { false, "Error: level must be a number." };
+            }
+
+            if (count < 1 || count > 50)
+            {
+                return { false, "Error: count must be between 1 and 50." };
+            }
+
+            if (level < 1 || level > 4)
+            {
+                return {
+                    false,
+                    "Error: Level " + std::to_string(level) +
+                    " is out of range (valid: 1-4)."
+                };
+            }
+
+            if (!m_spawnHandler)
+            {
+                return { false, "Error: spawn system is not available." };
+            }
+
+            return m_spawnHandler(entityType, count, level);
+            // WHAT: Delegates actual spawning to GameControlLoop.
+            // WHY: Keeps entity creation routed through the existing ECS spawn pipeline.
         }
 
         return { false, "Unknown command. Type 'help' for available commands." };
-        // Produces deterministic feedback for malformed input, which satisfies
-        // the requirement that bad commands never crash the game.
     }
 }

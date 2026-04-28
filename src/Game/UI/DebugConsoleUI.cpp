@@ -6,7 +6,7 @@
 
 #include <algorithm>
 #include <utility>
-
+#include <sstream>
 namespace
 {
     static SDL_Color ToColor(Game::DebugConsoleUI::LogType type)
@@ -100,7 +100,13 @@ namespace Game
         if (message.empty())
             return;
 
-        m_logEntries.push_back({ type, message });
+        std::istringstream stream(message);
+        std::string line;
+
+        while (std::getline(stream, line))
+        {
+         m_logEntries.push_back({ type, line });
+        }
 
         while (m_logEntries.size() > kMaxStoredLogLines)
             m_logEntries.pop_front();
@@ -263,8 +269,8 @@ namespace Game
         const int logicalH = renderer->GetLogicalHeight();
 
         const int padding        = 8;
-        const int inputBarHeight = 28;
-        const int logAreaHeight  = 54;
+        const int inputBarHeight = 36;
+        const int logAreaHeight  = 220;
         const int totalHeight    = inputBarHeight + logAreaHeight + (padding * 2);
 
         const SDL_Rect backgroundRect
@@ -303,8 +309,11 @@ namespace Game
         // Outlines the input area clearly, which improves usability without
         // introducing a larger themed UI system.
 
+        const int lineHeight = 22;
+        const std::size_t maxLinesThatFit = logRect.h / lineHeight;
+
         const std::size_t visibleCount =
-            std::min<std::size_t>(kMaxVisibleLogLines, m_logEntries.size());
+        std::min<std::size_t>(maxLinesThatFit, m_logEntries.size());
 
         const std::size_t firstVisibleIndex =
             (m_logEntries.size() > visibleCount)
@@ -322,7 +331,7 @@ namespace Game
                          logRect.x,
                          logY,
                          ToColor(entry.type));
-            logY += 16;
+            logY += lineHeight;
         }
 
         const std::string promptText = "> " + m_inputBuffer;

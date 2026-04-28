@@ -221,6 +221,8 @@
 #include "ECS/Systems/PickupSystem.h"
 #include "ECS/Systems/PotionUseSystem.h"
 #include "ECS/Systems/AudioSystem.h"
+#include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/PlayerTag.h"
 
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
@@ -239,6 +241,8 @@
 #include "ECS/Components/PlayerTag.h"
 #include "ECS/Components/InventoryComponent.h"
 #include "ECS/Components/PotionUseRequestComponent.h"
+#include "Game/Debug/DebugCommandExecutor.h"
+#include "Game/Debug/DebugContext.h"
 
 #include "Engine/Core/Logging/Log.h"
 #include "Engine/Rendering/TextureManager.h"
@@ -409,10 +413,30 @@ namespace Game
 
         Log::Info("GameLoop", "[GameLoop] UIManager constructed and systems injected");
 
-        debugCommandExecutor = std::make_unique<Game::DebugCommandExecutor>();
+       /* debugCommandExecutor = std::make_unique<Game::DebugCommandExecutor>();
         debugConsole = std::make_unique<Game::DebugConsoleUI>(*debugCommandExecutor, [](bool isOpen)
         {
         ECS::InputSystem::SetGameplayInputBlocked(isOpen);
+        }); */
+        debugCommandExecutor = std::make_unique<Game::DebugCommandExecutor>();
+
+        debugSpawnService = std::make_unique<Game::DebugSpawnService>(
+        tilemap,
+        g_ComponentManager,
+        g_Spawner,
+        *g_SystemLoader
+     );
+
+    debugCommandExecutor->SetSpawnHandler(
+    [this](const std::string& type, int count, int level)
+        {
+        return debugSpawnService->Spawn(type, count, level);
+         }
+        );
+
+        debugConsole = std::make_unique<Game::DebugConsoleUI>(*debugCommandExecutor, [](bool isOpen)
+        {
+            ECS::InputSystem::SetGameplayInputBlocked(isOpen);
         });
 
         ECS::InputSystem::SetGameplayInputBlocked(false);
@@ -677,6 +701,23 @@ namespace Game
             if (e.type == SDL_QUIT)
             {
                 running = false;
+                continue;
+            }
+            // ------------------------------------------------------------
+            // DEBUG: F1 toggles global debug mode.
+            // This gives developers a quick way to enable/disable debug tools.
+            // ------------------------------------------------------------
+            if (e.type == SDL_KEYDOWN &&
+                e.key.repeat == 0 &&
+                e.key.keysym.sym == SDLK_F1)
+            {
+                DebugContext::debugEnabled = !DebugContext::debugEnabled;
+
+                Log::Info("Debug",
+                          DebugContext::debugEnabled
+                              ? "Debug mode enabled."
+                              : "Debug mode disabled.");
+
                 continue;
             }
              if (debugConsole && debugConsole->HandleEvent(e))

@@ -95,6 +95,8 @@ set(GAME_SOURCES
 
     #Debug 
     ${PROJECT_SOURCE_DIR}/src/Game/Debug/DebugCommandExecutor.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Debug/DebugContext.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/Debug/DebugSpawnService.cpp
 
     # Game/Factories
     ${PROJECT_SOURCE_DIR}/src/Game/Factories/MonsterFactory.cpp

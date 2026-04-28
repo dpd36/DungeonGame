@@ -43,6 +43,8 @@
 #include "Engine/Rendering/Direction.h"
 #include "Engine/Core/Logging/Log.h"
 
+#include "Game/Debug/DebugContext.h"
+
 static bool IsHitFromFront(ECS::Entity target,
                            ECS::Entity source,
                            ECS::ComponentManager& components)
@@ -78,7 +80,22 @@ namespace ECS
                               ComponentManager& components,
                               float dt)
     {
-        components.ForEach<DamageEventComponent>(
+        // ------------------------------------------------------------
+// DEBUG: Global no-damage override
+// ------------------------------------------------------------
+// nodamage
+if (DebugContext::debugEnabled && DebugContext::noDamage)
+{
+    components.ForEach<DamageEventComponent>(
+        [&](Entity e, DamageEventComponent&)
+        {
+            components.Remove<DamageEventComponent>(e);
+        }
+    );
+    return;
+}
+
+   components.ForEach<DamageEventComponent>(
             [&](Entity e, DamageEventComponent& evt)
             {
                 // Must have these components to process damage
@@ -139,6 +156,36 @@ namespace ECS
                     }
                 }
 
+
+                // -----------------------------------------------------------------
+                // DEBUG: godmode protects only the player.
+                // This keeps enemy damage normal while testing player safety.
+                // -----------------------------------------------------------------
+                if (DebugContext::debugEnabled &&
+                    DebugContext::godmode &&
+                    components.Has<PlayerTag>(e))
+                {
+                     if (components.Has<HitboxComponent>(evt.source))
+                {
+                    auto& sourceHitbox = components.Get<HitboxComponent>(evt.source);
+                    sourceHitbox.active = false;
+                     sourceHitbox.blockedThisSwing = true;
+                 }
+                    components.Remove<DamageEventComponent>(e);
+                    return;
+                }
+
+                                // -----------------------------------------------------------------
+                // DEBUG: godmode protects only the player.
+                // This consumes the damage event without changing combat hitbox state.
+                // -----------------------------------------------------------------
+                if (DebugContext::debugEnabled &&
+                    DebugContext::godmode &&
+                    components.Has<PlayerTag>(e))
+                {
+                    components.Remove<DamageEventComponent>(e);
+                    return;
+                }
                 // -----------------------------------------------------------------
                 // APPLY DAMAGE
                 // -----------------------------------------------------------------

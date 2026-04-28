@@ -62,7 +62,7 @@ namespace Game
 
         static constexpr std::size_t kMaxVisibleLogLines = 3;
         static constexpr std::size_t kMaxStoredLogLines  = 32;
-        static constexpr const char* kConsoleFontId      = "default";
+        static constexpr const char* kConsoleFontId      = "times";
         // Uses one central font id for all console text, which keeps font usage
         // simple and makes any future font swap a one-line change.
     };
