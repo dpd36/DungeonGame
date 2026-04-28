@@ -2,6 +2,8 @@
 
 #include "Game/UI/UIScreen.h"
 #include <functional>
+#include <string>
+#include <vector>
 #include <SDL2/SDL.h>
 
 namespace Game { class RendererSystem; }
@@ -16,22 +18,24 @@ namespace Game { class RendererSystem; }
 //  Options collected:
 //    • World size     (Small / Medium / Large)
 //    • Difficulty     (Easy / Normal / Hard / Nightmare)
+//    • Biomes         (multi-select: Dungeon, Forest, Desert, Cave)
 //    • Seed           (random or custom — placeholder text input)
-//    • Biome          (Cave / Forest / Dungeon)
 //
 //  Callbacks to wire:
-//    m_onConfirm  — called with the populated NewWorldOptions struct
+//    m_onConfirm  — called with the populated NewGameOptions struct
 //    m_onBack     — called when the player cancels
 // ============================================================================
 
-struct NewWorldOptions
+struct NewGameOptions
 {
-    int  worldSizeIndex  = 1;   // 0=Small  1=Medium  2=Large
-    int  difficultyIndex = 1;   // 0=Easy   1=Normal  2=Hard  3=Nightmare
-    int  biomeIndex      = 0;   // 0=Cave   1=Forest  2=Dungeon
-    int  playerClassIndex = 0;  // 0=Knight  1=Rogue
-    bool useRandomSeed   = true;
-    int  seed            = 0;   // ignored when useRandomSeed == true
+    std::vector<std::string> selectedBiomes;  // "Dungeon", "Forest", "Desert", "Cave"
+
+    // Placeholder fields for future tasks
+    std::string difficulty    = "Normal";
+    std::string worldSize     = "Medium";
+    std::string playerClass   = "Knight";  // "Knight" | "Rogue"
+    bool        useRandomSeed = true;
+    int         seed          = 0;
 };
 
 class ScreenNewGameWorld : public UIScreen
@@ -50,12 +54,12 @@ public:
     // -------------------------------------------------------------------------
     // Public state — read after m_onConfirm fires
     // -------------------------------------------------------------------------
-    NewWorldOptions m_options;
+    NewGameOptions m_options;
 
     // -------------------------------------------------------------------------
     // Callbacks — wire these before pushing the screen
     // -------------------------------------------------------------------------
-    std::function<void(const NewWorldOptions&)> m_onConfirm;
+    std::function<void(const NewGameOptions&)> m_onConfirm;
     std::function<void()>                       m_onBack;
 
 private:
@@ -66,19 +70,24 @@ private:
     bool     m_sizeDropdownOpen = false;
     SDL_Rect m_sizeDropdownRect = {};
     int      m_sizeHoverIndex   = -1;
+    int      m_sizeSelIndex     = 1;    // 0=Small 1=Medium 2=Large
 
     // ---- Difficulty dropdown ----
     bool     m_diffDropdownOpen = false;
     SDL_Rect m_diffDropdownRect = {};
     int      m_diffHoverIndex   = -1;
+    int      m_diffSelIndex     = 1;    // 0=Easy 1=Normal 2=Hard 3=Nightmare
 
-    // ---- Biome dropdown ----
-    bool     m_biomeDropdownOpen = false;
-    SDL_Rect m_biomeDropdownRect = {};
-    int      m_biomeHoverIndex   = -1;
+    // ---- Biome multi-select toggles ----
+    bool     m_dungeonSelected     = true;
+    bool     m_forestSelected      = true;
+    bool     m_desertSelected      = true;
+    bool     m_caveSelected        = true;
+    SDL_Rect m_biomeToggleRects[4] = {};
 
-    // ---- Player Class radio buttons ----
-    SDL_Rect m_classRadioRects[2]     = {{}, {}};
+    // ---- Player Class toggles ----
+    int      m_classSelIndex       = 0;    // 0=Knight  1=Rogue
+    SDL_Rect m_classToggleRects[2] = {};
 
     // ---- Scroll ----
     int      m_scrollY               = 0;
