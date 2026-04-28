@@ -426,7 +426,7 @@ namespace Game
             {
                 uiManagerInstance->PopScreen();
             };
-            newGameScreen->m_onConfirm = [this](const NewWorldOptions& /*opts*/)
+            newGameScreen->m_onConfirm = [this](const NewGameOptions& /*opts*/)
             {
                 uiManagerInstance->PopScreen(); // pop ScreenNewGameWorld
                 uiManagerInstance->PopScreen(); // pop main menu
@@ -807,7 +807,7 @@ namespace Game
                             {
                                 uiManagerInstance->PopScreen();
                             };
-                            newGameScreen->m_onConfirm = [this](const NewWorldOptions& /*opts*/)
+                            newGameScreen->m_onConfirm = [this](const NewGameOptions& /*opts*/)
                             {
                                 uiManagerInstance->PopScreen(); // pop ScreenNewGameWorld
                                 uiManagerInstance->PopScreen(); // pop main menu
