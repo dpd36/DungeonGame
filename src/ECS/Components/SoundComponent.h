@@ -12,6 +12,10 @@ namespace ECS
         int onSpawn   = 0;
         int onPickup  = 0;
         int footstep  = 0;
+
+        float footstepInterval = 0.35f;
+        float footstepTimer    = 0.0f;
+        bool  requestFootstep  = false;
     };
 }
 
