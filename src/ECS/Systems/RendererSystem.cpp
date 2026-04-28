@@ -254,6 +254,20 @@ namespace Game
         SDL_RenderCopy(sdl, texture, nullptr, &dst);
     }
 
+    void RendererSystem::DrawTexture(SDL_Texture* texture,
+                                     const SDL_Rect* src,
+                                     const SDL_Rect& dst) const
+    {
+        if (!texture)
+            return;
+
+        SDL_Renderer* sdl = GetSDLRenderer();
+        if (!sdl)
+            return;
+
+        SDL_RenderCopy(sdl, texture, src, &dst);
+    }
+
     void RendererSystem::SetTileRenderer(TileRenderer* tr)
     {
         m_tileRenderer = tr;

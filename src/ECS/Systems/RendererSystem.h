@@ -117,6 +117,10 @@ namespace Game
         // Draws a texture centered inside bounds.
         void DrawTextureCentered(SDL_Texture* texture, const SDL_Rect& bounds) const;
 
+        void DrawTexture(SDL_Texture* texture,
+                         const SDL_Rect* src,
+                         const SDL_Rect& dst) const;
+
         /**
          * @brief Main render entry point.
          *
