@@ -76,7 +76,15 @@ namespace Game
         {
             return {
                 true,
-                "Commands: help | echo <text> | clear | debug_overlay on|off"
+        "Commands:\n"
+        "  help\n"
+        "  echo <text>\n"
+        "  clear\n"
+        "  debug_overlay on|off\n"
+        "  debug on|off\n"
+        "  godmode on|off\n"
+        "  nodamage on|off\n"
+        "  spawn <entityType> [count] [level]"
             };
             // Exposes a minimal deterministic command surface, which gives
             // developers discoverability without overengineering the system.
