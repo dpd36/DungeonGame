@@ -38,6 +38,22 @@
     "spriteMetadata": "src/Assets/Data/SpriteData/InventoryItems/Potion1_Sprite.json",
     "textureRoot": "src/Assets/Sprites/InventoryItems/"
   },
+
+  "2010002": {
+    "name": "PotionMedium",
+    "category": "Item",
+    "entityConfig": "src/Assets/Entities/Items/Potion2.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/InventoryItems/Potion1_Sprite.json",
+    "textureRoot": "src/Assets/Sprites/InventoryItems/"
+  },
+  
+  "2010003": {
+    "name": "PotionLarge",
+    "category": "Item",
+    "entityConfig": "src/Assets/Entities/Items/Potion3.json",
+    "spriteMetadata": "src/Assets/Data/SpriteData/InventoryItems/Potion1_Sprite.json",
+    "textureRoot": "src/Assets/Sprites/InventoryItems/"
+  },
   
   "3010000": {
     "name": "WallTorch",
