@@ -64,14 +64,17 @@ private:
     // ---- World size dropdown ----
     bool     m_sizeDropdownOpen = false;
     SDL_Rect m_sizeDropdownRect = {};
+    int      m_sizeHoverIndex   = -1;
 
     // ---- Difficulty dropdown ----
     bool     m_diffDropdownOpen = false;
     SDL_Rect m_diffDropdownRect = {};
+    int      m_diffHoverIndex   = -1;
 
     // ---- Biome dropdown ----
     bool     m_biomeDropdownOpen = false;
     SDL_Rect m_biomeDropdownRect = {};
+    int      m_biomeHoverIndex   = -1;
 
     // ---- Scroll ----
     int      m_scrollY               = 0;
