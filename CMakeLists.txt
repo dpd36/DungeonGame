@@ -133,6 +133,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/UI/ConfirmationDialogScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/SettingsMenuScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/DebugConsoleUI.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/InventoryScreen.cpp
 
     # Game/System
     ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
