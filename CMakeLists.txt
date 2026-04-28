@@ -74,6 +74,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/DamageSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/EntityStateSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/DashInputSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/DropSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/FacingSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/HUDSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/InputSystem.cpp
