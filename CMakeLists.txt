@@ -136,6 +136,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/UI/ConfirmationDialogScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/SettingsMenuScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/ScreenNewGameWorld.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/CreditsMenu.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/DebugConsoleUI.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/InventoryScreen.cpp
 

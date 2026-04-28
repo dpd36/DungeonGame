@@ -91,6 +91,14 @@ namespace Game::LoadSystemFonts
             ok = false;
         }
 
+        if (!fontSystem.LoadFont("times_lg", timesFontPath, 32))
+        {
+            Log::Error("SystemLoader",
+                       "Failed to load 'times_lg' font from '%s'",
+                       timesFontPath.c_str());
+            ok = false;
+        }
+
         return ok;
     }
 }
