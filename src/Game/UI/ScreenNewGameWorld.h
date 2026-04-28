@@ -29,6 +29,7 @@ struct NewWorldOptions
     int  worldSizeIndex  = 1;   // 0=Small  1=Medium  2=Large
     int  difficultyIndex = 1;   // 0=Easy   1=Normal  2=Hard  3=Nightmare
     int  biomeIndex      = 0;   // 0=Cave   1=Forest  2=Dungeon
+    int  playerClassIndex = 0;  // 0=Knight  1=Rogue
     bool useRandomSeed   = true;
     int  seed            = 0;   // ignored when useRandomSeed == true
 };
@@ -75,6 +76,9 @@ private:
     bool     m_biomeDropdownOpen = false;
     SDL_Rect m_biomeDropdownRect = {};
     int      m_biomeHoverIndex   = -1;
+
+    // ---- Player Class radio buttons ----
+    SDL_Rect m_classRadioRects[2]     = {{}, {}};
 
     // ---- Scroll ----
     int      m_scrollY               = 0;
