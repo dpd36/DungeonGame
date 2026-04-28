@@ -38,6 +38,7 @@
  #include "ECS/ComponentManager.h"
  
  #include "ECS/Components/HealthComponent.h"
+ #include "ECS/Components/InventoryComponent.h"
  #include "ECS/Components/PlayerTag.h"
  
  #include "Engine/Rendering/Renderer.h"
@@ -63,8 +64,8 @@
  
      private:
          void UpdateHealthAnimation(const HealthComponent& health, float dt);
-         void DrawHealthBar(const HealthComponent& health) const;
- 
+         void DrawHealthBar(const HealthComponent& health,
+                            const InventoryComponent* inventory) const; 
      private:
          Engine::Renderer* m_renderer = nullptr;
  
