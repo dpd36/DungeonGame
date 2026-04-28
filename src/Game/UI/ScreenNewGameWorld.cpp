@@ -13,13 +13,13 @@
 static constexpr int k_optH      = 36;
 static constexpr int k_numSizes  = 3;
 static constexpr int k_numDiffs  = 4;
-static constexpr int k_numBiomes = 3;
-static constexpr int k_contentH  = 600;
+static constexpr int k_numBiomes  = 3;
+static constexpr int k_numClasses = 2;
 static constexpr int k_contentH   = 650;
 
-static constexpr const char* k_sizeLabels [k_numSizes]  = { "Small",  "Medium",  "Large"   };
-static constexpr const char* k_diffLabels [k_numDiffs]  = { "Easy",   "Normal",  "Hard",   "Nightmare" };
-static constexpr const char* k_biomeLabels[k_numBiomes] = { "Cave",   "Forest",  "Dungeon" };
+static constexpr const char* k_sizeLabels [k_numSizes]   = { "Small",  "Medium",  "Large"   };
+static constexpr const char* k_diffLabels [k_numDiffs]   = { "Easy",   "Normal",  "Hard",   "Nightmare" };
+static constexpr const char* k_biomeLabels[k_numBiomes]  = { "Cave",   "Forest",  "Dungeon" };
 static constexpr const char* k_classLabels[k_numClasses] = { "Knight", "Rogue" };
 
 // ============================================================================
