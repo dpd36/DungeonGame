@@ -52,7 +52,11 @@ void ScreenNewGameWorld::OnUpdate(float /*dT*/) {}
 // Helpers
 // ============================================================================
 void ScreenNewGameWorld::CloseAllDropdowns()
-{
+{// Suppress button navigation while a dropdown is consuming keyboard input.
+    if (m_sizeDropdownOpen || m_diffDropdownOpen || m_biomeDropdownOpen)
+        return;
+
+    
     m_sizeDropdownOpen  = false;  m_sizeHoverIndex  = -1;
     m_diffDropdownOpen  = false;  m_diffHoverIndex  = -1;
     m_biomeDropdownOpen = false;  m_biomeHoverIndex = -1;
