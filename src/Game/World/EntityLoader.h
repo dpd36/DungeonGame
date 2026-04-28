@@ -120,6 +120,8 @@ namespace Game
         void LoadPickup(ECS::Entity e, const json& j);
         void LoadSound(ECS::Entity e, const nlohmann::json& j);
 
+        void LoadChestComponent(ECS::Entity e, const json& j);
+
         /**
          * @brief Loads SpriteComponent and resolves animations via SpriteSheetCache.
          *        NO file I/O. NO path resolution. NO texture loading.

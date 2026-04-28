@@ -229,7 +229,7 @@ namespace Game
     {
         using namespace ECS;
 
-        const int idx = std::clamp(level - 1, 0, 3);
+        const int idx = std::clamp(level - 1, 0, 4);
 
         auto& health = components.Get<HealthComponent>(e);
         auto& combat = components.Get<CombatStatsComponent>(e);
@@ -240,10 +240,10 @@ namespace Game
             ? &components.Get<SpriteComponent>(e)
             : nullptr;
 
-        static constexpr float SIZE_SCALE[4]  = { 0.75f, 1.00f, 1.25f, 1.50f };
-        static constexpr float HP_SCALE[4]    = { 1.00f, 1.20f, 1.40f, 1.60f };
-        static constexpr float DMG_SCALE[4]   = { 1.00f, 1.15f, 1.30f, 1.50f };
-        static constexpr float SPEED_SCALE[4] = { 1.00f, 1.10f, 1.20f, 1.30f };
+        static constexpr float SIZE_SCALE[5]  = { 0.75f, 1.00f, 1.25f, 1.50f, 1.80f };
+        static constexpr float HP_SCALE[5]    = { 1.00f, 1.20f, 1.40f, 1.60f, 2.10f };
+        static constexpr float DMG_SCALE[5]   = { 1.00f, 1.15f, 1.30f, 1.50f, 1.90f };
+        static constexpr float SPEED_SCALE[5] = { 1.00f, 1.10f, 1.20f, 1.30f, 1.40f };
 
         const float randSize  = Random::Range(1.2f, 1.8f);
         const float randHP    = Random::Range(0.9f, 1.1f);

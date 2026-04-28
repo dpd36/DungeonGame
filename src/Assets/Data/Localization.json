@@ -22,7 +22,8 @@
 
     "monsters": {
       "003": "Goblin",
-      "005": "Skeleton"
+      "005": "Skeleton",
+      "007": "Mantis"
     },
 
     "treasure": {

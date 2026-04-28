@@ -99,6 +99,33 @@
       }
     },
 
+    "monster_007": {
+      "idle": {
+        "sprite": "Monsters/Mantis",
+        "frames": [0],
+        "frameTime": 0.15,
+        "loop": true
+      },
+      "walk": {
+        "sprite": "Monsters/Mantis",
+        "frames": [0, 1, 2, 3],
+        "frameTime": 0.08,
+        "loop": true
+      },
+      "attack": {
+        "sprite": "Monsters/Mantis",
+        "frames": [0, 1, 2, 3],
+        "frameTime": 0.07,
+        "loop": false
+      },
+      "death": {
+        "sprite": "Monsters/Mantis",
+        "frames": [0, 1, 2, 3],
+        "frameTime": 0.09,
+        "loop": false
+      }
+    },
+
     "treasure_001": {
       "idle": {
         "sprite": "Items/Gold",

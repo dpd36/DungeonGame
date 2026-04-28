@@ -1,0 +1,179 @@
+{
+  "name": "Mantis",
+  "spriteData": "src/Assets/Data/SpriteData/Monsters/Mantis/Mantis_Sprites.json",
+
+  "components": {
+    "Corpse": {
+      "spriteID": "Mantis",
+      "animation": "dead"
+    },
+
+    "Transform": {
+      "x": 0,
+      "y": 0
+    },
+
+    "Sprite": {
+      "defaultAnimation": "idle_south",
+      "scaleX": 2.0,
+      "scaleY": 2.0,
+      "rotation": 0.0,
+      "pivotX": 0.5,
+      "pivotY": 1.0,
+      "feetOffsetFromBottom": 16.0
+    },
+
+    "Physics": {
+      "vx": 0.0,
+      "vy": 0.0,
+      "speedBoost": 0.0,
+      "ax": 0.0,
+      "ay": 0.0,
+      "gravityEnabled": true,
+      "gravityScale": 20.0,
+      "damping": 0.95,
+      "isGrounded": false,
+      "mass": 0.8,
+      "friction": 0.98
+    },
+
+    "MovementStats": {
+      "walkSpeed": 1.35,
+      "runSpeed": 2.2,
+      "acceleration": 32.0,
+      "deceleration": 22.0,
+      "airControl": 0.5
+    },
+
+    "Collision": {
+      "width": 48.0,
+      "height": 84.0,
+      "offsetX": -24.0,
+      "offsetY": -4.0,
+      "isSolid": true
+    },
+
+    "CombatStats": {
+      "maxHealth": 60,
+      "health": 60,
+      "attackDamage": 12,
+      "attackCooldown": 1.85,
+      "attackTimer": 0.0,
+      "invincibilityTimer": 0.0,
+      "hurtCooldown": 0.0,
+      "invincibilityDuration": 0.75,
+      "hurtCooldownDuration": 0.20,
+      "combatIFrames": 0.60
+    },
+
+    "Health": {
+      "maxHP": 60,
+      "current": 60
+    },
+
+    "Hurtbox": {
+      "offsetX": -18.0,
+      "offsetY": -34.0,
+      "width": 36.0,
+      "height": 74.0,
+      "active": true,
+      "team": 1,
+      "disableTimer": 0.0,
+      "damageMultiplier": 1.0,
+      "staggerResistance": 0.0
+    },
+
+    "Hitbox": {
+      "offsetX": 20.0,
+      "offsetY": -34.0,
+      "width": 40.0,
+      "height": 28.0,
+      "damage": 12,
+      "knockbackX": 1.0,
+      "knockbackY": -0.2,
+      "knockbackStrength": 180.0,
+      "active": false,
+      "team": 1,
+      "lifetime": 0.0,
+      "activeStartFrame": 7,
+      "activeEndFrame": 11,
+      "hitstopOnHit": 0.03,
+      "hitCooldown": 0.15,
+      "singleHit": true
+    },
+
+    "Facing": {
+      "dir": "East",
+      "previousDir": "East",
+      "justChangedDirection": false,
+      "turnTimer": 0.0
+    },
+
+    "EnemyTag": {
+      "baseType": "Mantis",
+      "displayName": "Mantis"
+    },
+
+    "AIState": {
+      "state": "Idle",
+      "stateTimer": 0.0
+    },
+
+    "AIVision": {
+      "radius": 260.0,
+      "loseSightTime": 1.0,
+      "loseSightTimer": 0.0
+    },
+
+    "AIMemory": {
+      "alerted": false,
+      "lastKnownX": 0.0,
+      "lastKnownY": 0.0,
+      "timeSinceLastSeen": 0.0,
+      "maxMemoryTime": 1.5
+    },
+
+    "MovementMode": {
+      "mode": "Grounded"
+    },
+
+    "AIJump": {
+      "canJump": true,
+      "jumpCooldown": 0.95,
+      "minGapWidth": 24.0,
+      "maxGapWidth": 72.0,
+      "minJumpUpHeight": 16.0,
+      "maxJumpUpHeight": 112.0,
+      "minJumpDownHeight": 16.0,
+      "maxJumpDownHeight": 128.0,
+      "cooldownTimer": 0.0
+    },
+
+    "AIDropDown": {
+      "canDropDown": true
+    },
+
+    "AITarget": {
+      "target": 0
+    },
+
+    "AIPatrol": {
+      "waypoints": [
+        [0, 0],
+        [72, 0],
+        [72, -24],
+        [0, -24]
+      ],
+      "current": 0,
+      "waitTimer": 0.0
+    },
+
+    "Sound": {
+      "onHit": 9,
+      "onDeath": 10,
+      "onSpawn": 0,
+      "onPickup": 0,
+      "footstep": 0
+    }
+  }
+}
