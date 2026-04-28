@@ -169,6 +169,7 @@ namespace ECS
                     if (health.alive)
                     {
                         health.alive = false;
+                        health.justDied = true;
                 
                         if (components.Has<PlayerTag>(e) &&
                             components.Has<PlayerStateComponent>(e))
