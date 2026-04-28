@@ -3,6 +3,7 @@
 #include "Game/World/Spawner.h"
 #include "Game/World/SpawnRequest.h"
 #include "Game/World/Random.h"
+#include "Game/System/TreasureRegistry.h"
 
 #include "Engine/Core/Logging/Log.h"
 
@@ -51,45 +52,39 @@ namespace ECS
 
                 const auto& tr = components.Get<TransformComponent>(e);
 
-                // ------------------------------------------------------------
-                // V1 loot rules.
-                //
-                // Later this should move to TreasureRegistry.json.
-                // For now, this proves the full death → drop → pickup loop.
-                // ------------------------------------------------------------
-                if (enemy.baseType == "Goblin")
+                const auto* drops = Game::TreasureRegistry::GetDropsFor(enemy.baseType);
+                if (!drops)
                 {
-                    QueueGoldDrop(tr.x + GOLD_OFFSET_X,
-                                  tr.y + DROP_OFFSET_Y,
-                                  Random::Int(3, 8));
-
-                    if (Random::Chance(0.20f))
-                    {
-                        QueuePotionDrop(tr.x + POTION_OFFSET_X,
-                                        tr.y + DROP_OFFSET_Y);
-                    }
+                    health.justDied = false;
+                    return;
                 }
-                else if (enemy.baseType == "Skeleton")
+                
+                for (const auto& drop : *drops)
                 {
-                    QueueGoldDrop(tr.x + GOLD_OFFSET_X,
-                                  tr.y + DROP_OFFSET_Y,
-                                  Random::Int(5, 12));
-
-                    if (Random::Chance(0.10f))
-                    {
-                        QueuePotionDrop(tr.x + POTION_OFFSET_X,
-                                        tr.y + DROP_OFFSET_Y);
-                    }
+                    if (!Random::Chance(drop.chance))
+                        continue;
+                
+                    const int quantity =
+                        Random::Int(drop.minQuantity, drop.maxQuantity);
+                
+                    Game::SpawnRequest req{};
+                    req.entityId = drop.entityId;
+                    req.level = drop.entityId % 100;
+                    req.source = Game::SpawnSource::Direct;
+                
+                    req.useWorldPosition = true;
+                    req.worldX = tr.x + drop.offsetX;
+                    req.worldY = tr.y + drop.offsetY;
+                
+                    // quantity override comes next step
+                    // req.quantityOverride = quantity;
+                    (void)quantity;
+                
+                    m_spawner->QueueSpawn(req);
                 }
-                else
-                {
-                    QueueGoldDrop(tr.x + GOLD_OFFSET_X,
-                                  tr.y + DROP_OFFSET_Y,
-                                  Random::Int(1, 4));
-                }
-
+                
                 health.justDied = false;
-
+                
                 Log::Info("drop",
                           "Processed loot drops for enemy %d type=%s",
                           e.id,
