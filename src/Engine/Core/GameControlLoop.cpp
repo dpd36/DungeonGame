@@ -376,6 +376,7 @@ namespace Game
                 static_cast<float>(screenH));
         cameraSystem.SetCamera(&camera);
         cameraSystem.SetViewportSource(renderer);
+        cameraSystem.SetWorldSizePx(worldGrid.GetWorldWidthPx(), worldGrid.GetWorldHeightPx());
 
         auto& lightingSystem =
             systemManager.AddSystem<LightingSystem>(SystemOrder::Lighting);
@@ -1153,6 +1154,7 @@ namespace Game
             // so CameraSystem can keep using its pointer safely.
             cameraSystem->SetCamera(&camera);
             cameraSystem->SetViewportSource(renderer);
+            cameraSystem->SetWorldSizePx(worldGrid.GetWorldWidthPx(), worldGrid.GetWorldHeightPx());
         }
 
         if (auto* lightingSystem = systemManager.GetSystem<ECS::LightingSystem>())

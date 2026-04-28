@@ -46,9 +46,15 @@ namespace Game
 
         // ---------------------------------------------------------
         // Compute world + viewport sizes
+        // Use explicit world size (from WorldGrid) when available,
+        // otherwise fall back to the single tilemap dimensions.
         // ---------------------------------------------------------
-        const float worldW = m_tilemap->GetWidth()  * m_tilemap->GetTileWidth();
-        const float worldH = m_tilemap->GetHeight() * m_tilemap->GetTileHeight();
+        const float worldW = (m_worldWidthPx  > 0)
+            ? static_cast<float>(m_worldWidthPx)
+            : static_cast<float>(m_tilemap->GetWidth()  * m_tilemap->GetTileWidth());
+        const float worldH = (m_worldHeightPx > 0)
+            ? static_cast<float>(m_worldHeightPx)
+            : static_cast<float>(m_tilemap->GetHeight() * m_tilemap->GetTileHeight());
 
         const float viewW  = static_cast<float>(m_camera->GetViewportWidth());
         const float viewH  = static_cast<float>(m_camera->GetViewportHeight());

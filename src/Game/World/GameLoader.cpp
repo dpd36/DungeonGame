@@ -172,4 +172,188 @@ namespace Game
         return result;
     }
 
+    LoadedGame GameLoader::BuildHorizontalPairFromChunk(const ChunkTemplate& chunk)
+    {
+        const int biomeId = chunk.biomeId;
+        const int tilesetId = chunk.tilesetId;
+
+        if (!TilesetRegistry::Has(tilesetId))
+        {
+            Log::Error("GameLoader",
+                       "BuildHorizontalPairFromChunk: Missing tileset metadata for ID %d.",
+                       tilesetId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+
+        const Tileset& tileset = TilesetRegistry::GetMetadata(tilesetId);
+        if (!tileset.IsValid())
+        {
+            Log::Error("GameLoader",
+                       "BuildHorizontalPairFromChunk: Invalid tileset metadata for ID %d.",
+                       tilesetId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+
+        const int tileW = tileset.tileWidth;
+        const int tileH = tileset.tileHeight;
+
+        Tilemap leftMap = chunk.BuildTilemap(tileW, tileH);
+        leftMap.tilesetId = tilesetId;
+
+        const int chunkWidthPx  = leftMap.GetWidth() * tileW;
+        const int chunkHeightPx = leftMap.GetHeight() * tileH;
+
+        WorldGrid grid;
+        grid.Initialize(2, 1, chunkWidthPx, chunkHeightPx);
+
+        {
+            Tilemap leftCopy = leftMap;
+            grid.SetChunk(0, 0, std::move(leftCopy));
+
+            Tilemap rightCopy = leftMap;
+            grid.SetChunk(1, 0, std::move(rightCopy));
+        }
+
+        LoadedGame result(std::move(leftMap), std::move(grid));
+        result.globalBackdropId = GetGlobalBackdropIdForBiome(biomeId);
+
+        for (const auto& s : chunk.directSpawns)
+        {
+            SpawnRequest req;
+            req.entityId = s.entityId;
+            req.level    = s.entityId % 100;
+            req.source   = SpawnSource::Direct;
+            req.gridX    = s.x;
+            req.gridY    = s.y;
+            result.pendingSpawns.push_back(req);
+        }
+
+        return result;
+    }
+
+    LoadedGame GameLoader::BuildHorizontalChainFromChunks(const std::vector<const ChunkTemplate*>& chunks,
+                                                          int spawnChunkIndex)
+    {
+        if (chunks.empty() || !chunks[0])
+        {
+            Log::Error("GameLoader",
+                       "BuildHorizontalChainFromChunks: Empty chunk chain.");
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+
+        const ChunkTemplate& firstChunk = *chunks[0];
+        const int biomeId = firstChunk.biomeId;
+
+        if (spawnChunkIndex < 0 ||
+            spawnChunkIndex >= static_cast<int>(chunks.size()) ||
+            !chunks[spawnChunkIndex])
+        {
+            spawnChunkIndex = 0;
+        }
+
+        if (!TilesetRegistry::Has(firstChunk.tilesetId))
+        {
+            Log::Error("GameLoader",
+                       "BuildHorizontalChainFromChunks: Missing tileset metadata for ID %d.",
+                       firstChunk.tilesetId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+
+        const Tileset& firstTileset = TilesetRegistry::GetMetadata(firstChunk.tilesetId);
+        if (!firstTileset.IsValid())
+        {
+            Log::Error("GameLoader",
+                       "BuildHorizontalChainFromChunks: Invalid tileset metadata for ID %d.",
+                       firstChunk.tilesetId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+
+        const int baseTileW = firstTileset.tileWidth;
+        const int baseTileH = firstTileset.tileHeight;
+        Tilemap leadMap = firstChunk.BuildTilemap(baseTileW, baseTileH);
+        leadMap.tilesetId = firstChunk.tilesetId;
+
+        const int chunkWidthPx = leadMap.GetWidth() * baseTileW;
+        const int chunkHeightPx = leadMap.GetHeight() * baseTileH;
+
+        WorldGrid grid;
+        grid.Initialize(static_cast<int>(chunks.size()), 1, chunkWidthPx, chunkHeightPx);
+
+        for (int i = 0; i < static_cast<int>(chunks.size()); ++i)
+        {
+            const ChunkTemplate* c = chunks[i];
+            if (!c)
+            {
+                Log::Error("GameLoader",
+                           "BuildHorizontalChainFromChunks: Null chunk at index %d.",
+                           i);
+                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+            }
+
+            if (!TilesetRegistry::Has(c->tilesetId))
+            {
+                Log::Error("GameLoader",
+                           "BuildHorizontalChainFromChunks: Missing tileset metadata for ID %d (index %d).",
+                           c->tilesetId,
+                           i);
+                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+            }
+
+            const Tileset& t = TilesetRegistry::GetMetadata(c->tilesetId);
+            if (!t.IsValid())
+            {
+                Log::Error("GameLoader",
+                           "BuildHorizontalChainFromChunks: Invalid tileset metadata for ID %d (index %d).",
+                           c->tilesetId,
+                           i);
+                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+            }
+
+            Tilemap map = c->BuildTilemap(t.tileWidth, t.tileHeight);
+            map.tilesetId = c->tilesetId;
+
+            const int thisChunkWidthPx = map.GetWidth() * t.tileWidth;
+            const int thisChunkHeightPx = map.GetHeight() * t.tileHeight;
+
+            if (thisChunkWidthPx != chunkWidthPx || thisChunkHeightPx != chunkHeightPx)
+            {
+                Log::Error("GameLoader",
+                           "BuildHorizontalChainFromChunks: Chunk size mismatch at index %d.",
+                           i);
+                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+            }
+
+            grid.SetChunk(i, 0, std::move(map));
+        }
+
+        LoadedGame result(std::move(leadMap), std::move(grid));
+        result.globalBackdropId = GetGlobalBackdropIdForBiome(biomeId);
+
+        const int chunkTileWidth = leadMap.GetWidth();
+
+        // Spawn authored entities for every chunk in the chain, but keep the
+        // player spawn bound to the selected chunk index.
+        for (int chunkIndex = 0; chunkIndex < static_cast<int>(chunks.size()); ++chunkIndex)
+        {
+            const ChunkTemplate& sourceChunk = *chunks[chunkIndex];
+
+            for (const auto& s : sourceChunk.directSpawns)
+            {
+                const bool isPlayerEntity = (s.entityId == 1001000);
+                if (isPlayerEntity && chunkIndex != spawnChunkIndex)
+                    continue;
+
+                SpawnRequest req;
+                req.entityId = s.entityId;
+                req.level = s.entityId % 100;
+                req.source = SpawnSource::Direct;
+                req.gridX = s.x + (chunkIndex * chunkTileWidth);
+                req.gridY = s.y;
+                result.pendingSpawns.push_back(req);
+            }
+        }
+
+        return result;
+    }
+
 } // namespace Game

@@ -66,6 +66,13 @@ namespace Game
         int layer    = 3;   ///< Canonical entity layer (must be 3)
     };
 
+    struct TransitionMarker
+    {
+        std::string type;
+        int x = 0;
+        int y = 0;
+    };
+
     /**
      * @brief Data‑only template describing a reusable chunk of world geometry.
      */
@@ -117,6 +124,12 @@ namespace Game
         // Explicit PMMMXX spawns
         // ---------------------------------------------------------------------
         std::vector<DirectSpawn> directSpawns;
+
+        // ---------------------------------------------------------------------
+        // Authored chunk transition markers
+        // ---------------------------------------------------------------------
+        std::vector<TransitionMarker> exits;
+        std::vector<TransitionMarker> entrances;
 
         // ---------------------------------------------------------------------
         // Tile Access

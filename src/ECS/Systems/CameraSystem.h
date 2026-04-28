@@ -57,6 +57,8 @@ namespace Game
 
         void SetViewportSource(Engine::Renderer* r) { m_renderer = r; }
 
+        void SetWorldSizePx(int w, int h) { m_worldWidthPx = w; m_worldHeightPx = h; }
+
         /**
          * @brief Called once per frame by the GameControlLoop.
          *
@@ -73,6 +75,8 @@ namespace Game
         Engine::Renderer* m_renderer = nullptr;
         float    m_screenWidth;
         float    m_screenHeight;
+        int      m_worldWidthPx  = 0;
+        int      m_worldHeightPx = 0;
 
     };
 } // namespace Game

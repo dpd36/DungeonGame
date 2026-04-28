@@ -46,6 +46,8 @@ public:
     // World‑space chunk lookup
     Tilemap*       GetChunkAtWorld(int worldX, int worldY) noexcept;
     const Tilemap* GetChunkAtWorld(int worldX, int worldY) const noexcept;
+    bool GetChunkCoordsAtWorld(int worldX, int worldY,
+                               int& outChunkX, int& outChunkY) const noexcept;
 
     int GetChunkCountX() const noexcept { return m_chunksX; }
     int GetChunkCountY() const noexcept { return m_chunksY; }

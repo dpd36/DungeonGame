@@ -12,6 +12,9 @@
 
 #include "Game/World/Generation/LevelGenerator.h"
 
+#include <array>
+#include <vector>
+
 int main(int argc, char* argv[])
 {
     // ---------------------------------------------------------
@@ -66,16 +69,23 @@ int main(int argc, char* argv[])
     // ---------------------------------------------------------
     Game::GameLoader loader;
 
-    int testChunkId = 901002; // TODO: externalize this later
-    const Game::ChunkTemplate* chunkPtr = Game::ChunkRegistry::GetById(testChunkId);
+    const std::array<int, 4> chainChunkIds = {901031, 901032, 901033, 901034};
+    std::vector<const Game::ChunkTemplate*> chainChunks;
+    chainChunks.reserve(chainChunkIds.size());
 
-    if (!chunkPtr)
+    for (int chunkId : chainChunkIds)
     {
-        Log::Error("Main", "Chunk ID %d not found in registry", testChunkId);
-        return -1;
+        const Game::ChunkTemplate* chunk = Game::ChunkRegistry::GetById(chunkId);
+        if (!chunk)
+        {
+            Log::Error("Main", "Chunk ID %d not found in registry", chunkId);
+            return -1;
+        }
+        chainChunks.push_back(chunk);
     }
 
-    Game::LoadedGame loaded = loader.BuildFromChunk(*chunkPtr);
+    constexpr int spawnChunkIndex = 1; // Spawn in second chunk (0-based index)
+    Game::LoadedGame loaded = loader.BuildHorizontalChainFromChunks(chainChunks, spawnChunkIndex);
 
     // ---------------------------------------------------------
     // GAME CONTROL LOOP
@@ -92,7 +102,7 @@ int main(int argc, char* argv[])
     // player starts a new game after returning to the main menu.
     game.SetWorldFactory([&]() -> Game::LoadedGame
     {
-        return loader.BuildFromChunk(*chunkPtr);
+        return loader.BuildHorizontalChainFromChunks(chainChunks, spawnChunkIndex);
     });
 
     // ---------------------------------------------------------

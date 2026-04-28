@@ -61,6 +61,47 @@
       "description": "Wide camera scroll test room chunk"
     },
 
+      "901031": {
+      "name": "test_room_camera_scroll1",
+      "biome": "Dungeon",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/testroom_01.json",
+      "tilesetPath": "src/Assets/Tilesets/test_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/test_tilesheet_01.json",
+      "description": "Wide camera scroll test room chunk"
+    },
+
+      "901032": {
+      "name": "test_room_camera_scroll2",
+      "biome": "Dungeon",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/testroom_02.json",
+      "tilesetPath": "src/Assets/Tilesets/test_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/test_tilesheet_01.json",
+      "description": "Wide camera scroll test room chunk"
+    },
+
+      "901033": {
+      "name": "test_room_camera_scroll3",
+      "biome": "Dungeon",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/testroom_03.json",
+      "tilesetPath": "src/Assets/Tilesets/test_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/test_tilesheet_01.json",
+      "description": "Wide camera scroll test room chunk"
+    },
+
+      "901034": {
+      "name": "test_room_camera_scroll4",
+      "biome": "Dungeon",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/testroom_04.json",
+      "tilesetPath": "src/Assets/Tilesets/test_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/test_tilesheet_01.json",
+      "description": "Wide camera scroll test room chunk"
+    },
+
+
     "902001": {
       "name": "forest_room_basic",
       "biome": "Forest",

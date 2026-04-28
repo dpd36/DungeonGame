@@ -46,6 +46,8 @@ namespace Game
 class Tilemap
 {
 public:
+    using TransitionMarker = Game::TransitionMarker;
+
     struct Layer
     {
         std::string name;
@@ -81,6 +83,8 @@ public:
         worldY = other.worldY;
 
         tilesetId = other.tilesetId;
+        exits = other.exits;
+        entrances = other.entrances;
 
         m_layers = other.m_layers;
 
@@ -105,6 +109,12 @@ public:
     // Tileset reference (numeric ID assigned by ChunkTemplate)
     // -------------------------------------------------------------------------
     int tilesetId = 0;
+
+    // -------------------------------------------------------------------------
+    // Authored chunk transition markers
+    // -------------------------------------------------------------------------
+    std::vector<TransitionMarker> exits;
+    std::vector<TransitionMarker> entrances;
 
     // -------------------------------------------------------------------------
     // Layer management
