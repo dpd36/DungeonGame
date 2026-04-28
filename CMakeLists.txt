@@ -82,6 +82,8 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/NetworkSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsMovementSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsPostSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PickupSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PotionUseSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/RendererSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/SoftSeparationSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CorpseSystem.cpp

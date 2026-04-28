@@ -84,6 +84,7 @@ namespace ECS
         bool prevDashHeld  = input.dashHeld;
         bool prevPauseHeld = input.pauseHeld;
         bool prevAttackHeld  = input.attackHeld; 
+        bool prevUsePotionHeld = input.usePotionHeld;
 
  if (g_gameplayInputBlocked)
         {
@@ -99,6 +100,8 @@ namespace ECS
             input.interact = false;
             input.pauseHeld = false;
             input.pausePressed = false;
+            input.usePotionHeld = false;
+            input.usePotionPressed = false;
             return;
             // Clears gameplay intent while blocked, which prevents stuck inputs
             // when the console/UI is open and avoids leaking old actions.
@@ -126,6 +129,7 @@ namespace ECS
             keys[SDL_SCANCODE_C] ||
             keys[SDL_SCANCODE_K];
         bool interact   = keys[SDL_SCANCODE_E];
+        bool usePotionHeld = keys[SDL_SCANCODE_Q];
         bool pauseHeld  = keys[SDL_SCANCODE_ESCAPE];
 
         // Edge detection
@@ -133,6 +137,7 @@ namespace ECS
         bool dashPressed  = (!prevDashHeld  && dashHeld);
         bool pausePressed = (!prevPauseHeld && pauseHeld);
         bool attackPressed = (!prevAttackHeld  && attackHeld); 
+        bool usePotionPressed = (!prevUsePotionHeld && usePotionHeld);
 
         // ------------------------------------------------------------
         // Write final values
@@ -151,6 +156,8 @@ namespace ECS
         input.attackPressed = attackPressed; 
 
         input.interact    = interact;
+        input.usePotionHeld = usePotionHeld;
+        input.usePotionPressed = usePotionPressed;
 
         input.pauseHeld   = pauseHeld;
         input.pausePressed = pausePressed;
