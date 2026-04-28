@@ -19,6 +19,7 @@
 #include "ECS/Components/InputComponent.h"
 #include "ECS/Components/InventoryComponent.h"
 #include "ECS/Components/PlayerTag.h"
+#include "ECS/Components/PotionUseRequestComponent.h"
 
 namespace ECS
 {
@@ -36,6 +37,10 @@ namespace ECS
 
     private:
         static bool TryUsePotion(InventoryComponent& inventory,
-                                 HealthComponent& health);
+                    HealthComponent& health);
+
+        static bool TryUsePotionTier(InventoryComponent& inventory,
+                    HealthComponent& health,
+                    PotionTier tier);
     };
 }

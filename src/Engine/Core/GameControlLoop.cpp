@@ -238,6 +238,7 @@
 #include "Game/World/EntityLoader.h"
 #include "ECS/Components/PlayerTag.h"
 #include "ECS/Components/InventoryComponent.h"
+#include "ECS/Components/PotionUseRequestComponent.h"
 
 #include "Engine/Core/Logging/Log.h"
 #include "Engine/Rendering/TextureManager.h"
@@ -744,6 +745,37 @@ namespace Game
                     );
 
                     return data;
+                };
+
+                inventory->m_onUsePotion = [this](ECS::PotionTier tier)
+                {
+                    g_ComponentManager.ForEach<ECS::PlayerTag>(
+                        [&](ECS::Entity e, ECS::PlayerTag& tag)
+                        {
+                            if (!tag.isLocal)
+                                return;
+
+                            if (!g_EntityRegistry.IsAlive(e))
+                                return;
+
+                            ECS::PotionUseRequestComponent request{};
+                            request.tier = tier;
+
+                            if (g_ComponentManager.Has<ECS::PotionUseRequestComponent>(e))
+                            {
+                                auto& existing =
+                                    g_ComponentManager.Get<ECS::PotionUseRequestComponent>(e);
+                                existing.tier = tier;
+                            }
+                            else
+                            {
+                                g_ComponentManager.Add(e, request);
+                            }
+
+                            uiManagerInstance->PopScreen();
+                            ExitUIMode();
+                        }
+                    );
                 };
 
                 inventory->m_onClose = [this]

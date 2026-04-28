@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Game/UI/UIScreen.h"
+#include "ECS/Components/PotionUseRequestComponent.h"
 
 #include <functional>
 #include <string>
@@ -40,4 +41,9 @@ public:
 
     std::function<void()> m_onClose;
     std::function<InventoryViewData()> m_getInventoryData;
+    std::function<void(ECS::PotionTier)> m_onUsePotion;
+
+
+private:
+    int m_selectedPotionRow = 0;
 };
