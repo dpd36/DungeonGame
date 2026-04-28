@@ -15,10 +15,12 @@ static constexpr int k_numSizes  = 3;
 static constexpr int k_numDiffs  = 4;
 static constexpr int k_numBiomes = 3;
 static constexpr int k_contentH  = 600;
+static constexpr int k_contentH   = 650;
 
 static constexpr const char* k_sizeLabels [k_numSizes]  = { "Small",  "Medium",  "Large"   };
 static constexpr const char* k_diffLabels [k_numDiffs]  = { "Easy",   "Normal",  "Hard",   "Nightmare" };
 static constexpr const char* k_biomeLabels[k_numBiomes] = { "Cave",   "Forest",  "Dungeon" };
+static constexpr const char* k_classLabels[k_numClasses] = { "Knight", "Rogue" };
 
 // ============================================================================
 // Constructor / Destructor
@@ -73,6 +75,10 @@ void ScreenNewGameWorld::Confirm()
 // ============================================================================
 void ScreenNewGameWorld::OnInput(ECS::UIInputSystem* inputSystem)
 {
+    // Suppress button navigation while a dropdown is consuming keyboard input.
+    if (m_sizeDropdownOpen || m_diffDropdownOpen || m_biomeDropdownOpen)
+        return;
+
     UIScreen::OnInput(inputSystem);
 }
 
@@ -322,6 +328,18 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
             }
         }
 
+        // ---- Player Class radio buttons ----
+        for (int i = 0; i < k_numClasses; ++i)
+        {
+            const SDL_Rect& r = m_classRadioRects[i];
+            if (r.w > 0 && mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h)
+            {
+                m_options.playerClassIndex = i;
+                CloseAllDropdowns();
+                return true;
+            }
+        }
+
         // Close any open dropdown when clicking elsewhere
         if (m_sizeDropdownOpen || m_diffDropdownOpen || m_biomeDropdownOpen)
         {
@@ -441,6 +459,22 @@ void ScreenNewGameWorld::OnRender(Game::RendererSystem* rendererSystem)
     const int seedY = viewportTopY + 310 - m_scrollY;
     rendererSystem->DrawTextCentered("default", "Seed: Random",
         { 0, seedY, screenW, dropBH }, { 120, 120, 120, 255 });
+
+    // ---- Player Class (radio buttons) ----
+    const int classY   = viewportTopY + 390 - m_scrollY;
+    const int radioW   = 110;
+    const int radioGap = 8;
+    rendererSystem->DrawTextCentered("default", "Player Class",
+        { lblX, classY, lblW, dropBH }, labelColor);
+    for (int i = 0; i < k_numClasses; ++i)
+    {
+        m_classRadioRects[i] = { dropX + i * (radioW + radioGap), classY, radioW, dropBH };
+        const SDL_Rect& r = m_classRadioRects[i];
+        const bool sel = (m_options.playerClassIndex == i);
+        rendererSystem->DrawFilledRect(r, sel ? SDL_Color{70, 100, 160, 255} : SDL_Color{50, 50, 70, 255});
+        rendererSystem->DrawRect(r,      sel ? SDL_Color{160, 200, 255, 255} : SDL_Color{160, 160, 200, 255});
+        rendererSystem->DrawTextCentered("default", k_classLabels[i], r, { 220, 220, 220, 255 });
+    }
 
     // ---- Open dropdown option list (rendered last — covers other bars) ----
     auto renderOptions = [&](const SDL_Rect& bar, const char* const* labels, int count,
