@@ -29,6 +29,14 @@ namespace Game
 
 using json = nlohmann::json;
 
+namespace
+{
+    int GetBaseEntityId(int id)
+    {
+        return (id / 100) * 100;
+    }
+}
+
 bool EntityDataIndex::Load(const std::string& path)
 {
     entriesById.clear();
@@ -100,6 +108,14 @@ const EntityDataEntry* EntityDataIndex::Get(const std::string& name) const
 const EntityDataEntry* EntityDataIndex::GetById(int id) const
 {
     auto it = entriesById.find(id);
+    if (it != entriesById.end())
+        return &it->second;
+
+    const int baseId = GetBaseEntityId(id);
+    if (baseId == id)
+        return nullptr;
+
+    it = entriesById.find(baseId);
     return (it != entriesById.end()) ? &it->second : nullptr;
 }
 
