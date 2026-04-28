@@ -93,6 +93,24 @@ public:
      * ----------------------------------------------------------------------
      */
     LoadedGame BuildFromChunk(const ChunkTemplate& chunk);
+
+    /**
+     * @brief Build a minimal 2x1 test world using the same chunk twice.
+     *
+     * The left chunk carries the authored direct spawns, including the player.
+     * The right chunk is geometry-only so the test does not spawn a second player.
+     */
+    LoadedGame BuildHorizontalPairFromChunk(const ChunkTemplate& chunk);
+
+    /**
+     * @brief Build a deterministic 1xN world from an ordered chunk list.
+     *
+     * Chunks are placed left-to-right in the same order as the input vector.
+     * Direct spawns are taken from the first chunk only to avoid duplicate player
+     * entities during startup testing.
+     */
+    LoadedGame BuildHorizontalChainFromChunks(const std::vector<const ChunkTemplate*>& chunks,
+                                              int spawnChunkIndex = 0);
 };
 
 } // namespace Game

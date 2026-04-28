@@ -116,6 +116,27 @@ ChunkTemplate ChunkTemplate::FromJson(const json& j)
         }
     }
 
+    auto loadMarkers = [](const json& arr, std::vector<TransitionMarker>& out)
+    {
+        for (const auto& marker : arr)
+        {
+            if (!marker.is_object())
+                continue;
+
+            TransitionMarker tm;
+            tm.type = marker.value("type", "");
+            tm.x = marker.value("x", 0);
+            tm.y = marker.value("y", 0);
+            out.push_back(std::move(tm));
+        }
+    };
+
+    if (j.contains("exits") && j["exits"].is_array())
+        loadMarkers(j["exits"], ct.exits);
+
+    if (j.contains("entrances") && j["entrances"].is_array())
+        loadMarkers(j["entrances"], ct.entrances);
+
     return ct;
 }
 
@@ -216,6 +237,32 @@ std::string ChunkTemplate::Validate() const
         }
     }
 
+    auto markersInBounds = [&](const std::vector<TransitionMarker>& markers,
+                               const char* label) -> std::string
+    {
+        for (const auto& marker : markers)
+        {
+            if (marker.type.empty())
+                return std::string(label) + " marker missing type";
+
+            if (marker.x < 0 || marker.x >= width ||
+                marker.y < 0 || marker.y >= height)
+            {
+                return std::string(label) + " marker out of bounds: (" +
+                       std::to_string(marker.x) + ", " +
+                       std::to_string(marker.y) + ")";
+            }
+        }
+
+        return "";
+    };
+
+    if (const std::string err = markersInBounds(exits, "Exit"); !err.empty())
+        return err;
+
+    if (const std::string err = markersInBounds(entrances, "Entrance"); !err.empty())
+        return err;
+
     return ""; // valid
 }
 
@@ -272,6 +319,26 @@ std::string ChunkTemplate::ToDebugString() const
         }
     }
 
+    if (!exits.empty())
+    {
+        out << "Exits:\n";
+        for (const auto& marker : exits)
+        {
+            out << "  " << marker.type
+                << " at (" << marker.x << ", " << marker.y << ")\n";
+        }
+    }
+
+    if (!entrances.empty())
+    {
+        out << "Entrances:\n";
+        for (const auto& marker : entrances)
+        {
+            out << "  " << marker.type
+                << " at (" << marker.x << ", " << marker.y << ")\n";
+        }
+    }
+
     return out.str();
 }
 
@@ -283,6 +350,8 @@ Tilemap ChunkTemplate::BuildTilemap(int tileWidth, int tileHeight) const
     Tilemap map(width, height, tileWidth, tileHeight);
     map.tilesetId = tilesetId;
     map.LoadLayersFromTemplate(layers);
+    map.exits = exits;
+    map.entrances = entrances;
     return map;
 }
 

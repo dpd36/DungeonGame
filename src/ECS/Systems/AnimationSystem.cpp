@@ -91,11 +91,14 @@ namespace ECS
                 Game::SpriteSheet& sheetRef = it->second;
 
                 // ---------------------------------------------------------------------
-                // Load correct SpriteSheet when animation changes
+                // Resolve active sheet every tick.
+                // SpriteComponent can be moved inside component storage, which can
+                // invalidate pointers into its internal animation map.
                 // ---------------------------------------------------------------------
+                sprite.sheet = &sheetRef;
+
                 if (sprite.currentAnimation != sprite.lastAnimation)
                 {
-                    sprite.sheet         = &sheetRef;
                     sprite.currentFrame  = 0;
                     sprite.frameTimer    = 0.0f;
                     sprite.lastAnimation = sprite.currentAnimation;

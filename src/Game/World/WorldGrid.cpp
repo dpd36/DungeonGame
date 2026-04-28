@@ -153,30 +153,54 @@ namespace Game
     // -----------------------------------------------------------------------------
     Tilemap* WorldGrid::GetChunkAtWorld(int worldX, int worldY) noexcept
     {
-        if (worldX < 0 || worldY < 0 ||
-            worldX >= m_worldWidthPx || worldY >= m_worldHeightPx)
-        {
+        int cx = 0;
+        int cy = 0;
+        if (!GetChunkCoordsAtWorld(worldX, worldY, cx, cy))
             return nullptr;
-        }
-
-        const int cx = worldX / m_chunkWidthPx;
-        const int cy = worldY / m_chunkHeightPx;
 
         return GetChunk(cx, cy);
     }
 
     const Tilemap* WorldGrid::GetChunkAtWorld(int worldX, int worldY) const noexcept
     {
-        if (worldX < 0 || worldY < 0 ||
-            worldX >= m_worldWidthPx || worldY >= m_worldHeightPx)
-        {
+        int cx = 0;
+        int cy = 0;
+        if (!GetChunkCoordsAtWorld(worldX, worldY, cx, cy))
             return nullptr;
-        }
-
-        const int cx = worldX / m_chunkWidthPx;
-        const int cy = worldY / m_chunkHeightPx;
 
         return GetChunk(cx, cy);
+    }
+
+    bool WorldGrid::GetChunkCoordsAtWorld(int worldX, int worldY,
+                                          int& outChunkX, int& outChunkY) const noexcept
+    {
+        if (worldX < 0 || worldY < 0)
+            return false;
+
+        for (int cy = 0; cy < m_chunksY; ++cy)
+        {
+            for (int cx = 0; cx < m_chunksX; ++cx)
+            {
+                const Tilemap* chunk = GetChunk(cx, cy);
+                if (!chunk)
+                    continue;
+
+                const int left = chunk->worldX;
+                const int top = chunk->worldY;
+                const int right = left + chunk->GetWidth() * chunk->GetTileWidth();
+                const int bottom = top + chunk->GetHeight() * chunk->GetTileHeight();
+
+                if (worldX >= left && worldX < right &&
+                    worldY >= top && worldY < bottom)
+                {
+                    outChunkX = cx;
+                    outChunkY = cy;
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // -----------------------------------------------------------------------------
@@ -185,14 +209,13 @@ namespace Game
     int WorldGrid::GetTileIDAtWorld(std::size_t layerIndex,
                                     int worldX, int worldY) const noexcept
     {
-        if (worldX < 0 || worldY < 0 ||
-            worldX >= m_worldWidthPx || worldY >= m_worldHeightPx)
-        {
+        if (worldX < 0 || worldY < 0)
             return -1;
-        }
 
-        const int cx = worldX / m_chunkWidthPx;
-        const int cy = worldY / m_chunkHeightPx;
+        int cx = 0;
+        int cy = 0;
+        if (!GetChunkCoordsAtWorld(worldX, worldY, cx, cy))
+            return -1;
 
         const Tilemap* chunk = GetChunk(cx, cy);
         if (!chunk)

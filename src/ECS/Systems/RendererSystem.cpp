@@ -118,13 +118,38 @@ namespace Game
                     const float screenFeetX = transform.x - parallaxCamLeft;
                     const float screenFeetY = transform.y - parallaxCamTop;
 
+                    if (sprite.currentFrame < 0 ||
+                        sprite.currentFrame >= static_cast<int>(sheet->frames.size()))
+                    {
+                        overlay.LogError("renderer",
+                            "Entity " + std::to_string(e.id) +
+                            " has out-of-range currentFrame.");
+                        return;
+                    }
+
                     // Source rect
                     const int frameIndex = sheet->frames[sprite.currentFrame];
 
                     int texW = 0, texH = 0;
                     SDL_QueryTexture(sheet->texture, nullptr, nullptr, &texW, &texH);
 
+                    if (sheet->frameWidth <= 0 || sheet->frameHeight <= 0 || texW <= 0)
+                    {
+                        overlay.LogError("renderer",
+                            "Entity " + std::to_string(e.id) +
+                            " has invalid texture/frame dimensions.");
+                        return;
+                    }
+
                     const int columns = texW / sheet->frameWidth;
+
+                    if (columns <= 0)
+                    {
+                        overlay.LogError("renderer",
+                            "Entity " + std::to_string(e.id) +
+                            " has invalid frame column count.");
+                        return;
+                    }
 
                     SDL_Rect src{
                         (frameIndex % columns) * sheet->frameWidth,
