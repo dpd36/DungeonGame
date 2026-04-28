@@ -228,6 +228,7 @@
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
 #include "Game/UI/ScreenNewGameWorld.h"
+#include "Game/UI/CreditsMenu.h"
 #include "Game/UI/PauseMenuScreen.h"
 #include "Game/UI/SettingsMenuScreen.h"
 #include "Game/UI/ConfirmationDialogScreen.h"
@@ -487,7 +488,9 @@ namespace Game
 
         mainMenu->m_onCredits = [this]
         {
-            Log::Info("GameLoop", "[GameLoop] Credits selected — no credits screen yet");
+            auto credits = std::make_shared<CreditsMenu>();
+            credits->m_onBack = [this]{ uiManagerInstance->PopScreen(); };
+            uiManagerInstance->PushScreen(credits);
         };
 
         mainMenu->m_onExit = [this]
@@ -918,7 +921,9 @@ namespace Game
 
                         mainMenu->m_onCredits = [this]
                         {
-                            Log::Info("GameLoop", "[GameLoop] Credits selected — no credits screen yet");
+                            auto credits = std::make_shared<CreditsMenu>();
+                            credits->m_onBack = [this]{ uiManagerInstance->PopScreen(); };
+                            uiManagerInstance->PushScreen(credits);
                         };
 
                         mainMenu->m_onExit = [this]
