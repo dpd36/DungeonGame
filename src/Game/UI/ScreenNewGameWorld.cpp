@@ -401,7 +401,7 @@ void ScreenNewGameWorld::OnRender(Game::RendererSystem* rendererSystem)
         const int backX     = startX + startBtnW + gap;
 
         AddButton(std::make_shared<MenuUIButton>(
-            "Start Game",
+            "Create World",
             SDL_Rect{ startX, btnY, startBtnW, 40 },
             [this]{ Confirm(); },
             SDL_Color{ 50, 120, 50, 220 },
