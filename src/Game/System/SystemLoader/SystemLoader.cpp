@@ -58,6 +58,7 @@
 #include "Game/System/SystemLoader/LoadBackdrops.h"
 #include "Game/System/SystemLoader/LoadAudioResources.h"
 #include "Game/System/SystemLoader/LoadTreasureRegistry.h"
+#include "Game/System/SystemLoader/LoadInventoryItemDisplayRegistry.h"
 
 #include "Engine/Audio/AudioManager.h"
 #include "Engine/Rendering/TextureManager.h"
@@ -142,6 +143,17 @@ namespace Game
         {
             Log::Error("SystemLoader",
                     "Failed to load treasure registry from '%s'",
+                    dataRoot.c_str());
+            return false;
+        }
+
+        // ---------------------------------------------------------------------
+        // 2c. Inventory item display metadata
+        // ---------------------------------------------------------------------
+        if (!LoadInventoryItemDisplayRegistry(dataRoot))
+        {
+            Log::Error("SystemLoader",
+                    "Failed to load inventory item display registry from '%s'",
                     dataRoot.c_str());
             return false;
         }
