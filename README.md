@@ -357,3 +357,316 @@ For the next sprint, We will focus on deeper engine modernization and preparing 
   - Begin documenting the ECS migration and subsystem boundaries
 
 These steps will move the engine toward a scalable, maintainable architecture suitable for larger gameplay features in future sprints.
+
+
+
+## Sprint 3 Summary 
+
+## Sprint 3 Contributions
+
+---
+
+- **Dayton Deatherage:** During sprint 3, I implemented a full enemy and AI system overhaul, including the skeleton enemy, modular AI components, and a refactored AISystem with universal AI support. I also developed and refined combat systems**, including hitboxes, knockback, attack timing, and the full death pipeline, while improving collision handling through separation logic, push-aside mechanics, and X-axis resolution. In addition, I built a complete lighting system, including the runtime lightmap, light sources, rendering integration, torches, and a debug overlay. I enhanced visual systems with parallax backgrounds, tileset updates, and asset tuning, and contributed to overall engine stability by fixing crashes and ensuring consistent behavior following the ECS migration.
+
+  - Jira Task: SCRUM-308: Implement Skeleton Enemy in the Engine
+    - [SCRUM-308](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-308), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-308-implement-skeleton-enemy-in-th)
+
+  - Jira Task: SCRUM-309: Add Knockback Animation State Triggered by Combat
+    - [SCRUM-309](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-309), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-309-add-knockback-animation-state-)
+
+  - Jira Task: SCRUM-310: Add Skeleton Combat Hitboxes
+    - [SCRUM-310](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-310), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-310-add-skeleton-combat-hitboxes)
+
+  - Jira Task: SCRUM-311: Implement Skeleton Behavior Tree
+    - [SCRUM-311](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-311), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-311-implement-skeleton-behavior-tr)
+
+  - Jira Task: SCRUM-315: Implement AIMemoryComponent
+    - [SCRUM-315](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-315), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-315-implement-aimemorycomponent)
+
+  - Jira Task: SCRUM-316: Implement AIBlockComponent
+    - [SCRUM-316](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-316), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-316-implement-aiblockcomponent)
+
+  - Jira Task: SCRUM-317: Implement AIRangedComponent
+    - [SCRUM-317](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-317), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-317-implement-airangedcomponent)
+
+  - Jira Task: SCRUM-318: Implement AIJumpComponent
+    - [SCRUM-318](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-318), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-318-implement-aijumpcomponent)
+
+  - Jira Task: SCRUM-319: Implement MovementModeComponent (Flying / Hovering)
+    - [SCRUM-319](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-319), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-319-implement-movementmodecomponen)
+
+  - Jira Task: SCRUM-320: Update AISystem to Use New Components
+    - [SCRUM-320](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-320), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-320-update-aisystem-to-use-new-com)
+
+  - Jira Task: SCRUM-321: Migrate Goblin to Universal AI
+    - [SCRUM-321](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-321), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-321-migrate-goblin-to-universal-ai)
+
+  - Jira Task: SCRUM-322: Migrate Skeleton to Universal AI
+    - [SCRUM-322](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-322), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-322-migrate-skeleton-to-universal-)
+
+  - Jira Task: SCRUM-323: Update AnimationSystem to Read AIState
+    - [SCRUM-323](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-323), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-328-aisystem-refactor-into-dedicat)
+
+  - Jira Task: SCRUM-324: Update MonsterFactory for AI 2.0
+    - [SCRUM-324](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-324), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-324-update-monsterfactory-for-ai-2)
+
+  - Jira Task: SCRUM-326: AI Drop‑Down Navigation Component
+    - [SCRUM-326](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-326), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-326-ai-drop%E2%80%91down-navigation-compon)
+
+  - Jira Task: SCRUM-327: Block Timing & Animation Readability Pass
+    - [SCRUM-327](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-327), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-327-block-timing-animation-readabi)
+
+  - Jira Task: SCRUM-328: AISystem Refactor Into Dedicated Subsystems
+    - [SCRUM-328](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-328), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-328-aisystem-refactor-into-dedicat)
+
+  - Jira Task: SCRUM-217: Create Per‑Biome Tileset Data (PNG + Chunk Templates)
+    - [SCRUM-217](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-217), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-217-create-per%E2%80%91biome-tileset-data-)
+
+  - Jira Task: SCRUM-298: Rearrange cave tile set png to more closely follow desert and forest
+    - [SCRUM-298](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-298), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/src/SCRUM-298-rearrange-cave-tile-set-png-to/)
+
+  - Jira Task: SCRUM-197: Fix Player–Monster Collision to Resolve Only on X‑Axis
+    - [SCRUM-197](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-197), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-197-fix-player%E2%80%93monster-collision-t)
+
+  - Jira Task: SCRUM-223: Fix Player Attack System (Hitbox/Timing/Collision Integration)
+    - [SCRUM-223](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-223), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-223-fix-player-attack-system-hitbo)
+
+  - Jira Task: SCRUM-199: Implement Full Death Pipeline (CorpseSystem + Death Animations)
+    - [SCRUM-199](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-199), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-199-implement-full-death-pipeline-)
+
+  - Jira Task: SCRUM-191: Document and fix any crashes, infinite loops, or inconsistent outputs post ECS migration
+    - [SCRUM-191](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-191), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-191-document-and-fix-any-crashes-i)
+
+  - Jira Task: SCRUM-331: Implement AI enemy separation system to prevent stacking and pushing
+    - [SCRUM-331](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-331), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-331-implement-ai-enemy-separation-)
+
+  - Jira Task: SCRUM-337: Add Lighting Debug Overlay
+    - [SCRUM-337](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-337), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-337-add-lighting-debug-overlay)
+
+  - Jira Task: SCRUM-336: Add Static Torch Entity Support
+    - [SCRUM-336](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-336), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-336-add-static-torch-entity-suppor)
+
+  - Jira Task: SCRUM-231: Add Player Torch Light
+    - [SCRUM-231](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-231), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-231-add-player-torch-light)
+
+  - Jira Task: SCRUM-230: Apply Lightmap Values During Tile Rendering
+    - [SCRUM-230](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-230), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-230-apply-lightmap-values-during-t)
+
+  - Jira Task: SCRUM-221: Implement LightingSystem to Populate Lightmap
+    - [SCRUM-221](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-221), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-221-implement-lightingsystem-to-po)
+
+  - Jira Task: SCRUM-220: Add LightSourceComponent
+    - [SCRUM-220](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-220), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-220-add-lightsourcecomponent)
+
+  - Jira Task: SCRUM-219: Add Runtime Lightmap Grid
+    - [SCRUM-219](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-219), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-219-add-runtime-lightmap-grid)
+
+  - Jira Task: SCRUM-344: Update assets for backdrop & visual tuning
+    - [SCRUM-344](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-344), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-344-update-assets-for-backdrop)
+
+  - Jira Task: SCRUM-214: Layered parallax backdrop system
+    - [SCRUM-214](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-214), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-214-add-per-chunk-or-layered-backg)
+
+  - Jira Task: SCRUM-224: Implement Mass‑Based Horizontal Push‑Aside When Entities Fall Onto Each Other
+    - [SCRUM-224](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-224), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-224-implement-mass%E2%80%91based-horizonta)
+
+  - Jira Task: SCRUM-345: Implement Mass‑Based Horizontal Push‑Aside When Entities Fall Onto Each Other
+    - [SCRUM-345](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-345), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-345-fix-tile-edge-collision-inaccu)
+
+  - Jira Task: SCRUM-347: Implement HUD v1 player health bar
+    - [SCRUM-347](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-347), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-347-implement-hud-v1-player-health)
+
+  - Jira Task: SCRUM-349: Implement Enemy Loot Drops Using Data-Driven Drop Tables
+    - [SCRUM-349](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-348), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-349-implement-enemy-loot-drops-usi)
+
+  - Jira Task: SCRUM-348: Implement player inventory, pickup collection, and potion use foundation
+    - [SCRUM-348](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-349), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-348-implement-player-inventory-pic)
+
+  - Jira Task: SCRUM-351: Add Potion Tier Items and Tiered Healing Drops
+    - [SCRUM-351](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-351), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-351-add-potion-tier-items-and-tier)
+
+  - Jira Task: SCRUM-350: Support Loot Quantity Overrides on Spawned Pickups
+    - [SCRUM-351](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-350), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-350-support-loot-quantity-override)
+
+  - Jira Task: SCRUM-353: Add Inventory Potion Selection and Targeted Use
+    - [SCRUM-353](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-353), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-353-add-inventory-potion-selection)
+
+  - Jira Task: SCRUM-352: Implement Inventory Screen for Viewing Gold and Potions
+    - [SCRUM-352](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-352), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-352-scrum-359-implement-inventory-)
+
+  - Jira Task: SCRUM-354: Add Inventory Slot Grid and Item Icon Presentation
+    - [SCRUM-354](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-354), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-354-add-inventory-slot-grid-and-it)
+
+  - Jira Task: SCRUM-355: Enemy Stacking With Soft AI Separation System
+    - [SCRUM-355](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-355), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-355-enemy-stacking-with-soft-ai-se)
+
+  - Jira Task: SCRUM-357: Polish: remove one entity
+    - [SCRUM-357](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-357), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-357-polish-remove-one-entity)
+
+    ---
+
+---
+- **Conan – Sprint 3 Contributions
+#### Completed Jira Tasks
+#### SCRUM‑356 – Fix Camera Focus on Player
+- Implemented camera follow stabilization and corrected focus logic.
+- Ensured camera centers on player consistently across world transitions.
+- Improved viewport behavior during movement and scene load.
+
+#### SCRUM‑238 – Define Unified Layer Schema in EntityDataIndex.json
+- Added canonical `layers` block to EntityDataIndex.json.
+- Defined layer IDs, order, type, visibility, parallax, and collision masks.
+- Implemented schema validation in SystemLoader.
+- Exposed LayerRegistry for RendererSystem, TilemapSystem, and EntitySystem.
+- Removed all subsystem‑specific layer definitions.
+
+#### SCRUM‑226 – Add Chest Entity (Loot, Interaction, Drops)
+- Added chest entity template to entities.json.
+- Implemented closed → opened animation flow.
+- Added interaction component (“Press E to open”).
+- Implemented loot table logic (common/rare/boss).
+- Added chest SFX and state persistence.
+- Integrated chest spawning into boss death and world node generator.
+
+#### SCRUM‑225 – Implement World Creation Using Existing Systems
+- Integrated NewGameOptions into world generation pipeline.
+- Connected GameLoader → LevelGenerator → WorldGrid → Tilemap → Collision.
+- Implemented biome selection, seed‑based deterministic generation, and world size logic.
+- Added autosave for new world creation.
+- Ensured player spawns correctly and world loads without errors.
+
+#### Camera & Renderer Stabilization
+- Fixed viewport synchronization between CameraSystem and RendererSystem.
+- Corrected system wiring in GameControlLoop.
+- Removed redundant viewport logic from legacy code paths.
+- Ensured stable camera behavior and consistent world rendering.
+
+#### Component & Entity Initialization Fixes
+- Updated PhysicsComponent and SpriteComponent to match corrected ECS architecture.
+- Centralized entity registration in SpawnConductor.
+- Cleaned up main.cpp to remove redundant initialization.
+- Corrected initialization order in GameControlLoop for deterministic startup.
+
+#### SCRUM‑236 – JSON Schema & Tilemap Adjustments
+- Updated test_room_basic.json to correct layer ordering and tile definitions.
+- Ensured compatibility with current engine layer model.
+- Fixed temporary schema issues to allow stable world loading.
+
+#### SCRUM‑314 – Create AI_SYSTEM_DESIGN.md
+- Authored full AI subsystem design document.
+- Defined architecture, responsibilities, and integration points.
+- Established foundation for future AI tasks.
+
+#### AUDIO_DESIGN.md – Audio Subsystem Design Document
+- Authored complete audio subsystem architecture document.
+- Defined playback, resource loading, volume control, muting, and future extensions.
+- Ensured ECS‑aligned, deterministic audio design.
+
+#### SCRUM‑240 – Update Room JSON & Entity Definitions to Reference Layer IDs Only
+- Removed all layer definitions from room files.
+- Updated tile layers and entities to reference canonical layer IDs.
+- Added validation in SystemLoader for missing/invalid layer references.
+
+#### RendererSystem & TilemapSystem Refactor – Use LayerRegistry
+- Removed all hard‑coded layer arrays.
+- Integrated LayerRegistry for deterministic rendering order.
+- Unified tile and entity rendering pipeline.
+- Added support for debug layers and parallax flags.
+
+---
+
+### Summary of Work
+- Major architectural contributions across rendering, ECS, world generation, and JSON schema.
+- Authored multiple subsystem design documents (AI, Audio).
+- Implemented new gameplay entity (Chest) with full interaction + loot pipeline.
+- Stabilized camera, renderer, and initialization order.
+- Completed foundational layer‑system refactor across engine.
+
+---
+
+- **Jira:** https://cs3398-io-s26.atlassian.net/browse/SCRUM-356  
+- **Commits:**  
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/9d14bd3842860ad895f9a519d863863b66ad6337
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/8fcf1f70eb83d9926021b5d268a8064469ef40ac
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/2d600e33321c778941a29b4debfb913e278bcd4e
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b83091546d924501e7e35503687926868219d5e6
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/0a8874accce1bbc81f6c68fbaba74ab7ac346ecf
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e3aebe9bd77d89e52bbe18f07ef1fd25b6ccc4b3
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b0561a914e111140be419a8f2e04397ab8cfbc55
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/1bbf4b5a0e20291964acc9c86519b1e9b2eb4516
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e5984f827c377736acca20614f653c4ab9ecf72e
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/2429ef0c1fd35c513341f66534dec6951af65ed8
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/92e80061a80252c4bb83cf76e500d65a35810f6a
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/eb69623420b4346cf095ce657fc0e58a74c1f202
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/6b234ab499dacae2ddcba3f5c5b86b55e8eeddbc
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/997ee90a517c2f2cc4e27185374ac1ca8364fc0e
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/998e24ce875160fbc320dcf2cfcda6b886d5952a
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/99025a7a28db698604c3a41ddfc962cdc2f7d157
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e49bd8004a3e3a1f78f0bb8fea13063d94adefa8
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/8b5f318fa6aa221d1292056dbf690e211dd49a1a
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e8068c921041d77f21b538c7f73f8bf3a86a8563
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/639415504578ac79b18de0f004bc05e72339ff9b
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/676c7346cde8dc406e34294a087ecaad1cdc1f00
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e634fc5e4c8be43d2828dea4a795a3b380d8577e
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/bc0af2f3d199296ad7d93412eee550b5ad534fef
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/c32e04737140b070208769d2d28cedfcbb98b3ad
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/8ab520669ca970ab0d374610b3b72323a644af20
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/3e5b6cd6b944e7182427584bd577f2f5f2558a46
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b988f0b225aacf39145dac427ea4502dde75f135
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/2f3cbf3e56f84b8b65fc19c7dd08bb5e6ffc4b03
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/467fb098e2d581bebfd63d5d3510c1c7b91883ff
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/7d208ef1c9c9151931190575295fdd4312f0da60
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/9c20f469b462452c456c440804d9c1ec317bf1db
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/8ec152700d119ab884aa61a01649b27ac22f1404
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e7c5a2d2c381f4c9c8d0426ea29a8e402b3138d9
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/925964f9d2fd76ce64abdad7c0b5dfe467f47141
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/225823023a2f1dc1466304a0cc12be01b8665ddb
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/c71a50c6e0a5dd8ec0600e859dc1239f328507d3
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/9cef0880831ecb9fb7c79e61e903c676edb25bac
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/361707cd896891431285a2dd1365e1ae2361348e
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/3261d9acb7e4d2e3120fca14e44d90649c3a1a55
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/ce649b2eee98acb948ecddf5a3efb9d3057bcbeb
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/47039c1eb6a3258b311b0a4110e3f093734a6dde
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/a17daac1912a605fc2e67c2a6e2485ff2c5fb954
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/714938ed806902a9474dd111ead556b157e9d9fe
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/503cc50b39c54667f06d2f2dd44e0b9579f5a421
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/f4abe24fbbdd6571a0ad477527d462c6230f3837
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/8b3cdd7a4a0d1a1b507f63c7d376183f85b91c0d
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/5db2f873a139e16f72ce65723c9487e5eca08203
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/3284450eb1e28369a54d093cf387b7f48285043e
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/b843a2c24c988ee6cc7061c0222c9a9d9fa35f92
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/2e119266ff1cb5a97f0002af9daea98e2123e34a
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/8341248b2c313d8c963a3c4494c9a9b83291cc4d
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/8db6ae702ddb976bf50bd68d4e2031c18841f735
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/5f150c77e329dec63e20da488b9ce5c9640c9dde
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/c32663edfdbb0c0f33ec52b508963ca9749ae9f2
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/f5a009101d048fe110018d57b75d77ae428e3e45
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/915a5474370b5bbc7a8e5698f28b824f9c8c1425
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/6c6fc38f16f57c72cadf45583a35df5b3cf7751d
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/916dfb7e2a585bd521ebb02d6a6043e6544ebb06
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/4b3dae1fabd1e0b4c9500c8c59e6aeb687b63530
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/e9c9d910df5b46fa115cbf2f581f7ed7a0d34908
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/80f65fa4e4ae52baef3fff1519c43fa24d4e910c
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/f9f19b8be6fbed8b6136e42f1376657c931bc622
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/fae67bcfc48992012a16ab90655c24887a3d705e
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/2d1522984388d0021e7f74db223134cc433f3ca1
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/0049740a00fc0d1eba1cc7f45e294e13f506cf0d
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/2cb495d79837884e81669c7abe7a2c5f84886ee4
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/9f7521683266c18b22eb738b891d163ed5d3de28
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/d0311f95c865984409940cad47a824f2e609ffb8
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/f9a49313ff748d9d13cd4a1fd4c60e5dc0e7efd6
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/470355e5af38a58e095a1422ae55ce2e14be40fd
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/1a489bb8c44dd621cb5ae2f13463ed6fbe457d58
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/3f3d3e054f1781597d5dd965e36d8cba5b2b7e8f
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/07437e692d4ff32d5681d83df78a48263a3b027c
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/5c819c668b0d658b2deedd32e9e54ac5ec117815
+  - https://bitbucket.org/cs3398-io-s26/dungeongame/commits/28b01961181c73cd6ed896fc503cc9f0378bec80
+
+---
+
+### Next Steps for Sprint 4
+- Integrate Create New World UI (SCRUM‑198) with world‑generation pipeline.
+- Expand AI subsystem using AI_SYSTEM_DESIGN.md as blueprint.
+- Implement audio playback system based on AUDIO_DESIGN.md.
+- Add additional interactables and refine loot tables.
+- Continue refactoring remaining systems to use unified LayerRegistry.
