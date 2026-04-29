@@ -17,6 +17,7 @@ namespace Game
     class TileRenderer;
     class BackdropRenderer;
     class Lightmap;
+    class RoomGraph;
 
     /**
      * ============================================================================
@@ -91,6 +92,7 @@ namespace Game
         void SetRenderer(Engine::Renderer* r)      { m_renderer = r; }
         void SetCamera(Engine::Camera* c)          { m_camera = c; }
         void SetWorld(WorldGrid* w)                { m_world = w; }
+        void SetRoomGraph(RoomGraph* graph)        { m_roomGraph = graph; }
         void SetTileRenderer(TileRenderer* tr);
         void SetLightmap(const Lightmap* lightmap);
         void SetBackdropRenderer(BackdropRenderer* br) { m_backdropRenderer = br; }
@@ -138,6 +140,7 @@ namespace Game
         Engine::Renderer* m_renderer     = nullptr;
         Engine::Camera*   m_camera       = nullptr;
         WorldGrid*        m_world        = nullptr;
+        RoomGraph*        m_roomGraph   = nullptr;
         TileRenderer*     m_tileRenderer = nullptr;
         BackdropRenderer* m_backdropRenderer = nullptr;
         const Lightmap*   m_lightmap = nullptr;

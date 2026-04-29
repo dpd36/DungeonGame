@@ -41,6 +41,8 @@
 #include "Engine/Rendering/BackdropRenderer.h"
 
 #include "Game/World/WorldGrid.h"
+#include "Game/World/RoomGraph.h"
+#include "Game/World/WorldNode.h"
 #include "Game/World/Lightmap.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
 
@@ -48,6 +50,8 @@
 #include "ECS/Components/TransformComponent.h"
 
 #include "Engine/DebugSystem/DebugOverlay.h"
+
+#include <algorithm>
 
 #include <SDL2/SDL.h>
 
@@ -364,14 +368,52 @@ namespace Game
             // -------------------------------------------------------------
             if (layerInfo.type == "Tile")
             {
-                m_tileRenderer->RenderTileLayer(
-                    *m_world,
-                    layerInfo.id,
-                    static_cast<int>(camLeft),
-                    static_cast<int>(camTop),
-                    parallaxX,
-                    parallaxY
-                );
+                const Tilemap* activeMap = nullptr;
+            
+                if (m_roomGraph && !m_roomGraph->IsEmpty())
+                {
+                    const WorldNode* activeNode = m_roomGraph->GetActiveNode();
+            
+                    if (activeNode)
+                    {
+                        const int tileW = activeNode->widthTiles > 0 && m_world
+                            ? m_world->GetWorldWidthPx() / std::max(1, m_world->GetChunkCountX()) / activeNode->widthTiles
+                            : 16;
+                        
+                        const int tileH = activeNode->heightTiles > 0 && m_world
+                            ? m_world->GetWorldHeightPx() / std::max(1, m_world->GetChunkCountY()) / activeNode->heightTiles
+                            : 16;
+                        
+                        activeMap = m_world->GetTilemapAtWorld(
+                            activeNode->worldTileX * tileW,
+                            activeNode->worldTileY * tileH
+                    );
+                    }
+                }
+            
+                if (activeMap)
+                {
+                    m_tileRenderer->RenderTileLayer(
+                        *activeMap,
+                        layerInfo.id,
+                        static_cast<int>(camLeft),
+                        static_cast<int>(camTop),
+                        parallaxX,
+                        parallaxY
+                    );
+                }
+                else
+                {
+                    m_tileRenderer->RenderTileLayer(
+                        *m_world,
+                        layerInfo.id,
+                        static_cast<int>(camLeft),
+                        static_cast<int>(camTop),
+                        parallaxX,
+                        parallaxY
+                    );
+                }
+            
                 continue;
             }
 

@@ -405,6 +405,7 @@ namespace Game
         rendererSystem.SetCamera(&camera);
         rendererSystem.SetRenderer(renderer);
         rendererSystem.SetWorld(&worldGrid);
+        rendererSystem.SetRoomGraph(&roomGraph);
         rendererSystem.SetTileRenderer(renderer->GetTileRenderer());
         rendererSystem.SetLightmap(&runtimeLightmap);
         rendererSystem.SetBackdropRenderer(renderer->GetBackdropRenderer());
@@ -1100,6 +1101,8 @@ namespace Game
 
         if (auto* rendererSystem = systemManager.GetSystem<Game::RendererSystem>())
         {
+            rendererSystem->SetWorld(&worldGrid);
+            rendererSystem->SetRoomGraph(&roomGraph);
             rendererSystem->SetLightmap(&runtimeLightmap);
         }
 
@@ -1222,6 +1225,7 @@ namespace Game
             cameraSystem->SetCamera(&camera);
             cameraSystem->SetViewportSource(renderer);
             cameraSystem->SetWorldSizePx(worldGrid.GetWorldWidthPx(), worldGrid.GetWorldHeightPx());
+            cameraSystem->SetRoomGraph(&roomGraph);
         }
 
         if (auto* lightingSystem = systemManager.GetSystem<ECS::LightingSystem>())
@@ -1234,6 +1238,7 @@ namespace Game
             rendererSystem->SetCamera(&camera);
             rendererSystem->SetRenderer(renderer);
             rendererSystem->SetWorld(&worldGrid);
+            rendererSystem->SetRoomGraph(&roomGraph);
             rendererSystem->SetTileRenderer(renderer ? renderer->GetTileRenderer() : nullptr);
             rendererSystem->SetLightmap(&runtimeLightmap);
             rendererSystem->SetBackdropRenderer(renderer ? renderer->GetBackdropRenderer() : nullptr);
