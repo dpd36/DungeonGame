@@ -456,22 +456,42 @@ namespace Game
         // ------------------------------------------------------------------------
         auto mainMenu = std::make_shared<MainMenuScreen>("Main Menu");
 
-        mainMenu->m_onStartGame = [this]
-        {
-            auto newGameScreen = std::make_shared<ScreenNewGameWorld>();
-            newGameScreen->m_onBack = [this]
-            {
-                uiManagerInstance->PopScreen();
-            };
-            newGameScreen->m_onConfirm = [this](const NewGameOptions& /*opts*/)
-            {
-                uiManagerInstance->PopScreen(); // pop ScreenNewGameWorld
-                uiManagerInstance->PopScreen(); // pop main menu
-                ExitUIMode();
-            };
-            uiManagerInstance->PushScreen(newGameScreen);
-        };
+       mainMenu->m_onStartGame = [this]
+{
+    auto newGameScreen = std::make_shared<ScreenNewGameWorld>();
 
+    // Load the saved/default options into the Create New World screen.
+    // This helps the UI remember the last settings loaded by SystemLoader.
+    if (g_SystemLoader)
+    {
+        newGameScreen->m_options = g_SystemLoader->GetCachedNewGameOptions();
+    }
+
+    newGameScreen->m_onBack = [this]
+    {
+        uiManagerInstance->PopScreen();
+    };
+
+    newGameScreen->m_onConfirm = [this](const Game::NewGameOptions& opts)
+    {
+        // Save the selected options to NewGameOptions.json.
+        // SystemLoader owns JSON I/O so the UI stays decoupled from files.
+        if (g_SystemLoader)
+        {
+            g_SystemLoader->SaveNewGameOptions(opts);
+        }
+
+        uiManagerInstance->PopScreen(); // pop ScreenNewGameWorld
+        uiManagerInstance->PopScreen(); // pop main menu
+
+        // TODO SCRUM-198:
+        // This should call GameLoader::LoadNewGame(opts) through the world factory.
+        // I need GameControlLoop.h and main.cpp to wire this correctly.
+        ExitUIMode();
+    };
+
+    uiManagerInstance->PushScreen(newGameScreen);
+};
         mainMenu->m_onSettings = [this]
         {
             auto settings = std::make_shared<SettingsMenuScreen>();
@@ -887,23 +907,41 @@ namespace Game
                         // Re-push main menu after world reset.
                         auto mainMenu = std::make_shared<MainMenuScreen>("Main Menu");
 
-                        mainMenu->m_onStartGame = [this]
-                        {
-                            auto newGameScreen = std::make_shared<ScreenNewGameWorld>();
-                            newGameScreen->m_onBack = [this]
-                            {
-                                uiManagerInstance->PopScreen();
-                            };
-                            newGameScreen->m_onConfirm = [this](const NewGameOptions& /*opts*/)
-                            {
-                                uiManagerInstance->PopScreen(); // pop ScreenNewGameWorld
-                                uiManagerInstance->PopScreen(); // pop main menu
-                                if (m_worldFactory)
-                                    LoadWorld(m_worldFactory());
-                                ExitUIMode();
-                            };
-                            uiManagerInstance->PushScreen(newGameScreen);
-                        };
+                mainMenu->m_onStartGame = [this]
+{
+    auto newGameScreen = std::make_shared<ScreenNewGameWorld>();
+
+    // Load saved/default options again after returning to main menu.
+    if (g_SystemLoader)
+    {
+        newGameScreen->m_options = g_SystemLoader->GetCachedNewGameOptions();
+    }
+
+    newGameScreen->m_onBack = [this]
+    {
+        uiManagerInstance->PopScreen();
+    };
+
+    newGameScreen->m_onConfirm = [this](const Game::NewGameOptions& opts)
+    {
+        // Save user selections before creating the world.
+        if (g_SystemLoader)
+        {
+            g_SystemLoader->SaveNewGameOptions(opts);
+        }
+
+        uiManagerInstance->PopScreen(); // pop ScreenNewGameWorld
+        uiManagerInstance->PopScreen(); // pop main menu
+
+        // This is where LoadWorld should receive GameLoader::LoadNewGame(opts).
+        if (m_worldFactory)
+            LoadWorld(m_worldFactory());
+
+        ExitUIMode();
+    };
+
+    uiManagerInstance->PushScreen(newGameScreen);
+};
 
                         mainMenu->m_onSettings = [this]
                         {
