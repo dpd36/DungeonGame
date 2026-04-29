@@ -328,7 +328,13 @@ namespace Game
 
         LoadedGame result(std::move(leadMap), std::move(grid));
         result.globalBackdropId = GetGlobalBackdropIdForBiome(biomeId);
-
+        
+        if (!result.roomGraph.BuildHorizontalChainFromChunks(chunks))
+        {
+            Log::Error("GameLoader",
+                       "BuildHorizontalChainFromChunks: Failed to build RoomGraph.");
+        }
+        
         const int chunkTileWidth = leadMap.GetWidth();
 
         // Spawn authored entities for every chunk in the chain, but keep the

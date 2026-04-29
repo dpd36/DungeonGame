@@ -48,6 +48,7 @@
 #include "Engine/Physics/TilemapCollision.h"
 #include "Game/World/SpawnRequest.h"
 #include "Game/System/NewGameOptions.h"
+#include "Game/World/RoomGraph.h"
 
 namespace Game
 {
@@ -61,6 +62,7 @@ struct LoadedGame
 {
     Tilemap tilemap;
     WorldGrid worldGrid;
+    RoomGraph roomGraph;
     std::unique_ptr<TilemapCollision> collisionOracle;
 
     // Scene / biome backdrop
