@@ -355,5 +355,23 @@ namespace Game
 
         return result;
     }
+        LoadedGame GameLoader::LoadNewGame(const NewGameOptions& opts)
+    {
+        // Receives fully validated options from SystemLoader/UI.
+        // Future generation tasks can use opts.biomes, opts.worldSize,
+        // opts.difficulty, opts.playerType, and opts.seed here.
+        Log::Info("GameLoader",
+                  "LoadNewGame: worldSize=%s difficulty=%s playerType=%s seed=%d biomeCount=%zu",
+                  opts.worldSize.c_str(),
+                  opts.difficulty.c_str(),
+                  opts.playerType.c_str(),
+                  opts.seed,
+                  opts.biomes.size());
+
+        // Temporary safe fallback:
+        // keep existing world-loading behavior until procedural generation
+        // is wired directly to NewGameOptions.
+        return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+    }
 
 } // namespace Game
