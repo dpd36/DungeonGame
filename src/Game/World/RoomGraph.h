@@ -1,0 +1,67 @@
+#pragma once
+
+/**
+ * ============================================================================
+ * @file RoomGraph.h
+ * @brief Runtime graph of connected world room nodes.
+ * ============================================================================
+ */
+
+#include "Game/World/WorldNode.h"
+
+#include <optional>
+#include <unordered_map>
+#include <vector>
+
+namespace Game
+{
+    struct RoomGraphEdge
+    {
+        int fromNodeId = 0;
+        int toNodeId = 0;
+
+        WorldDirection direction = WorldDirection::None;
+
+        int fromExitIndex = -1;
+        int toEntranceIndex = -1;
+    };
+
+    class RoomGraph
+    {
+    public:
+        void Clear();
+
+        bool AddNode(const WorldNode& node);
+
+        bool AddConnection(int fromNodeId,
+                           int toNodeId,
+                           WorldDirection direction,
+                           int fromExitIndex,
+                           int toEntranceIndex);
+
+        WorldNode* GetNode(int nodeId);
+        const WorldNode* GetNode(int nodeId) const;
+
+        const std::vector<WorldNode>& GetNodes() const { return m_nodes; }
+        const std::vector<RoomGraphEdge>& GetEdges() const { return m_edges; }
+
+        bool SetActiveNode(int nodeId);
+        int GetActiveNodeId() const { return m_activeNodeId; }
+
+        WorldNode* GetActiveNode();
+        const WorldNode* GetActiveNode() const;
+
+        std::vector<RoomGraphEdge> GetConnectionsFrom(int nodeId) const;
+        std::vector<RoomGraphEdge> GetConnectionsTo(int nodeId) const;
+
+        bool IsEmpty() const { return m_nodes.empty(); }
+
+    private:
+        std::vector<WorldNode> m_nodes;
+        std::vector<RoomGraphEdge> m_edges;
+
+        std::unordered_map<int, std::size_t> m_nodeLookup;
+
+        int m_activeNodeId = 0;
+    };
+}

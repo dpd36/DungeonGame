@@ -124,6 +124,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/World/WorldGrid.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TileMetadataRegistry.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/RoomGraph.cpp
 
     # Game/UI
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
