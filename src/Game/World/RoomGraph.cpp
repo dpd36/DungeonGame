@@ -73,8 +73,7 @@ namespace Game
     }
 
     bool RoomGraph::BuildHorizontalChainFromChunks(
-        const std::vector<const ChunkTemplate*>& chunks
-    )
+        const std::vector<const ChunkTemplate*>& chunks)
     {
         Clear();
     
@@ -87,6 +86,7 @@ namespace Game
     
         int currentWorldTileX = 0;
         int currentWorldTileY = 0;
+        int previousChunkWidth = 0;
     
         for (int i = 0; i < static_cast<int>(chunks.size()); ++i)
         {
@@ -102,6 +102,18 @@ namespace Game
     
             const int nodeId = i + 1;
     
+            // -----------------------------------------------------------------
+            // Placement must mirror GameLoader horizontal chain slot placement
+            // -----------------------------------------------------------------
+            if (i == 0)
+            {
+                currentWorldTileX = 0;
+            }
+            else
+            {
+                currentWorldTileX += previousChunkWidth;
+            }
+    
             WorldNode node = WorldNode::FromChunkTemplate(
                 nodeId,
                 *chunk,
@@ -114,22 +126,18 @@ namespace Game
     
             if (i > 0)
             {
-                const WorldNode* prev = GetNode(nodeId - 1);
-                const WorldNode* curr = GetNode(nodeId);
-    
-                if (!prev || !curr)
+                if (!AddConnection(
+                        nodeId - 1,
+                        nodeId,
+                        WorldDirection::Right,
+                        0,
+                        0))
+                {
                     return false;
-    
-                AddConnection(
-                    prev->nodeId,
-                    curr->nodeId,
-                    WorldDirection::Right,
-                    0,
-                    0
-                );
+                }
             }
     
-            currentWorldTileX += chunk->width;
+            previousChunkWidth = chunk->width;
         }
     
         SetActiveNode(1);
