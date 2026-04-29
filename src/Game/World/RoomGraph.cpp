@@ -1,4 +1,4 @@
-#include "Game/World/RoomGraph.h"
+#include "RoomGraph.h"
 
 #include "Engine/Core/Logging/Log.h"
 
@@ -69,6 +69,70 @@ namespace Game
         edge.toEntranceIndex = toEntranceIndex;
 
         m_edges.push_back(edge);
+        return true;
+    }
+
+    bool RoomGraph::BuildHorizontalChainFromChunks(
+        const std::vector<const ChunkTemplate*>& chunks
+    )
+    {
+        Clear();
+    
+        if (chunks.empty())
+        {
+            Log::Error("RoomGraph",
+                       "BuildHorizontalChainFromChunks received empty chunk list.");
+            return false;
+        }
+    
+        int currentWorldTileX = 0;
+        int currentWorldTileY = 0;
+    
+        for (int i = 0; i < static_cast<int>(chunks.size()); ++i)
+        {
+            const ChunkTemplate* chunk = chunks[i];
+    
+            if (!chunk)
+            {
+                Log::Error("RoomGraph",
+                           "Null chunk at index %d.",
+                           i);
+                return false;
+            }
+    
+            const int nodeId = i + 1;
+    
+            WorldNode node = WorldNode::FromChunkTemplate(
+                nodeId,
+                *chunk,
+                currentWorldTileX,
+                currentWorldTileY
+            );
+    
+            if (!AddNode(node))
+                return false;
+    
+            if (i > 0)
+            {
+                const WorldNode* prev = GetNode(nodeId - 1);
+                const WorldNode* curr = GetNode(nodeId);
+    
+                if (!prev || !curr)
+                    return false;
+    
+                AddConnection(
+                    prev->nodeId,
+                    curr->nodeId,
+                    WorldDirection::Right,
+                    0,
+                    0
+                );
+            }
+    
+            currentWorldTileX += chunk->width;
+        }
+    
+        SetActiveNode(1);
         return true;
     }
 

@@ -39,6 +39,9 @@ namespace Game
                            int fromExitIndex,
                            int toEntranceIndex);
 
+        bool BuildHorizontalChainFromChunks(
+                            const std::vector<const ChunkTemplate*>& chunks);
+
         WorldNode* GetNode(int nodeId);
         const WorldNode* GetNode(int nodeId) const;
 
