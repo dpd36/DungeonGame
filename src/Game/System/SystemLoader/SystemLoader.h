@@ -65,6 +65,7 @@
 #include "Game/System/SystemLoader/LoadEntityTemplates.h"
 #include "Game/System/SystemLoader/LoadSceneLayers.h"
 #include "Game/System/EntityDataEntry.h"
+#include "Game/System/NewGameOptions.h"
 
 namespace Engine
 {
@@ -113,6 +114,22 @@ namespace Game
          * @return true if all fonts loaded successfully.
          */
         bool LoadFonts(Engine::FontSystem& fontSystem);
+                /**
+         * Loads NewGameOptions.json from Assets/Data.
+         * Missing or invalid data is replaced with safe defaults.
+         */
+        NewGameOptions LoadNewGameOptions();
+
+        /**
+         * Saves the latest New Game UI selections to Assets/Data/NewGameOptions.json.
+         * SystemLoader owns this JSON write to keep file I/O centralized.
+         */
+        void SaveNewGameOptions(const NewGameOptions& opts);
+
+        /**
+         * Returns the options loaded during startup.
+         */
+        const NewGameOptions& GetCachedNewGameOptions() const { return cachedNewGameOptions; }
 
         // ---------------------------------------------------------------------
         // Saving operations (SystemLoader is the only subsystem allowed to write)
@@ -152,8 +169,11 @@ namespace Game
         std::string registryRoot;
         std::string layerSchemaRoot;
         std::string backdropRegistryRoot;
+        // Cached at startup so the New Game screen can start from saved/default values.
+        NewGameOptions cachedNewGameOptions;
 
         // Preloaded entityConfig JSON templates
         std::unordered_map<int, json> entityTemplates;
+
     };
 } // namespace Game
