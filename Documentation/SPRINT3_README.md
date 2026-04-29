@@ -111,4 +111,34 @@
   - Jira Task: SCRUM-345: Implement Mass‑Based Horizontal Push‑Aside When Entities Fall Onto Each Other
     - [SCRUM-345](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-345), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-345-fix-tile-edge-collision-inaccu)
 
+  - Jira Task: SCRUM-347: Implement HUD v1 player health bar
+    - [SCRUM-347](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-347), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-347-implement-hud-v1-player-health)
+
+  - Jira Task: SCRUM-349: Implement Enemy Loot Drops Using Data-Driven Drop Tables
+    - [SCRUM-349](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-348), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-349-implement-enemy-loot-drops-usi)
+
+  - Jira Task: SCRUM-348: Implement player inventory, pickup collection, and potion use foundation
+    - [SCRUM-348](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-349), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-348-implement-player-inventory-pic)
+
+  - Jira Task: SCRUM-351: Add Potion Tier Items and Tiered Healing Drops
+    - [SCRUM-351](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-351), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-351-add-potion-tier-items-and-tier)
+
+  - Jira Task: SCRUM-350: Support Loot Quantity Overrides on Spawned Pickups
+    - [SCRUM-351](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-350), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-350-support-loot-quantity-override)
+
+  - Jira Task: SCRUM-353: Add Inventory Potion Selection and Targeted Use
+    - [SCRUM-353](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-353), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-353-add-inventory-potion-selection)
+
+  - Jira Task: SCRUM-352: Implement Inventory Screen for Viewing Gold and Potions
+    - [SCRUM-352](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-352), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-352-scrum-359-implement-inventory-)
+
+  - Jira Task: SCRUM-354: Add Inventory Slot Grid and Item Icon Presentation
+    - [SCRUM-354](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-354), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-354-add-inventory-slot-grid-and-it)
+
+  - Jira Task: SCRUM-355: Enemy Stacking With Soft AI Separation System
+    - [SCRUM-355](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-355), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-355-enemy-stacking-with-soft-ai-se)
+
+  - Jira Task: SCRUM-357: Polish: remove one entity
+    - [SCRUM-357](https://cs3398-io-s26.atlassian.net/jira/software/projects/SCRUM/boards/1?selectedIssue=SCRUM-357), [Bitbucket](https://bitbucket.org/cs3398-io-s26/dungeongame/branch/SCRUM-357-polish-remove-one-entity)
+
     ---
