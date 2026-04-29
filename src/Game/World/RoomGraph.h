@@ -53,7 +53,10 @@ namespace Game
 
         WorldNode* GetActiveNode();
         const WorldNode* GetActiveNode() const;
-
+        
+        WorldNode* FindNodeContainingTile(int tileX, int tileY);
+        const WorldNode* FindNodeContainingTile(int tileX, int tileY) const;
+        
         std::vector<RoomGraphEdge> GetConnectionsFrom(int nodeId) const;
         std::vector<RoomGraphEdge> GetConnectionsTo(int nodeId) const;
 

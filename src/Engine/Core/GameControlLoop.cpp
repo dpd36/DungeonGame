@@ -381,9 +381,13 @@ namespace Game
                 &tilemap,
                 static_cast<float>(screenW),
                 static_cast<float>(screenH));
-        cameraSystem.SetCamera(&camera);
-        cameraSystem.SetViewportSource(renderer);
-        cameraSystem.SetWorldSizePx(worldGrid.GetWorldWidthPx(), worldGrid.GetWorldHeightPx());
+            cameraSystem.SetCamera(&camera);
+            cameraSystem.SetViewportSource(renderer);
+            cameraSystem.SetWorldSizePx(
+                worldGrid.GetWorldWidthPx(),
+                worldGrid.GetWorldHeightPx()
+            );
+            cameraSystem.SetRoomGraph(&roomGraph);
 
         auto& lightingSystem =
             systemManager.AddSystem<LightingSystem>(SystemOrder::Lighting);
@@ -1056,6 +1060,7 @@ namespace Game
 
         tilemap   = std::move(game.tilemap);
         worldGrid = std::move(game.worldGrid);
+        roomGraph = std::move(game.roomGraph);
 
         worldGrid.globalBackdropId = game.globalBackdropId;
 
@@ -1110,7 +1115,13 @@ namespace Game
         // ClearWorld() resets these to (0,0); without this, the camera clamps
         // to the single-tilemap footprint instead of the full multi-chunk world.
         if (auto* cameraSystem = systemManager.GetSystem<Game::CameraSystem>())
-            cameraSystem->SetWorldSizePx(worldGrid.GetWorldWidthPx(), worldGrid.GetWorldHeightPx());
+        {
+            cameraSystem->SetWorldSizePx(
+                worldGrid.GetWorldWidthPx(),
+                worldGrid.GetWorldHeightPx()
+            );
+            cameraSystem->SetRoomGraph(&roomGraph);
+        }
 
         entityLoader = std::make_unique<Game::EntityLoader>(
             g_EntityRegistry,
@@ -1180,6 +1191,7 @@ namespace Game
         // The objects still exist, but they no longer hold a loaded world.
         tilemap = Game::Tilemap();
         worldGrid = Game::WorldGrid();
+        roomGraph = Game::RoomGraph();
         runtimeLightmap.Resize(0, 0);
 
         // Drop the loader because there is no active world to load into now.

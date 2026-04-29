@@ -45,16 +45,20 @@ namespace Game
         m_camera->SetViewportSize(w, h);
 
         // ---------------------------------------------------------
-        // Compute world + viewport sizes
-        // Use explicit world size (from WorldGrid) when available,
-        // otherwise fall back to the single tilemap dimensions.
+        // Base world size. This is the full fallback world bounds.
+        // If RoomGraph is available, these will be replaced by the
+        // active room bounds after the player is found.
         // ---------------------------------------------------------
-        const float worldW = (m_worldWidthPx  > 0)
+        float worldW = (m_worldWidthPx > 0)
             ? static_cast<float>(m_worldWidthPx)
-            : static_cast<float>(m_tilemap->GetWidth()  * m_tilemap->GetTileWidth());
-        const float worldH = (m_worldHeightPx > 0)
+            : static_cast<float>(m_tilemap->GetWidth() * m_tilemap->GetTileWidth());
+
+        float worldH = (m_worldHeightPx > 0)
             ? static_cast<float>(m_worldHeightPx)
             : static_cast<float>(m_tilemap->GetHeight() * m_tilemap->GetTileHeight());
+
+        float roomMinX = 0.0f;
+        float roomMinY = 0.0f;
 
         const float viewW  = static_cast<float>(m_camera->GetViewportWidth());
         const float viewH  = static_cast<float>(m_camera->GetViewportHeight());
@@ -99,20 +103,20 @@ namespace Game
             // just lock to world center in that dimension (no clamp).
             if (worldW <= viewW)
             {
-                cx = worldW * 0.5f;
+                cx = roomMinX + (worldW * 0.5f);
             }
             else
             {
-                cx = std::clamp(cx, halfW, worldW - halfW);
+                cx = std::clamp(cx, roomMinX + halfW, roomMinX + worldW - halfW);
             }
 
             if (worldH <= viewH)
             {
-                cy = worldH * 0.5f;
+                cy = roomMinY + (worldH * 0.5f);
             }
             else
             {
-                cy = std::clamp(cy, halfH, worldH - halfH);
+                cy = std::clamp(cy, roomMinY + halfH, roomMinY + worldH - halfH);
             }
 
             m_camera->SetCenter(cx, cy);
@@ -128,9 +132,45 @@ namespace Game
         }
 
         // ---------------------------------------------------------
-        // 3. Read player's transform and follow them
+        // 3. Read player's transform
         // ---------------------------------------------------------
         auto& transform = components.Get<ECS::TransformComponent>(player);
+
+        // ---------------------------------------------------------
+        // 4. Update active RoomGraph node from player position
+        // ---------------------------------------------------------
+        if (m_roomGraph && !m_roomGraph->IsEmpty() &&
+            m_tilemap->GetTileWidth() > 0 &&
+            m_tilemap->GetTileHeight() > 0)
+        {
+            const int playerTileX =
+                static_cast<int>(transform.x) / m_tilemap->GetTileWidth();
+
+            const int playerTileY =
+                static_cast<int>(transform.y) / m_tilemap->GetTileHeight();
+
+            if (const Game::WorldNode* containingNode =
+                    m_roomGraph->FindNodeContainingTile(playerTileX, playerTileY))
+            {
+                m_roomGraph->SetActiveNode(containingNode->nodeId);
+
+                roomMinX =
+                    static_cast<float>(containingNode->worldTileX *
+                                       m_tilemap->GetTileWidth());
+
+                roomMinY =
+                    static_cast<float>(containingNode->worldTileY *
+                                       m_tilemap->GetTileHeight());
+
+                worldW =
+                    static_cast<float>(containingNode->widthTiles *
+                                       m_tilemap->GetTileWidth());
+
+                worldH =
+                    static_cast<float>(containingNode->heightTiles *
+                                       m_tilemap->GetTileHeight());
+            }
+        }
 
         const float desiredCenterX = transform.x;
         const float desiredCenterY = transform.y;

@@ -180,7 +180,45 @@ namespace Game
     {
         return GetNode(m_activeNodeId);
     }
-
+    
+    WorldNode* RoomGraph::FindNodeContainingTile(int tileX, int tileY)
+    {
+        for (auto& node : m_nodes)
+        {
+            const int left   = node.worldTileX;
+            const int top    = node.worldTileY;
+            const int right  = node.worldTileX + node.widthTiles;
+            const int bottom = node.worldTileY + node.heightTiles;
+    
+            if (tileX >= left && tileX < right &&
+                tileY >= top  && tileY < bottom)
+            {
+                return &node;
+            }
+        }
+    
+        return nullptr;
+    }
+    
+    const WorldNode* RoomGraph::FindNodeContainingTile(int tileX, int tileY) const
+    {
+        for (const auto& node : m_nodes)
+        {
+            const int left   = node.worldTileX;
+            const int top    = node.worldTileY;
+            const int right  = node.worldTileX + node.widthTiles;
+            const int bottom = node.worldTileY + node.heightTiles;
+    
+            if (tileX >= left && tileX < right &&
+                tileY >= top  && tileY < bottom)
+            {
+                return &node;
+            }
+        }
+    
+        return nullptr;
+    }
+    
     std::vector<RoomGraphEdge> RoomGraph::GetConnectionsFrom(int nodeId) const
     {
         std::vector<RoomGraphEdge> result;

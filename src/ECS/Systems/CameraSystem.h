@@ -8,6 +8,7 @@
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/PlayerTag.h"
 #include "Game/World/Tilemap.h"
+#include "Game/World/RoomGraph.h"
 #include "Engine/Rendering/Renderer.h"
 
 class Camera;
@@ -57,6 +58,8 @@ namespace Game
 
         void SetViewportSource(Engine::Renderer* r) { m_renderer = r; }
 
+        void SetRoomGraph(Game::RoomGraph* g) { m_roomGraph = g; }
+
         void SetWorldSizePx(int w, int h) { m_worldWidthPx = w; m_worldHeightPx = h; }
 
         /**
@@ -73,6 +76,7 @@ namespace Game
         Engine::Camera* m_camera = nullptr; ///< Camera to be positioned each frame.
         Game::Tilemap* m_tilemap;
         Engine::Renderer* m_renderer = nullptr;
+        Game::RoomGraph* m_roomGraph = nullptr;
         float    m_screenWidth;
         float    m_screenHeight;
         int      m_worldWidthPx  = 0;
