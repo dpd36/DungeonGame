@@ -37,6 +37,7 @@
 #include "ECS/ComponentManager.h"
 #include "Engine/Rendering/TextureManager.h"
 #include "Game/System/EntityDataEntry.h"
+#include "ECS/Components/BossTagComponent.h"
 
 namespace Game
 {
@@ -130,6 +131,7 @@ namespace Game
 
         void LoadPlayerTag(ECS::Entity e, const json& j);
         void LoadEnemyTag(ECS::Entity e, const json& j);
+        void LoadBossTag(ECS::Entity e, const json& j);
         void LoadCorpseComponent(ECS::Entity e, const json& j);
 
         // AI components

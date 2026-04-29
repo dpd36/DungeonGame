@@ -407,6 +407,7 @@ namespace Game
         auto& hudSystem =
             systemManager.AddSystem<HUDSystem>(SystemOrder::HUD);
         hudSystem.SetRenderer(renderer);
+        hudSystem.SetCamera(&camera);
 
         // ------------------------------------------------------------------------
         // UIManager wiring (GAME-LEVEL, not an ECS system)

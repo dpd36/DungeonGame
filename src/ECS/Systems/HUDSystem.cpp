@@ -1,5 +1,7 @@
 #include "HUDSystem.h"
 
+#include "ECS/Components/AIStateComponent.h"
+
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -76,6 +78,7 @@
         
         UpdateHealthAnimation(health, dt);
         DrawHealthBar(health, inventory);
+        DrawBossHealthBarAboveEntity(registry, components);
      }
  
      void HUDSystem::UpdateHealthAnimation(const HealthComponent& health, float dt)
@@ -306,4 +309,122 @@
          
          SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_NONE);
      }
+
+     void HUDSystem::DrawBossHealthBarAboveEntity(EntityRegistry& registry,
+                                        ComponentManager& components) const
+    {
+        if (!m_renderer || !m_camera)
+        return;
+
+        SDL_Renderer* sdl = m_renderer->GetSDLRenderer();
+        if (!sdl)
+        return;
+
+        Entity boss{};
+        bool found = false;
+
+        components.ForEach<BossTagComponent>(
+        [&](Entity e, BossTagComponent& tag)
+        {
+        if (found)
+        return;
+
+        if (!registry.IsAlive(e))
+        return;
+
+        if (!tag.showHealthBar)
+        return;
+
+        if (!components.Has<HealthComponent>(e) ||
+        !components.Has<TransformComponent>(e) ||
+        !components.Has<CollisionComponent>(e))
+        {
+        return;
+        }
+
+        const auto& health = components.Get<HealthComponent>(e);
+        if (!health.alive || health.current <= 0)
+            return;
+
+        if (components.Has<AIStateComponent>(e))
+        {
+        const auto& ai = components.Get<AIStateComponent>(e);
+
+        const bool engaged =
+        ai.state == AIState::Alerted ||
+        ai.state == AIState::Chase ||
+        ai.state == AIState::Attack ||
+        ai.state == AIState::Block ||
+        ai.state == AIState::RangedAttack;
+
+        if (!engaged)
+            return;
+        }
+
+        boss = e;
+        found = true;
+        }
+        );
+
+        if (!found)
+            return;
+
+        const auto& bossTag = components.Get<BossTagComponent>(boss);
+        const auto& health  = components.Get<HealthComponent>(boss);
+        const auto& tr      = components.Get<TransformComponent>(boss);
+        const auto& col     = components.Get<CollisionComponent>(boss);
+
+        const int maxHP = std::max(health.maxHP, 1);
+        const int hp = std::clamp(health.current, 0, maxHP);
+        const float ratio = static_cast<float>(hp) / static_cast<float>(maxHP);
+
+        const float bossCenterWorldX = tr.x;
+
+        const float bossBarWorldY =
+            tr.y + bossTag.offsetY;
+        
+        const int barW = static_cast<int>(bossTag.barWidth);
+        const int barH = static_cast<int>(bossTag.barHeight);
+        
+        const int x =
+            static_cast<int>(m_camera->WorldToScreenX(bossCenterWorldX))
+            - (barW / 2);
+        
+        const int y =
+            static_cast<int>(m_camera->WorldToScreenY(bossBarWorldY));
+
+        if (x + barW < 0 || x > m_camera->GetViewportWidth() ||
+        y + barH < 0 || y > m_camera->GetViewportHeight())
+        {
+            return;
+        }
+
+        SDL_Rect outer{x, y, barW, barH};
+        SDL_Rect inner{x + 2, y + 2, barW - 4, barH - 4};
+        SDL_Rect fill{inner.x, inner.y, static_cast<int>(inner.w * ratio), inner.h};
+
+        SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_BLEND);
+
+        SDL_SetRenderDrawColor(sdl, 0, 0, 0, 180);
+        SDL_RenderFillRect(sdl, &outer);
+
+        SDL_SetRenderDrawColor(sdl, 35, 35, 35, 255);
+        SDL_RenderFillRect(sdl, &inner);
+
+        SDL_SetRenderDrawColor(sdl, 160, 20, 20, 255);
+        SDL_RenderFillRect(sdl, &fill);
+
+        SDL_SetRenderDrawColor(sdl, 235, 214, 184, 255);
+        SDL_RenderDrawRect(sdl, &outer);
+
+        m_renderer->GetFontSystem().DrawText(
+            "hud",
+            bossTag.displayName,
+            x,
+            y - 18,
+            SDL_Color{235, 214, 184, 255}
+        );
+
+        SDL_SetRenderDrawBlendMode(sdl, SDL_BLENDMODE_NONE);
+    }
  }
