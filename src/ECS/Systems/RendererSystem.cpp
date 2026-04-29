@@ -85,7 +85,10 @@ namespace Game
                                     float camLeft,
                                     float camTop,
                                     float parallaxX,
-                                    float parallaxY)
+                                    float parallaxY,
+                                    const WorldNode* activeNode,
+                                    int tileW,
+                                    int tileH)
         {
             const auto& logCfg = overlay.GetConfig().logging;
             components.ForEach<ECS::SpriteComponent>(
@@ -105,6 +108,25 @@ namespace Game
                     }
 
                     auto& transform = components.Get<ECS::TransformComponent>(e);
+
+                    if (activeNode && tileW > 0 && tileH > 0)
+                    {
+                        const float roomMinX = static_cast<float>(activeNode->worldTileX * tileW);
+                        const float roomMinY = static_cast<float>(activeNode->worldTileY * tileH);
+
+                        const float roomMaxX =
+                            roomMinX + static_cast<float>(activeNode->widthTiles * tileW);
+
+                        const float roomMaxY =
+                            roomMinY + static_cast<float>(activeNode->heightTiles * tileH);
+
+                        if (transform.x < roomMinX || transform.x >= roomMaxX ||
+                            transform.y < roomMinY || transform.y >= roomMaxY)
+                        {
+                            return;
+                        }
+                    }
+
                     const SpriteSheet* sheet = sprite.sheet;
 
                     if (!sheet || !sheet->texture || sheet->frames.empty())
@@ -422,6 +444,31 @@ namespace Game
             // -------------------------------------------------------------
             if (layerInfo.type == "Entity")
             {
+                const WorldNode* activeNode =
+                    (m_roomGraph && !m_roomGraph->IsEmpty())
+                        ? m_roomGraph->GetActiveNode()
+                        : nullptr;
+                
+                        int tileW = 0;
+                        int tileH = 0;
+                        
+                        if (m_world && m_roomGraph && !m_roomGraph->IsEmpty())
+                        {
+                            const WorldNode* node = m_roomGraph->GetActiveNode();
+                        
+                            if (node && node->widthTiles > 0 && node->heightTiles > 0)
+                            {
+                                const int chunkW =
+                                    m_world->GetWorldWidthPx() / std::max(1, m_world->GetChunkCountX());
+                        
+                                const int chunkH =
+                                    m_world->GetWorldHeightPx() / std::max(1, m_world->GetChunkCountY());
+                        
+                                tileW = chunkW / node->widthTiles;
+                                tileH = chunkH / node->heightTiles;
+                            }
+                        }
+                
                 RenderEntitiesForLayer(
                     registry,
                     components,
@@ -431,8 +478,11 @@ namespace Game
                     camLeft,
                     camTop,
                     parallaxX,
-                    parallaxY
-                );
+                    parallaxY,
+                    activeNode,
+                    tileW,
+                    tileH
+            );
                 continue;
             }
 
