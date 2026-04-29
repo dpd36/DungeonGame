@@ -65,19 +65,23 @@ void ScreenNewGameWorld::Confirm()
         return;
 
     NewGameOptions opts;
-    opts.worldSize     = k_sizeLabels[m_sizeSelIndex];
-    opts.difficulty    = k_diffLabels[m_diffSelIndex];
-    opts.playerClass   = k_classLabels[m_classSelIndex];
-    opts.useRandomSeed = m_options.useRandomSeed;
-    opts.seed          = m_options.seed;
 
-    if (m_dungeonSelected) opts.selectedBiomes.push_back("Dungeon");
-    if (m_forestSelected)  opts.selectedBiomes.push_back("Forest");
-    if (m_desertSelected)  opts.selectedBiomes.push_back("Desert");
-    if (m_caveSelected)    opts.selectedBiomes.push_back("Cave");
+    // Collect UI selections into the shared NewGameOptions struct.
+    // This keeps the UI responsible only for reading menu choices.
+    opts.worldSize  = k_sizeLabels[m_sizeSelIndex];
+    opts.difficulty = k_diffLabels[m_diffSelIndex];
+    opts.playerType = k_classLabels[m_classSelIndex];
+    opts.seed       = m_options.seed;
 
-    if (opts.selectedBiomes.empty()) opts.selectedBiomes.push_back("Dungeon");
+    if (m_dungeonSelected) opts.biomes.push_back("Dungeon");
+    if (m_forestSelected)  opts.biomes.push_back("Forest");
+    if (m_desertSelected)  opts.biomes.push_back("Desert");
+    if (m_caveSelected)    opts.biomes.push_back("Cave");
 
+    if (opts.biomes.empty())
+        opts.biomes.push_back("Forest");
+
+    m_options = opts;
     m_onConfirm(opts);
 }
 

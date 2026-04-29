@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include <SDL2/SDL.h>
+#include "Game/System/NewGameOptions.h"
 
 namespace Game { class RendererSystem; }
 
@@ -26,17 +27,9 @@ namespace Game { class RendererSystem; }
 //    m_onBack     — called when the player cancels
 // ============================================================================
 
-struct NewGameOptions
-{
-    std::vector<std::string> selectedBiomes;  // "Dungeon", "Forest", "Desert", "Cave"
-
-    // Placeholder fields for future tasks
-    std::string difficulty    = "Normal";
-    std::string worldSize     = "Medium";
-    std::string playerClass   = "Knight";  // "Knight" | "Rogue"
-    bool        useRandomSeed = true;
-    int         seed          = 0;
-};
+// Keep ScreenNewGameWorld outside namespace Game,
+// but reuse the shared Game::NewGameOptions struct.
+using NewGameOptions = Game::NewGameOptions;
 
 class ScreenNewGameWorld : public UIScreen
 {
@@ -59,7 +52,7 @@ public:
     // -------------------------------------------------------------------------
     // Callbacks — wire these before pushing the screen
     // -------------------------------------------------------------------------
-    std::function<void(const NewGameOptions&)> m_onConfirm;
+   std::function<void(const NewGameOptions&)> m_onConfirm;
     std::function<void()>                       m_onBack;
 
 private:
