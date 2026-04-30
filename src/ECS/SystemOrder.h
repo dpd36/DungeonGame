@@ -59,11 +59,11 @@ namespace SystemOrder
     // ---------------------------------------------------------------------
     static constexpr int Combat           = 500;
     static constexpr int Chest            = 505;
+    static constexpr int Audio            = 517;
     static constexpr int Damage           = 510;
     static constexpr int Drop             = 512;
     static constexpr int Pickup           = 515;
     static constexpr int PotionUse        = 516;
-    static constexpr int Audio            = 517;
     static constexpr int Facing           = 520;
 
     // MovementSystem is LOGIC, not physics
