@@ -47,6 +47,7 @@
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/PlayerTag.h"
 #include "ECS/Components/EnemyTag.h"
+#include "ECS/Components/BossTagComponent.h"
 #include "ECS/Components/FacingComponent.h"
 #include "ECS/Components/PlayerStateComponent.h"
 #include "ECS/Components/MovementStatsComponent.h"
@@ -133,6 +134,9 @@ namespace Game
         
         if (comps.contains("EnemyTag"))
             LoadEnemyTag(e, comps["EnemyTag"]);
+
+        if (comps.contains("BossTag"))
+            LoadBossTag(e, comps["BossTag"]);
         
         if (comps.contains("AIState"))       LoadAIState(e, comps["AIState"]);
         if (comps.contains("AIPatrol"))      LoadAIPatrol(e, comps["AIPatrol"]);
@@ -191,10 +195,23 @@ namespace Game
 
     void EntityLoader::LoadEnemyTag(ECS::Entity e, const json& j)
     {
-    ECS::EnemyTag c;
-    c.baseType    = j.value("baseType", "");
-    c.displayName = j.value("displayName", c.baseType);
-    m_components.Add(e, c);
+        ECS::EnemyTag c;
+        c.baseType    = j.value("baseType", "");
+        c.displayName = j.value("displayName", c.baseType);
+        m_components.Add(e, c);
+    }
+
+    void EntityLoader::LoadBossTag(ECS::Entity e, const json& j)
+    {
+        ECS::BossTagComponent c;
+
+        c.displayName   = j.value("displayName", std::string("Boss"));
+        c.showHealthBar = j.value("showHealthBar", true);
+        c.barWidth      = j.value("barWidth", 120.0f);
+        c.barHeight     = j.value("barHeight", 8.0f);
+        c.offsetY       = j.value("offsetY", -24.0f);
+        
+        m_components.Add(e, c);
     }
 
     void EntityLoader::LoadTransform(ECS::Entity e, const json& j)

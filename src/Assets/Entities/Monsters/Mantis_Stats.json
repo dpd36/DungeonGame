@@ -114,6 +114,14 @@
       "displayName": "Mantis"
     },
 
+    "BossTag": {
+      "displayName": "Mantis",
+      "showHealthBar": true,
+      "barWidth": 110,
+      "barHeight": 7,
+      "offsetY": -250
+    },
+
     "AIState": {
       "state": "Idle",
       "stateTimer": 0.0

@@ -40,6 +40,12 @@
  #include "ECS/Components/HealthComponent.h"
  #include "ECS/Components/InventoryComponent.h"
  #include "ECS/Components/PlayerTag.h"
+ #include "ECS/Components/BossTagComponent.h"
+#include "ECS/Components/EnemyTag.h"
+#include "ECS/Components/AIStateComponent.h"
+#include "ECS/Components/TransformComponent.h"
+#include "ECS/Components/CollisionComponent.h"
+#include "Engine/Rendering/Camera.h"
  
  #include "Engine/Rendering/Renderer.h"
  
@@ -57,6 +63,11 @@
          {
              m_renderer = renderer;
          }
+
+         void SetCamera(const Engine::Camera* camera)
+         {
+             m_camera = camera;
+         }
  
          void Update(EntityRegistry& registry,
                      ComponentManager& components,
@@ -66,8 +77,14 @@
          void UpdateHealthAnimation(const HealthComponent& health, float dt);
          void DrawHealthBar(const HealthComponent& health,
                             const InventoryComponent* inventory) const; 
+         void DrawBossHealthBar(EntityRegistry& registry,
+                                ComponentManager& components) const;
+         void DrawBossHealthBarAboveEntity(EntityRegistry& registry,
+                                           ComponentManager& components) const;
      private:
          Engine::Renderer* m_renderer = nullptr;
+
+         const Engine::Camera* m_camera = nullptr;
  
          int   m_lastHP = -1;
          float m_displayRatio = 1.0f;
