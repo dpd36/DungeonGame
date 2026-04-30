@@ -135,8 +135,6 @@ public:
      * No JSON I/O happens here; SystemLoader owns loading/saving.
      */
     LoadedGame LoadNewGame(const NewGameOptions& opts);                                           
-};
-
 
     /**
      * @brief Build a seeded procedural world from all loaded chunks in ChunkRegistry.
