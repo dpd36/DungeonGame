@@ -28,6 +28,7 @@
 #include <cstddef>
 #include <optional>
 #include "Game/World/Tilemap.h"
+#include "Game/World/WorldNode.h"
 
 namespace Game
 {
@@ -63,6 +64,15 @@ public:
      * to a given world‑space pixel coordinate.
      */
     const Tilemap* GetTilemapAtWorld(int worldX, int worldY) const noexcept;
+
+    /**
+     * @brief Retrieve the Tilemap backing a RoomGraph node.
+     *
+     * WorldNode stores tile-space coordinates. Tilemap stores pixel-space
+     * coordinates, so this method performs the conversion using each Tilemap's
+     * own tile size.
+     */
+    const Tilemap* GetTilemapForNode(const WorldNode& node) const noexcept;
 
     // Tile lookup
     int GetTileIDAtWorld(std::size_t layerIndex,

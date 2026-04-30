@@ -398,12 +398,7 @@ namespace Game
             
                     if (activeNode)
                     {
-                        // Find the active room's Tilemap using the room's own world tile origin.
-                        // The tile size is taken from the active map, not derived from fixed grid slots.
-                        activeMap = m_world->GetTilemapAtWorld(
-                            activeNode->worldTileX * 32,
-                            activeNode->worldTileY * 32
-                        );
+                        activeMap = m_world->GetTilemapForNode(*activeNode);
                     }
                 }
             
@@ -448,10 +443,7 @@ namespace Game
                         
                         if (m_world && activeNode)
                         {
-                            const Tilemap* activeMap = m_world->GetTilemapAtWorld(
-                                activeNode->worldTileX * tileW,
-                                activeNode->worldTileY * tileH
-                            );
+                            const Tilemap* activeMap = m_world->GetTilemapForNode(*activeNode);
                         
                             if (activeMap)
                             {

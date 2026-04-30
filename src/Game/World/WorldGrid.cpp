@@ -1,6 +1,7 @@
 #include "WorldGrid.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "Game/World/Tilemap.h"
+#include "Game/World/WorldNode.h"
 
 #include <iostream>
 #include <stdexcept>
@@ -378,5 +379,67 @@ namespace Game
     {
         return GetChunkAtWorld(worldX, worldY);
     }
-
-} // namespace Game
+    
+    // -----------------------------------------------------------------------------
+    // GetTilemapForNode
+    // -----------------------------------------------------------------------------
+    const Tilemap* WorldGrid::GetTilemapForNode(const WorldNode& node) const noexcept
+    {
+        if (m_usePlacedChunks)
+        {
+            for (const auto& placed : m_placedChunks)
+            {
+                const Tilemap& chunk = placed.map;
+    
+                const int tileW = chunk.GetTileWidth();
+                const int tileH = chunk.GetTileHeight();
+    
+                if (tileW <= 0 || tileH <= 0)
+                    continue;
+    
+                const int expectedWorldX = node.worldTileX * tileW;
+                const int expectedWorldY = node.worldTileY * tileH;
+    
+                if (chunk.worldX == expectedWorldX &&
+                    chunk.worldY == expectedWorldY &&
+                    chunk.GetWidth() == node.widthTiles &&
+                    chunk.GetHeight() == node.heightTiles)
+                {
+                    return &chunk;
+                }
+            }
+    
+            return nullptr;
+        }
+    
+        for (int cy = 0; cy < m_chunksY; ++cy)
+        {
+            for (int cx = 0; cx < m_chunksX; ++cx)
+            {
+                const Tilemap* chunk = GetChunk(cx, cy);
+                if (!chunk)
+                    continue;
+    
+                const int tileW = chunk->GetTileWidth();
+                const int tileH = chunk->GetTileHeight();
+    
+                if (tileW <= 0 || tileH <= 0)
+                    continue;
+    
+                const int expectedWorldX = node.worldTileX * tileW;
+                const int expectedWorldY = node.worldTileY * tileH;
+    
+                if (chunk->worldX == expectedWorldX &&
+                    chunk->worldY == expectedWorldY &&
+                    chunk->GetWidth() == node.widthTiles &&
+                    chunk->GetHeight() == node.heightTiles)
+                {
+                    return chunk;
+                }
+            }
+        }
+    
+        return nullptr;
+    }
+    
+    } // namespace Game
