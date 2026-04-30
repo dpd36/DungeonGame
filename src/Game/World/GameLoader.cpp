@@ -265,6 +265,36 @@ namespace Game
         
             return false;
         }
+
+        static bool CanPlaceChunkIntoLayout(const std::vector<const ChunkTemplate*>& selectedChunks,
+                                            int candidateIndex,
+                                            int chunkTileWidth,
+                                            int chunkTileHeight)
+        {
+            std::vector<BranchPlacement> testPlacements;
+            testPlacements.reserve(selectedChunks.size());
+
+            testPlacements.push_back({0, 0});
+
+            for (int i = 1; i <= candidateIndex; ++i)
+            {
+                BranchPlacement placement{};
+
+                if (!TryFindConnectorAwarePlacement(selectedChunks,
+                                                    testPlacements,
+                                                    i,
+                                                    chunkTileWidth,
+                                                    chunkTileHeight,
+                                                    placement))
+                {
+                    return false;
+                }
+
+                testPlacements.push_back(placement);
+            }
+
+            return true;
+        }
     }
 
     // ============================================================================
@@ -861,25 +891,107 @@ namespace Game
         std::shuffle(startCandidates.begin(), startCandidates.end(), rng);
         std::shuffle(normalCandidates.begin(), normalCandidates.end(), rng);
         
+        // -------------------------------------------------------------------------
+        // Use the selected start chunk as the root. The root defines the tile size
+        // and chunk dimensions required for placement validation.
+        // -------------------------------------------------------------------------
+        const ChunkTemplate* startChunk = startCandidates.front();
+        
+        if (!TilesetRegistry::Has(startChunk->tilesetId))
+        {
+            Log::Error("GameLoader",
+                       "BuildProceduralWorldFromRegistry: Start chunk %d has missing tileset ID %d.",
+                       startChunk->id,
+                       startChunk->tilesetId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+        
+        const Tileset& startTileset = TilesetRegistry::GetMetadata(startChunk->tilesetId);
+        if (!startTileset.IsValid())
+        {
+            Log::Error("GameLoader",
+                       "BuildProceduralWorldFromRegistry: Start chunk %d has invalid tileset ID %d.",
+                       startChunk->id,
+                       startChunk->tilesetId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+        
+        const int chunkTileWidth = startChunk->width;
+        const int chunkTileHeight = startChunk->height;
+        
         std::vector<const ChunkTemplate*> selectedChunks;
         selectedChunks.reserve(roomCount);
+        selectedChunks.push_back(startChunk);
         
-        // Root room must contain the player spawn.
-        selectedChunks.push_back(startCandidates.front());
+        Log::Info("GameLoader",
+                  "BuildProceduralWorldFromRegistry: Selected start chunk %d.",
+                  startChunk->id);
         
-        for (const ChunkTemplate* chunk : normalCandidates)
+        // -------------------------------------------------------------------------
+        // Try candidates until we either reach roomCount or run out.
+        // A candidate is accepted only if the current selected layout can place it.
+        // -------------------------------------------------------------------------
+        for (const ChunkTemplate* candidate : normalCandidates)
         {
             if (static_cast<int>(selectedChunks.size()) >= roomCount)
                 break;
         
-            selectedChunks.push_back(chunk);
+            if (!candidate)
+                continue;
+        
+            if (candidate->width != chunkTileWidth ||
+                candidate->height != chunkTileHeight)
+            {
+                Log::Warning("GameLoader",
+                             "BuildProceduralWorldFromRegistry: Rejected chunk %d due to size mismatch.",
+                             candidate->id);
+                continue;
+            }
+        
+            selectedChunks.push_back(candidate);
+        
+            const int candidateIndex =
+                static_cast<int>(selectedChunks.size()) - 1;
+        
+            if (!CanPlaceChunkIntoLayout(selectedChunks,
+                                         candidateIndex,
+                                         chunkTileWidth,
+                                         chunkTileHeight))
+            {
+                Log::Warning("GameLoader",
+                             "BuildProceduralWorldFromRegistry: Rejected chunk %d because it could not be placed by connectors.",
+                             candidate->id);
+        
+                selectedChunks.pop_back();
+                continue;
+            }
+        
+            Log::Info("GameLoader",
+                      "BuildProceduralWorldFromRegistry: Accepted chunk %d as room %d.",
+                      candidate->id,
+                      static_cast<int>(selectedChunks.size()));
         }
         
-        if (selectedChunks.empty())
+        if (static_cast<int>(selectedChunks.size()) < roomCount)
         {
             Log::Error("GameLoader",
-                       "BuildProceduralWorldFromRegistry: No chunks selected.");
+                       "BuildProceduralWorldFromRegistry: Requested %d rooms but only placed %d valid rooms.",
+                       roomCount,
+                       static_cast<int>(selectedChunks.size()));
+        
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+        
+        Log::Info("GameLoader",
+                  "BuildProceduralWorldFromRegistry: Final procedural room count = %d.",
+                  static_cast<int>(selectedChunks.size()));
+        
+        for (int i = 0; i < static_cast<int>(selectedChunks.size()); ++i)
+        {
+            Log::Info("GameLoader",
+                      "BuildProceduralWorldFromRegistry: Room %d uses chunk %d.",
+                      i + 1,
+                      selectedChunks[i]->id);
         }
         
         // Player spawn is guaranteed in chunk index 0.
