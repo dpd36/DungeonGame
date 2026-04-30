@@ -115,6 +115,21 @@ public:
     LoadedGame BuildHorizontalChainFromChunks(const std::vector<const ChunkTemplate*>& chunks,
                                               int spawnChunkIndex = 0);
 
+    /**
+     * @brief Build a deterministic branching test world from an ordered chunk list.
+     *
+     * Layout pattern:
+     *   0: center start
+     *   1: right of start
+     *   2: right branch continuation
+     *   3: lower branch from node 2
+     *   4: upper branch from node 2
+     *
+     * Logical coordinates are normalized into non-negative WorldGrid coordinates.
+     */
+    LoadedGame BuildBranchingLayoutFromChunks(const std::vector<const ChunkTemplate*>& chunks,
+                                            int spawnChunkIndex = 0);
+
        /**
      * Builds a new game world using validated Create New World options.
      * No JSON I/O happens here; SystemLoader owns loading/saving.

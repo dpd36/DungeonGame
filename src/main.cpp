@@ -85,7 +85,7 @@ int main(int argc, char* argv[])
     }
 
     constexpr int spawnChunkIndex = 1; // Spawn in second chunk (0-based index)
-    Game::LoadedGame loaded = loader.BuildHorizontalChainFromChunks(chainChunks, spawnChunkIndex);
+    Game::LoadedGame loaded = loader.BuildBranchingLayoutFromChunks(chainChunks, spawnChunkIndex);
 
     // ---------------------------------------------------------
     // GAME CONTROL LOOP
@@ -102,7 +102,7 @@ int main(int argc, char* argv[])
     // player starts a new game after returning to the main menu.
     game.SetWorldFactory([&]() -> Game::LoadedGame
     {
-        return loader.BuildHorizontalChainFromChunks(chainChunks, spawnChunkIndex);
+        return loader.BuildBranchingLayoutFromChunks(chainChunks, spawnChunkIndex);
     });
 
     // ---------------------------------------------------------

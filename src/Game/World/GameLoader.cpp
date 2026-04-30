@@ -35,6 +35,8 @@
 #include "Engine/Resources/TilesetRegistry.h"
 #include "Engine/Physics/TilemapCollision.h"
 
+#include <algorithm>
+
 namespace Game
 {
     namespace
@@ -49,6 +51,206 @@ namespace Game
                 case 4:  return 104001; // Cave
                 default: return 100001; // Fallback
             }
+        }
+
+        struct BranchPlacement
+        {
+            int logicalX = 0;
+            int logicalY = 0;
+        };
+        
+        static WorldDirection OppositeDirection(WorldDirection dir)
+        {
+            switch (dir)
+            {
+                case WorldDirection::Left:  return WorldDirection::Right;
+                case WorldDirection::Right: return WorldDirection::Left;
+                case WorldDirection::Up:    return WorldDirection::Down;
+                case WorldDirection::Down:  return WorldDirection::Up;
+                default:                    return WorldDirection::None;
+            }
+        }
+        
+        static void GetDirectionDelta(WorldDirection dir, int& outDx, int& outDy)
+        {
+            outDx = 0;
+            outDy = 0;
+        
+            switch (dir)
+            {
+                case WorldDirection::Left:
+                    outDx = -1;
+                    break;
+        
+                case WorldDirection::Right:
+                    outDx = 1;
+                    break;
+        
+                case WorldDirection::Up:
+                    outDy = -1;
+                    break;
+        
+                case WorldDirection::Down:
+                    outDy = 1;
+                    break;
+        
+                default:
+                    break;
+            }
+        }
+        
+        static bool IsLogicalSlotOccupied(const std::vector<BranchPlacement>& placements,
+                                          int logicalX,
+                                          int logicalY)
+        {
+            for (const auto& p : placements)
+            {
+                if (p.logicalX == logicalX && p.logicalY == logicalY)
+                    return true;
+            }
+        
+            return false;
+        }
+        
+        static bool ConnectorsAlignForPlacement(const TransitionMarker& fromExit,
+                                                const TransitionMarker& toEntrance,
+                                                WorldDirection direction,
+                                                int fromLogicalX,
+                                                int fromLogicalY,
+                                                int toLogicalX,
+                                                int toLogicalY,
+                                                int chunkTileWidth,
+                                                int chunkTileHeight)
+        {
+            const int fromWorldTileX = fromLogicalX * chunkTileWidth + fromExit.x;
+            const int fromWorldTileY = fromLogicalY * chunkTileHeight + fromExit.y;
+        
+            const int toWorldTileX = toLogicalX * chunkTileWidth + toEntrance.x;
+            const int toWorldTileY = toLogicalY * chunkTileHeight + toEntrance.y;
+        
+            if (WorldDirectionFromString(fromExit.type) != direction)
+                return false;
+        
+            if (WorldDirectionFromString(toEntrance.type) != OppositeDirection(direction))
+                return false;
+        
+            if (direction == WorldDirection::Left ||
+                direction == WorldDirection::Right)
+            {
+                return fromWorldTileY == toWorldTileY;
+            }
+        
+            if (direction == WorldDirection::Up ||
+                direction == WorldDirection::Down)
+            {
+                return fromWorldTileX == toWorldTileX;
+            }
+        
+            return false;
+        }
+        
+        static bool TryFindConnectorAwarePlacement(const std::vector<const ChunkTemplate*>& chunks,
+                                                   const std::vector<BranchPlacement>& placements,
+                                                   int chunkIndex,
+                                                   int chunkTileWidth,
+                                                   int chunkTileHeight,
+                                                   BranchPlacement& outPlacement)
+        {
+            const ChunkTemplate* candidate = chunks[chunkIndex];
+            if (!candidate)
+                return false;
+        
+            const WorldDirection directionPriority[] =
+            {
+                WorldDirection::Right,
+                WorldDirection::Down,
+                WorldDirection::Up,
+                WorldDirection::Left
+            };
+        
+            for (int parentIndex = 0; parentIndex < static_cast<int>(placements.size()); ++parentIndex)
+            {
+                const ChunkTemplate* parent = chunks[parentIndex];
+                if (!parent)
+                    continue;
+        
+                const BranchPlacement& parentPlacement = placements[parentIndex];
+        
+                for (WorldDirection direction : directionPriority)
+                {
+                    int dx = 0;
+                    int dy = 0;
+                    GetDirectionDelta(direction, dx, dy);
+        
+                    const int candidateLogicalX = parentPlacement.logicalX + dx;
+                    const int candidateLogicalY = parentPlacement.logicalY + dy;
+        
+                    if (IsLogicalSlotOccupied(placements,
+                                              candidateLogicalX,
+                                              candidateLogicalY))
+                    {
+                        continue;
+                    }
+        
+                    // -------------------------------------------------------------
+                    // Case 1:
+                    // parent exit -> candidate entrance
+                    // -------------------------------------------------------------
+                    for (const auto& parentExit : parent->exits)
+                    {
+                        for (const auto& candidateEntrance : candidate->entrances)
+                        {
+                            if (ConnectorsAlignForPlacement(parentExit,
+                                                            candidateEntrance,
+                                                            direction,
+                                                            parentPlacement.logicalX,
+                                                            parentPlacement.logicalY,
+                                                            candidateLogicalX,
+                                                            candidateLogicalY,
+                                                            chunkTileWidth,
+                                                            chunkTileHeight))
+                            {
+                                outPlacement.logicalX = candidateLogicalX;
+                                outPlacement.logicalY = candidateLogicalY;
+                                return true;
+                            }
+                        }
+                    }
+        
+                    // -------------------------------------------------------------
+                    // Case 2:
+                    // candidate exit -> parent entrance
+                    //
+                    // This allows placement even when the authored one-way marker is
+                    // expressed from the candidate back toward the already placed room.
+                    // -------------------------------------------------------------
+                    const WorldDirection candidateExitDirection =
+                        OppositeDirection(direction);
+        
+                    for (const auto& candidateExit : candidate->exits)
+                    {
+                        for (const auto& parentEntrance : parent->entrances)
+                        {
+                            if (ConnectorsAlignForPlacement(candidateExit,
+                                                            parentEntrance,
+                                                            candidateExitDirection,
+                                                            candidateLogicalX,
+                                                            candidateLogicalY,
+                                                            parentPlacement.logicalX,
+                                                            parentPlacement.logicalY,
+                                                            chunkTileWidth,
+                                                            chunkTileHeight))
+                            {
+                                outPlacement.logicalX = candidateLogicalX;
+                                outPlacement.logicalY = candidateLogicalY;
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        
+            return false;
         }
     }
 
@@ -378,6 +580,210 @@ namespace Game
         // keep existing world-loading behavior until procedural generation
         // is wired directly to NewGameOptions.
         return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+    }
+
+    LoadedGame GameLoader::BuildBranchingLayoutFromChunks(
+        const std::vector<const ChunkTemplate*>& chunks,
+        int spawnChunkIndex)
+    {
+        if (chunks.empty() || !chunks[0])
+        {
+            Log::Error("GameLoader",
+                       "BuildBranchingLayoutFromChunks: Empty chunk list.");
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+    
+        const ChunkTemplate& firstChunk = *chunks[0];
+        const int biomeId = firstChunk.biomeId;
+    
+        if (spawnChunkIndex < 0 ||
+            spawnChunkIndex >= static_cast<int>(chunks.size()) ||
+            !chunks[spawnChunkIndex])
+        {
+            spawnChunkIndex = 0;
+        }
+    
+        if (!TilesetRegistry::Has(firstChunk.tilesetId))
+        {
+            Log::Error("GameLoader",
+                       "BuildBranchingLayoutFromChunks: Missing tileset metadata for ID %d.",
+                       firstChunk.tilesetId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+    
+        const Tileset& firstTileset = TilesetRegistry::GetMetadata(firstChunk.tilesetId);
+        if (!firstTileset.IsValid())
+        {
+            Log::Error("GameLoader",
+                       "BuildBranchingLayoutFromChunks: Invalid tileset metadata for ID %d.",
+                       firstChunk.tilesetId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+    
+        const int baseTileW = firstTileset.tileWidth;
+        const int baseTileH = firstTileset.tileHeight;
+    
+        Tilemap leadMap = firstChunk.BuildTilemap(baseTileW, baseTileH);
+        leadMap.tilesetId = firstChunk.tilesetId;
+    
+        const int chunkTileWidth  = leadMap.GetWidth();
+        const int chunkTileHeight = leadMap.GetHeight();
+    
+        const int chunkWidthPx  = chunkTileWidth * baseTileW;
+        const int chunkHeightPx = chunkTileHeight * baseTileH;
+    
+        std::vector<BranchPlacement> logicalPlacements;
+        logicalPlacements.reserve(chunks.size());
+        
+        // First chunk is always the deterministic root room.
+        logicalPlacements.push_back({0, 0});
+        
+        for (int i = 1; i < static_cast<int>(chunks.size()); ++i)
+        {
+            BranchPlacement placement{};
+        
+            if (!TryFindConnectorAwarePlacement(chunks,
+                                                logicalPlacements,
+                                                i,
+                                                chunkTileWidth,
+                                                chunkTileHeight,
+                                                placement))
+            {
+                Log::Error("GameLoader",
+                           "BuildBranchingLayoutFromChunks: Could not place chunk index %d from compatible connectors.",
+                           i);
+                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+            }
+        
+            logicalPlacements.push_back(placement);
+        }
+        
+        int minX = logicalPlacements[0].logicalX;
+        int maxX = logicalPlacements[0].logicalX;
+        int minY = logicalPlacements[0].logicalY;
+        int maxY = logicalPlacements[0].logicalY;
+        
+        for (const auto& p : logicalPlacements)
+        {
+            minX = std::min(minX, p.logicalX);
+            maxX = std::max(maxX, p.logicalX);
+            minY = std::min(minY, p.logicalY);
+            maxY = std::max(maxY, p.logicalY);
+        }
+    
+        const int gridWidth  = maxX - minX + 1;
+        const int gridHeight = maxY - minY + 1;
+    
+        WorldGrid grid;
+        grid.Initialize(gridWidth, gridHeight, chunkWidthPx, chunkHeightPx);
+    
+        std::vector<WorldNode> placedNodes;
+        placedNodes.reserve(chunks.size());
+    
+        for (int i = 0; i < static_cast<int>(chunks.size()); ++i)
+        {
+            const ChunkTemplate* c = chunks[i];
+            if (!c)
+            {
+                Log::Error("GameLoader",
+                           "BuildBranchingLayoutFromChunks: Null chunk at index %d.",
+                           i);
+                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+            }
+    
+            if (!TilesetRegistry::Has(c->tilesetId))
+            {
+                Log::Error("GameLoader",
+                           "BuildBranchingLayoutFromChunks: Missing tileset metadata for ID %d (index %d).",
+                           c->tilesetId,
+                           i);
+                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+            }
+    
+            const Tileset& t = TilesetRegistry::GetMetadata(c->tilesetId);
+            if (!t.IsValid())
+            {
+                Log::Error("GameLoader",
+                           "BuildBranchingLayoutFromChunks: Invalid tileset metadata for ID %d (index %d).",
+                           c->tilesetId,
+                           i);
+                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+            }
+    
+            Tilemap map = c->BuildTilemap(t.tileWidth, t.tileHeight);
+            map.tilesetId = c->tilesetId;
+    
+            const int thisChunkWidthPx  = map.GetWidth() * t.tileWidth;
+            const int thisChunkHeightPx = map.GetHeight() * t.tileHeight;
+    
+            if (thisChunkWidthPx != chunkWidthPx ||
+                thisChunkHeightPx != chunkHeightPx)
+            {
+                Log::Error("GameLoader",
+                           "BuildBranchingLayoutFromChunks: Chunk size mismatch at index %d.",
+                           i);
+                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+            }
+    
+            const BranchPlacement logical = logicalPlacements[i];
+    
+            const int gridX = logical.logicalX - minX;
+            const int gridY = logical.logicalY - minY;
+    
+            const int worldTileX = gridX * chunkTileWidth;
+            const int worldTileY = gridY * chunkTileHeight;
+    
+            WorldNode node = WorldNode::FromChunkTemplate(
+                i + 1,
+                *c,
+                worldTileX,
+                worldTileY
+            );
+    
+            placedNodes.push_back(node);
+    
+            grid.SetChunk(gridX, gridY, std::move(map));
+        }
+    
+        LoadedGame result(std::move(leadMap), std::move(grid));
+        result.globalBackdropId = GetGlobalBackdropIdForBiome(biomeId);
+    
+        if (!result.roomGraph.BuildGraphFromPlacedNodes(placedNodes))
+        {
+            Log::Error("GameLoader",
+                       "BuildBranchingLayoutFromChunks: Failed to build RoomGraph.");
+        }
+    
+        for (int chunkIndex = 0; chunkIndex < static_cast<int>(chunks.size()); ++chunkIndex)
+        {
+            const ChunkTemplate& sourceChunk = *chunks[chunkIndex];
+    
+            const BranchPlacement logical = logicalPlacements[chunkIndex];
+    
+            const int gridX = logical.logicalX - minX;
+            const int gridY = logical.logicalY - minY;
+    
+            const int spawnOffsetX = gridX * chunkTileWidth;
+            const int spawnOffsetY = gridY * chunkTileHeight;
+    
+            for (const auto& s : sourceChunk.directSpawns)
+            {
+                const bool isPlayerEntity = (s.entityId == 1001000);
+                if (isPlayerEntity && chunkIndex != spawnChunkIndex)
+                    continue;
+    
+                SpawnRequest req;
+                req.entityId = s.entityId;
+                req.level = s.entityId % 100;
+                req.source = SpawnSource::Direct;
+                req.gridX = s.x + spawnOffsetX;
+                req.gridY = s.y + spawnOffsetY;
+    
+                result.pendingSpawns.push_back(req);
+            }
+        }
+    
+        return result;
     }
 
 } // namespace Game
