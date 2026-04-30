@@ -119,7 +119,38 @@ namespace Game
                 << insideX << "," << insideY << ").";
             return err.str();
         }
-
+        
+        // Horizontal connectors must be standing on a solid support tile.
+        // This allows elevated platform connectors, but rejects floating markers.
+        if (type == "left" || type == "right")
+        {
+            const int supportY = y + 1;
+        
+            if (supportY >= chunk.height)
+            {
+                err << kind << " '" << type
+                    << "' has no tile below for floor support at ("
+                    << x << "," << supportY << ").";
+                return err.str();
+            }
+        
+            if (!IsSolidTile(chunk, x, supportY))
+            {
+                err << kind << " '" << type
+                    << "' is not floor-supported below marker at ("
+                    << x << "," << supportY << ").";
+                return err.str();
+            }
+        
+            if (!IsSolidTile(chunk, insideX, supportY))
+            {
+                err << kind << " '" << type
+                    << "' is not floor-supported below interior space at ("
+                    << insideX << "," << supportY << ").";
+                return err.str();
+            }
+        }
+        
         return "";
     }
 

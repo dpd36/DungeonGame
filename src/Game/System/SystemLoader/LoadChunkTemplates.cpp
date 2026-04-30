@@ -108,31 +108,8 @@ bool LoadChunkTemplates(TextureManager& tm)
             continue;
         }
 
-        std::string connectorErr = ChunkConnectorValidator::Validate(ct);
-        if (!connectorErr.empty())
-        {
-            Log::Error("LoadChunkTemplates",
-                    "Invalid connectors for chunk '%d' in %s: %s",
-                    entry.id,
-                    entry.path.c_str(),
-                    connectorErr.c_str());
-            continue;
-        }
-
         // ---------------------------------------------------------------------
-        // 4. Register template
-        // ---------------------------------------------------------------------
-        if (!ChunkRegistry::Register(entry.id, ct))
-        {
-            Log::Error("LoadChunkTemplates",
-                       "Failed to register chunk ID %d from %s",
-                       entry.id,
-                       entry.path.c_str());
-            continue;
-        }
-
-        // ---------------------------------------------------------------------
-        // 5. Ensure tileset metadata is loaded
+        // 4. Ensure tileset metadata is loaded
         // ---------------------------------------------------------------------
         if (!TilesetRegistry::Has(ct.tilesetId))
         {
@@ -149,11 +126,37 @@ bool LoadChunkTemplates(TextureManager& tm)
             }
         }
 
+        // ---------------------------------------------------------------------
+        // 5. Validate chunk connector
+        // ---------------------------------------------------------------------
+        std::string connectorErr = ChunkConnectorValidator::Validate(ct);
+        if (!connectorErr.empty())
+        {
+            Log::Error("LoadChunkTemplates",
+                    "Invalid connectors for chunk '%d' in %s: %s",
+                    entry.id,
+                    entry.path.c_str(),
+                    connectorErr.c_str());
+            continue;
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. Register template
+        // ---------------------------------------------------------------------
+        if (!ChunkRegistry::Register(entry.id, ct))
+        {
+            Log::Error("LoadChunkTemplates",
+                       "Failed to register chunk ID %d from %s",
+                       entry.id,
+                       entry.path.c_str());
+            continue;
+        }
+
         Log::Info("LoadChunkTemplates",
-                  "Registered chunk template '%d' (tileset %d) from %s",
-                  entry.id,
-                  ct.tilesetId,
-                  entry.path.c_str());
+            "Registered chunk template '%d' (tileset %d) from %s",
+            entry.id,
+            ct.tilesetId,
+            entry.path.c_str());
     }
 
     return true;
