@@ -25,10 +25,10 @@
     { "id": 17, "path": "SFX/hazard_spikes.wav",     "volume": 100, "des": "Hazard spikes" }
   ],
 
-  "music": [
+"music": [
     { "id": 100, "path": "Music/dungeon_theme.ogg", "volume": 100, "des": "Dungeon theme" },
-    { "id": 101, "path": "Music/crypt_theme.ogg",   "volume": 100, "des": "Crypt theme" },
-    { "id": 102, "path": "Music/sewer_theme.ogg",   "volume": 100, "des": "Sewer theme" },
-    { "id": 103, "path": "Music/boss_theme.ogg",    "volume": 100, "des": "Boss theme" }
-  ]
+    { "id": 101, "path": "Music/cave_theme.ogg",    "volume": 100, "des": "Cave theme" },
+    { "id": 102, "path": "Music/forest_theme.ogg",  "volume": 100, "des": "Forest theme" },
+    { "id": 103, "path": "Music/desert_theme.ogg",  "volume": 100, "des": "Desert theme" }
+]
 }
