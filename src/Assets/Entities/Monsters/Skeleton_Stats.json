@@ -187,8 +187,8 @@
         "waitTimer": 2.0
       },
       "Sound": {
-        "onHit":    9,
-        "onDeath":  10,
+        "onHit":    1,
+        "onDeath":  13,
         "onSpawn":  0,
         "onPickup": 0,
         "footstep": 0

@@ -127,9 +127,9 @@
 
     "Sound": {
       "onHit":    8,
-      "onDeath":  4,
+      "onDeath":  17,
       "onSpawn":  0,
-      "onPickup": 0,
+      "onPickup": 11,
       "footstep": 10
     }
   }
