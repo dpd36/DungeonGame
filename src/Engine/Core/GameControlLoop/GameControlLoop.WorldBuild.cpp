@@ -127,46 +127,30 @@ namespace Game
 
         const int roomCount = RoomCountFromWorldSize(opts.worldSize);
 
-        unsigned int seed = opts.useRandomSeed
-            ? static_cast<unsigned int>(SDL_GetTicks())
-            : static_cast<unsigned int>(std::max(opts.seed, 1));
-
+        unsigned int seed = static_cast<unsigned int>(opts.seed);
         if (seed == 0)
-            seed = 1337;
+            seed = static_cast<unsigned int>(std::random_device{}());
 
+        // Always include Dungeon (biome 1) as the mandatory start biome.
         std::vector<int> biomeIds;
-        biomeIds.push_back(1); // Dungeon is mandatory in world generation.
+        biomeIds.push_back(1);
 
+        // Equal weight for all selected biomes; Dungeon gets 5 as baseline.
         std::unordered_map<int, int> biomeWeights;
-        biomeWeights[1] = 5; // Dungeon is always fixed at 5.
-        biomeWeights[2] = std::clamp(opts.forestScore, 0, 5);
-        biomeWeights[3] = std::clamp(opts.desertScore, 0, 5);
-        biomeWeights[4] = std::clamp(opts.caveScore, 0, 5);
+        biomeWeights[1] = 5;
 
-        auto addBiomeIdIfMissing = [&biomeIds](int biomeId)
+        for (const std::string& biomeName : opts.biomes)
         {
-            if (biomeId <= 0)
-                return;
-
-            if (std::find(biomeIds.begin(), biomeIds.end(), biomeId) == biomeIds.end())
-                biomeIds.push_back(biomeId);
-        };
-
-        for (const std::string& biomeName : opts.selectedBiomes)
-            addBiomeIdIfMissing(BiomeIdFromName(biomeName));
-
-        for (const auto& [biomeId, score] : biomeWeights)
-        {
-            if (score > 0)
-                addBiomeIdIfMissing(biomeId);
+            const int id = BiomeIdFromName(biomeName);
+            if (id > 0 && std::find(biomeIds.begin(), biomeIds.end(), id) == biomeIds.end())
+            {
+                biomeIds.push_back(id);
+                biomeWeights[id] = 3;
+            }
         }
 
         LoadedGame loaded =
             loader.BuildProceduralWorldFromRegistry(biomeIds, roomCount, seed, 0, biomeWeights);
-
-        AppendChestSpawnsAtChunkPlayerSpawns(loaded,
-                                             opts.chestSpawnChancePercent,
-                                             seed);
 
         return loaded;
     }

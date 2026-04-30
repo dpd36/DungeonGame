@@ -27,36 +27,9 @@ namespace Game { class RendererSystem; }
 //    m_onBack     — called when the player cancels
 // ============================================================================
 
-<<<<<<< Updated upstream
 // Keep ScreenNewGameWorld outside namespace Game,
 // but reuse the shared Game::NewGameOptions struct.
 using NewGameOptions = Game::NewGameOptions;
-=======
-struct NewGameOptions
-{
-    std::vector<std::string> selectedBiomes;  // "Dungeon", "Forest", "Desert", "Cave"
-
-    // Biome weights used by procedural chunk selection.
-    // Dungeon is always fixed to 5.
-    int dungeonScore = 5;
-    int forestScore  = 3;
-    int desertScore  = 3;
-    int caveScore    = 3;
-
-    // Placeholder fields for future tasks
-    std::string difficulty    = "Normal";
-    std::string worldSize     = "Medium";
-    std::string playerClass   = "Knight";  // "Knight" | "Rogue"
-    bool        useRandomSeed = true;
-    int         seed          = 0;
-
-    // Runtime world expansion cap (clamped to [50, 200] when applied).
-    int         worldNodeCap  = 200;
-
-    // Chest spawn chance per chunk player-spawn point (0-100).
-    int         chestSpawnChancePercent = 15;
-};
->>>>>>> Stashed changes
 
 class ScreenNewGameWorld : public UIScreen
 {
@@ -107,6 +80,12 @@ private:
     // ---- Biome score sliders (0-5); dungeon stays fixed at 5 ----
     int      m_biomeScores[4] = { 5, 3, 3, 3 }; // Dungeon, Forest, Desert, Cave
     SDL_Rect m_biomeSliderRects[4] = {};
+
+    // ---- Biome toggle state (derived from biome scores / loaded options) ----
+    bool m_dungeonSelected = false;
+    bool m_forestSelected  = true;
+    bool m_desertSelected  = false;
+    bool m_caveSelected    = false;
 
     // ---- Player Class toggles ----
     int      m_classSelIndex       = 0;    // 0=Knight  1=Rogue

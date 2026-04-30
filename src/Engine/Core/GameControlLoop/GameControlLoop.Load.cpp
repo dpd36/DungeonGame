@@ -23,12 +23,6 @@
 
 using json = nlohmann::json;
 
-namespace
-{
-    constexpr int kMinWorldNodeCap = 50;
-    constexpr int kMaxWorldNodeCap = 200;
-}
-
 namespace Game
 {
     extern SystemLoader* g_SystemLoader;
@@ -55,66 +49,24 @@ namespace Game
 
             opts.difficulty = ng.value("difficulty", std::string("Normal"));
             opts.worldSize = ng.value("worldSize", std::string("Medium"));
-            opts.playerClass = ng.value("playerClass", std::string("Knight"));
-            opts.useRandomSeed = ng.value("useRandomSeed", false);
+            opts.playerType = ng.value("playerType", std::string("Knight"));
             opts.seed = ng.value("seed", 1337);
-            opts.worldNodeCap = std::clamp(
-                ng.value("worldNodeCap", 200),
-                kMinWorldNodeCap,
-                kMaxWorldNodeCap);
-            opts.chestSpawnChancePercent = std::clamp(
-                ng.value("chestSpawnChancePercent", 15),
-                0,
-                100);
 
-            opts.dungeonScore = 5;
-            opts.forestScore = 3;
-            opts.desertScore = 3;
-            opts.caveScore = 3;
-
-            if (ng.contains("biomeScores") && ng["biomeScores"].is_object())
+            if (ng.contains("biomes") && ng["biomes"].is_array())
             {
-                const json& bs = ng["biomeScores"];
-                opts.forestScore = std::clamp(bs.value("forest", opts.forestScore), 0, 5);
-                opts.desertScore = std::clamp(bs.value("desert", opts.desertScore), 0, 5);
-                opts.caveScore = std::clamp(bs.value("cave", opts.caveScore), 0, 5);
-            }
-
-            if (ng.contains("selectedBiomes") && ng["selectedBiomes"].is_array())
-            {
-                for (const auto& biome : ng["selectedBiomes"])
+                for (const auto& biome : ng["biomes"])
                 {
                     if (biome.is_string())
-                        opts.selectedBiomes.push_back(biome.get<std::string>());
+                        opts.biomes.push_back(biome.get<std::string>());
                 }
             }
         }
 
-        if (opts.selectedBiomes.empty())
-            opts.selectedBiomes.push_back("Dungeon");
-
-        opts.dungeonScore = 5;
-        opts.forestScore = std::clamp(opts.forestScore, 0, 5);
-        opts.desertScore = std::clamp(opts.desertScore, 0, 5);
-        opts.caveScore = std::clamp(opts.caveScore, 0, 5);
-
-        if (opts.selectedBiomes.size() == 1 && opts.selectedBiomes.front() == "Dungeon")
-        {
-            // Backward-compatible default for older saves that only stored selectedBiomes.
-            opts.forestScore = std::max(opts.forestScore, 3);
-            opts.desertScore = std::max(opts.desertScore, 3);
-            opts.caveScore = std::max(opts.caveScore, 3);
-        }
+        if (opts.biomes.empty())
+            opts.biomes.push_back("Dungeon");
 
         if (opts.seed <= 0)
             opts.seed = 1337;
-
-        opts.worldNodeCap = std::clamp(opts.worldNodeCap,
-                                       kMinWorldNodeCap,
-                                       kMaxWorldNodeCap);
-        opts.chestSpawnChancePercent = std::clamp(opts.chestSpawnChancePercent,
-                                                  0,
-                                                  100);
 
         const std::string kind = root.value("kind", std::string("world_preset"));
         if (kind != "runtime_state" || !root.contains("world"))

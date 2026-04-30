@@ -65,9 +65,10 @@
     { "entityId": 1070000, "x": 28, "y": 16 }
   ],
 
+  "tags": ["boss"],
+
   "exits": [
     { "type": "left", "x": 1, "y": 16 }
-
   ],
 
   "entrances": [

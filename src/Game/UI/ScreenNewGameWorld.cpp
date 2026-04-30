@@ -80,24 +80,6 @@ void ScreenNewGameWorld::Confirm()
     if (m_forestSelected)  opts.biomes.push_back("Forest");
     if (m_desertSelected)  opts.biomes.push_back("Desert");
     if (m_caveSelected)    opts.biomes.push_back("Cave");
-=======
-    opts.worldSize     = k_sizeLabels[m_sizeSelIndex];
-    opts.difficulty    = k_diffLabels[m_diffSelIndex];
-    opts.playerClass   = k_classLabels[m_classSelIndex];
-    opts.useRandomSeed = m_options.useRandomSeed;
-    opts.seed          = m_options.seed;
-    opts.worldNodeCap  = m_options.worldNodeCap;
-    opts.chestSpawnChancePercent = k_chestChanceValues[m_chestChanceIndex];
-
-    opts.dungeonScore = 5;
-    opts.forestScore = std::clamp(m_biomeScores[1], 0, 5);
-    opts.desertScore = std::clamp(m_biomeScores[2], 0, 5);
-    opts.caveScore = std::clamp(m_biomeScores[3], 0, 5);
-
-    opts.selectedBiomes.push_back("Dungeon");
-    if (opts.forestScore > 0) opts.selectedBiomes.push_back("Forest");
-    if (opts.desertScore > 0) opts.selectedBiomes.push_back("Desert");
-    if (opts.caveScore > 0) opts.selectedBiomes.push_back("Cave");
 
     if (opts.biomes.empty())
         opts.biomes.push_back("Forest");
@@ -544,7 +526,7 @@ void ScreenNewGameWorld::OnRender(Game::RendererSystem* rendererSystem)
         rendererSystem->DrawFilledRect({ sliderRect.x, sliderRect.y, fillW, sliderRect.h },
             i == 0 ? SDL_Color{ 110, 120, 170, 255 } : SDL_Color{ 80, 130, 95, 255 });
         rendererSystem->DrawRect(sliderRect, { 160, 160, 200, 255 });
-        rendererSystem->DrawTextCentered("default", std::to_string(score),
+        rendererSystem->DrawTextCentered("ui_numeric", std::to_string(score),
             { sliderRect.x + sliderRect.w + 12, rowY - 6, 32, dropBH }, { 220, 220, 220, 255 });
     }
 
@@ -595,14 +577,15 @@ void ScreenNewGameWorld::OnRender(Game::RendererSystem* rendererSystem)
         }
     };
 
+    // Clear clip before drawing dropdown options so they render over the viewport edge
+    SDL_RenderSetClipRect(sdl, nullptr);
+
     if (m_sizeDropdownOpen)
         renderOptions(m_sizeDropdownRect, k_sizeLabels, k_numSizes,
                       m_sizeSelIndex, m_sizeHoverIndex);
     else if (m_diffDropdownOpen)
         renderOptions(m_diffDropdownRect, k_diffLabels, k_numDiffs,
                       m_diffSelIndex, m_diffHoverIndex);
-
-    SDL_RenderSetClipRect(sdl, nullptr);
 
     // ---- Scrollbar ----
     {

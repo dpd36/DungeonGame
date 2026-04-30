@@ -135,9 +135,7 @@ public:
      * Builds a new game world using validated Create New World options.
      * No JSON I/O happens here; SystemLoader owns loading/saving.
      */
-    LoadedGame LoadNewGame(const NewGameOptions& opts);                                           
-};
-
+    LoadedGame LoadNewGame(const NewGameOptions& opts);
 
     /**
      * @brief Build a seeded procedural world from all loaded chunks in ChunkRegistry.
@@ -173,6 +171,6 @@ public:
                                                 unsigned int seed,
                                                 int spawnChunkIndex,
                                                 const std::unordered_map<int, int>& biomeWeights);
-    };
+};
 
 } // namespace Game

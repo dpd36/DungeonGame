@@ -35,9 +35,6 @@ using json = nlohmann::json;
 
 namespace
 {
-    constexpr int kMinWorldNodeCap = 50;
-    constexpr int kMaxWorldNodeCap = 200;
-
     // Maps runtime enemy type string back to persistent entity catalog ID.
     int ResolveMonsterEntityId(const Game::SystemLoader* loader,
                                const std::string& enemyType)
@@ -97,22 +94,11 @@ namespace Game
         root["savedAt"] = timeBuf;
 
         root["newGameOptions"] = {
-            { "selectedBiomes", opts.selectedBiomes },
-            { "biomeScores", {
-                { "dungeon", 5 },
-                { "forest", std::clamp(opts.forestScore, 0, 5) },
-                { "desert", std::clamp(opts.desertScore, 0, 5) },
-                { "cave", std::clamp(opts.caveScore, 0, 5) }
-            } },
+            { "biomes", opts.biomes },
             { "difficulty", opts.difficulty },
             { "worldSize", opts.worldSize },
-            { "playerClass", opts.playerClass },
-            { "useRandomSeed", opts.useRandomSeed },
-            { "seed", opts.seed },
-            { "worldNodeCap", std::clamp(opts.worldNodeCap,
-                                           kMinWorldNodeCap,
-                                           kMaxWorldNodeCap) },
-            { "chestSpawnChancePercent", std::clamp(opts.chestSpawnChancePercent, 0, 100) }
+            { "playerType", opts.playerType },
+            { "seed", opts.seed }
         };
 
         json world;

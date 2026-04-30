@@ -832,25 +832,35 @@ namespace Game
         std::vector<BranchPlacement> logicalPlacements;
         logicalPlacements.reserve(chunks.size());
         
+        // placedChunks mirrors logicalPlacements — only successfully placed entries
+        std::vector<const ChunkTemplate*> placedChunks;
+        placedChunks.reserve(chunks.size());
+
         // First chunk is always the deterministic root room.
         logicalPlacements.push_back({0, 0});
+        placedChunks.push_back(chunks[0]);
         
         for (int i = 1; i < static_cast<int>(chunks.size()); ++i)
         {
+            // Temporarily append so TryFindConnectorAwarePlacement can see the candidate
+            placedChunks.push_back(chunks[i]);
+            const int candidateIndex = static_cast<int>(placedChunks.size()) - 1;
+
             BranchPlacement placement{};
-        
-            if (!TryFindConnectorAwarePlacement(chunks,
+            if (!TryFindConnectorAwarePlacement(placedChunks,
                                                 logicalPlacements,
-                                                i,
+                                                candidateIndex,
                                                 placement))
             {
-                Log::Error("GameLoader",
-                           "BuildBranchingLayoutFromChunks: Could not place chunk index %d from compatible connectors.",
+                Log::Warning("GameLoader",
+                           "BuildBranchingLayoutFromChunks: Could not place chunk index %d — skipping.",
                            i);
-                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+                placedChunks.pop_back();
+                continue;
             }
         
             logicalPlacements.push_back(placement);
+            // placedChunks[candidateIndex] already appended above — keep it
         }
         
         // Normalize room graph coordinates so no room starts at negative world space.
@@ -883,11 +893,11 @@ namespace Game
         grid.InitializePlaced();
     
         std::vector<WorldNode> placedNodes;
-        placedNodes.reserve(chunks.size());
+        placedNodes.reserve(placedChunks.size());
     
-        for (int i = 0; i < static_cast<int>(chunks.size()); ++i)
+        for (int i = 0; i < static_cast<int>(placedChunks.size()); ++i)
         {
-            const ChunkTemplate* c = chunks[i];
+            const ChunkTemplate* c = placedChunks[i];
             if (!c)
             {
                 Log::Error("GameLoader",
@@ -957,9 +967,9 @@ namespace Game
                        "BuildBranchingLayoutFromChunks: Failed to build RoomGraph.");
         }
     
-        for (int chunkIndex = 0; chunkIndex < static_cast<int>(chunks.size()); ++chunkIndex)
+        for (int chunkIndex = 0; chunkIndex < static_cast<int>(placedChunks.size()); ++chunkIndex)
         {
-            const ChunkTemplate& sourceChunk = *chunks[chunkIndex];
+            const ChunkTemplate& sourceChunk = *placedChunks[chunkIndex];
     
             const BranchPlacement placement = logicalPlacements[chunkIndex];
 
@@ -973,7 +983,7 @@ namespace Game
         }
 
         const BranchPlacement spawnPlacement = logicalPlacements[spawnChunkIndex];
-        AppendPlayerStartSpawn(*chunks[spawnChunkIndex],
+        AppendPlayerStartSpawn(*placedChunks[spawnChunkIndex],
                                spawnPlacement.worldTileX,
                                spawnPlacement.worldTileY,
                                result.pendingSpawns);
@@ -1094,12 +1104,24 @@ namespace Game
 
         std::vector<const ChunkTemplate*> startCandidates;
         std::unordered_map<int, std::vector<const ChunkTemplate*>> normalCandidatesByBiome;
+        std::vector<const ChunkTemplate*> bossCandidates;
         constexpr int kRequiredStartBiomeId = 1; // Dungeon start is mandatory.
+
+        auto HasTag = [](const ChunkTemplate* c, const std::string& tag) {
+            return std::find(c->tags.begin(), c->tags.end(), tag) != c->tags.end();
+        };
         
         for (const ChunkTemplate* chunk : candidates)
         {
             if (!chunk)
                 continue;
+
+            // Boss-tagged rooms are placed last, not in the normal pool
+            if (HasTag(chunk, "boss"))
+            {
+                bossCandidates.push_back(chunk);
+                continue;
+            }
 
             if (chunk->biomeId == kRequiredStartBiomeId &&
                 IsValidProceduralStartChunk(*chunk, kRequiredStartBiomeId))
@@ -1204,35 +1226,64 @@ namespace Game
         std::vector<const ChunkTemplate*> selectedChunks;
         selectedChunks.reserve(roomCount);
         selectedChunks.push_back(startChunk);
-
-        std::unordered_set<int> usedChunkIds;
-        usedChunkIds.insert(startChunk->id);
         
         Log::Info("GameLoader",
                   "BuildProceduralWorldFromRegistry: Selected start chunk %d.",
                   startChunk->id);
         
         // -------------------------------------------------------------------------
-        // Weighted biome draw per next room:
-        //   P(biome) = biomeScore / totalScore
-        // For the drawn biome, try candidate chunks from that biome pool.
+        // Biome-run selection: pick a biome, fill 5-10 rooms from it, then switch.
+        // This creates sequential biome blocks rather than random per-room draws.
+        // Chunks may be reused if the pool is exhausted (after all used once).
         // -------------------------------------------------------------------------
         int stalledIterations = 0;
         const int stallLimit = std::max(32, roomCount * 12);
 
+        // Snapshot original pools for reuse when a pool is depleted
+        std::unordered_map<int, std::vector<const ChunkTemplate*>> originalPoolsByBiome = normalCandidatesByBiome;
+
+        int currentBiome = -1;
+        int biomeRunRemaining = 0;
+
         while (static_cast<int>(selectedChunks.size()) < roomCount)
         {
-            const int chosenBiome = PickWeightedBiomeId(normalCandidatesByBiome, biomeWeights, rng);
-            if (chosenBiome <= 0)
-                break;
+            // Start a new biome run if needed
+            if (biomeRunRemaining <= 0)
+            {
+                currentBiome = PickWeightedBiomeId(normalCandidatesByBiome, biomeWeights, rng);
+                if (currentBiome <= 0)
+                    break;
+                // Cap run to pool size so we don't exhaust-and-refill in a tight loop
+                const int poolSize = [&]() {
+                    auto it = normalCandidatesByBiome.find(currentBiome);
+                    if (it != normalCandidatesByBiome.end()) return static_cast<int>(it->second.size());
+                    auto oit = originalPoolsByBiome.find(currentBiome);
+                    return (oit != originalPoolsByBiome.end()) ? static_cast<int>(oit->second.size()) : 1;
+                }();
+                std::uniform_int_distribution<int> runDist(2, 5);
+                biomeRunRemaining = std::min(runDist(rng), std::max(1, poolSize));
+            }
 
-            auto poolIt = normalCandidatesByBiome.find(chosenBiome);
+            auto poolIt = normalCandidatesByBiome.find(currentBiome);
             if (poolIt == normalCandidatesByBiome.end() || poolIt->second.empty())
             {
-                ++stalledIterations;
-                if (stalledIterations > stallLimit)
-                    break;
-                continue;
+                // Refill from original pool before giving up on this biome
+                auto origIt = originalPoolsByBiome.find(currentBiome);
+                if (origIt != originalPoolsByBiome.end() && !origIt->second.empty())
+                {
+                    normalCandidatesByBiome[currentBiome] = origIt->second;
+                    std::shuffle(normalCandidatesByBiome[currentBiome].begin(),
+                                 normalCandidatesByBiome[currentBiome].end(), rng);
+                    poolIt = normalCandidatesByBiome.find(currentBiome);
+                }
+                else
+                {
+                    biomeRunRemaining = 0; // switch biome next iteration
+                    ++stalledIterations;
+                    if (stalledIterations > stallLimit)
+                        break;
+                    continue;
+                }
             }
 
             bool accepted = false;
@@ -1245,13 +1296,10 @@ namespace Game
                 if (!candidate)
                     continue;
 
-                if (usedChunkIds.find(candidate->id) != usedChunkIds.end())
-                    continue;
-
                 Log::Info("GameLoader",
                           "BuildProceduralWorldFromRegistry: Trying candidate chunk %d from biome %d.",
                           candidate->id,
-                          chosenBiome);
+                          currentBiome);
 
                 selectedChunks.push_back(candidate);
 
@@ -1265,8 +1313,8 @@ namespace Game
                     continue;
                 }
 
-                usedChunkIds.insert(candidate->id);
                 accepted = true;
+                --biomeRunRemaining;
                 stalledIterations = 0;
 
                 Log::Info("GameLoader",
@@ -1278,11 +1326,42 @@ namespace Game
 
             if (!accepted)
             {
+                biomeRunRemaining = 0; // try a different biome
                 ++stalledIterations;
                 if (stalledIterations > stallLimit)
                     break;
             }
         }
+
+        // -------------------------------------------------------------------------
+        // Append boss room last (exactly once if available)
+        // -------------------------------------------------------------------------
+        if (!bossCandidates.empty())
+        {
+            std::shuffle(bossCandidates.begin(), bossCandidates.end(), rng);
+            for (const ChunkTemplate* bossChunk : bossCandidates)
+            {
+                if (!bossChunk)
+                    continue;
+                selectedChunks.push_back(bossChunk);
+                const int bossIndex = static_cast<int>(selectedChunks.size()) - 1;
+                if (!CanPlaceChunkIntoLayout(selectedChunks, bossIndex))
+                {
+                    Log::Warning("GameLoader",
+                                 "BuildProceduralWorldFromRegistry: Could not place boss chunk %d.",
+                                 bossChunk->id);
+                    selectedChunks.pop_back();
+                }
+                else
+                {
+                    Log::Info("GameLoader",
+                              "BuildProceduralWorldFromRegistry: Placed boss room %d as final room.",
+                              bossChunk->id);
+                    break; // only one boss room
+                }
+            }
+        }
+
         
         if (static_cast<int>(selectedChunks.size()) < roomCount)
         {

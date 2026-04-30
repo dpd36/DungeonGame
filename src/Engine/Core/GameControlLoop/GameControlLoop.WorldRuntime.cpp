@@ -133,8 +133,10 @@ namespace Game
                 systemManager.GetSystem<Game::RoomTransitionSystem>())
         {
             roomTransitionSystem->SetCollisionOracle(collisionOracle.get());
+            const int worldNodeCap = (m_lastNewGameOptions.worldSize == "Large")  ? 150 :
+                                     (m_lastNewGameOptions.worldSize == "Small")  ?  60 : 100;
             roomTransitionSystem->SetWorldNodeCap(
-                std::clamp(m_lastNewGameOptions.worldNodeCap,
+                std::clamp(worldNodeCap,
                            kMinWorldNodeCap,
                            kMaxWorldNodeCap));
         }
