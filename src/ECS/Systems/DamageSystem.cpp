@@ -39,6 +39,7 @@
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/PlayerTag.h"
 #include "ECS/Components/EnemyTag.h"
+#include "ECS/Components/SoundComponent.h"
 
 #include "Engine/Rendering/Direction.h"
 #include "Engine/Core/Logging/Log.h"
@@ -203,6 +204,9 @@ if (DebugContext::debugEnabled && DebugContext::noDamage)
                               e.id, evt.damage);
                 }
                 
+                if (components.Has<SoundComponent>(e))
+                    components.Get<SoundComponent>(e).requestHit = true;
+                
                
 
                
@@ -217,6 +221,9 @@ if (DebugContext::debugEnabled && DebugContext::noDamage)
                     {
                         health.alive = false;
                         health.justDied = true;
+
+                        if (components.Has<SoundComponent>(e))
+                            components.Get<SoundComponent>(e).requestDeath = true;
                 
                         if (components.Has<PlayerTag>(e) &&
                             components.Has<PlayerStateComponent>(e))
