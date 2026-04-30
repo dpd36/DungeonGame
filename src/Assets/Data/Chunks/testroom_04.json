@@ -77,13 +77,12 @@
   ],
 
   "exits": [
-    { "type": "left", "x": 0, "y": 16 },
-    { "type": "right", "x": 45, "y": 16 }
-
-  ],
-
-  "entrances": [
     { "type": "left", "x": 1, "y": 16 },
     { "type": "right", "x": 44, "y": 16 }
+  ],
+  
+  "entrances": [
+    { "type": "right", "x": 44, "y": 16 },
+    { "type": "left", "x": 1, "y": 16 }
   ]
 }

@@ -52,5 +52,15 @@
     { "entityId": 1050000, "x": 12, "y": 11 },
     { "entityId": 3010000, "x": 4, "y": 8 },
     { "entityId": 3010000, "x": 14, "y": 7 }
+  ],
+
+  "exits": [
+    { "type": "left", "x": 1, "y": 10 },
+    { "type": "right", "x": 21, "y": 10 }
+  ],
+  
+  "entrances": [
+    { "type": "left", "x": 1, "y": 10 },
+    { "type": "right", "x": 21, "y": 10 }
   ]
 }

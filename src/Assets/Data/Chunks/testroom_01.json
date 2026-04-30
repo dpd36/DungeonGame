@@ -73,7 +73,7 @@
   ],
 
   "exits": [
-    { "type": "right", "x": 45, "y": 16 }
+    { "type": "right", "x": 44, "y": 16 }
   ],
 
   "entrances": [

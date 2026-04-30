@@ -905,6 +905,14 @@ namespace Game
         {
             if (!chunk)
                 continue;
+
+            Log::Info("GameLoader",
+                "Candidate scan: chunk=%d biome=%d entrances=%d exits=%d hasPlayer=%d",
+                chunk->id,
+                chunk->biomeId,
+                static_cast<int>(chunk->entrances.size()),
+                static_cast<int>(chunk->exits.size()),
+                HasPlayerSpawn(*chunk) ? 1 : 0);
         
             if (!IsRuntimeChunkId(chunk->id))
             {
@@ -987,6 +995,35 @@ namespace Game
         // and chunk dimensions required for placement validation.
         // -------------------------------------------------------------------------
         const ChunkTemplate* startChunk = startCandidates.front();
+
+        // Start-capable chunks that were not chosen as the root can still be used as
+        // normal rooms. BuildBranchingLayoutFromChunks only spawns from spawnChunkIndex,
+        // so extra player spawns in non-root chunk templates will not create duplicates.
+        for (const ChunkTemplate* startCandidate : startCandidates)
+        {
+            if (!startCandidate || startCandidate == startChunk)
+                continue;
+
+            if (HasEntranceAndExit(*startCandidate))
+                normalCandidates.push_back(startCandidate);
+        }
+
+        Log::Info("GameLoader",
+                  "BuildProceduralWorldFromRegistry: startCandidates=%d normalCandidates=%d.",
+                  static_cast<int>(startCandidates.size()),
+                  static_cast<int>(normalCandidates.size()));
+  
+        for (const ChunkTemplate* c : startCandidates)
+        {
+            if (c)
+                Log::Info("GameLoader", "  start candidate: %d", c->id);
+        }
+        
+        for (const ChunkTemplate* c : normalCandidates)
+        {
+            if (c)
+                Log::Info("GameLoader", "  normal candidate: %d", c->id);
+        }
         
         if (!TilesetRegistry::Has(startChunk->tilesetId))
         {
@@ -1030,6 +1067,10 @@ namespace Game
             if (!candidate)
                 continue;
         
+            Log::Info("GameLoader",
+                      "BuildProceduralWorldFromRegistry: Trying candidate chunk %d.",
+                      candidate->id);
+        
             selectedChunks.push_back(candidate);
         
             const int candidateIndex =
@@ -1054,12 +1095,10 @@ namespace Game
         
         if (static_cast<int>(selectedChunks.size()) < roomCount)
         {
-            Log::Error("GameLoader",
-                       "BuildProceduralWorldFromRegistry: Requested %d rooms but only placed %d valid rooms.",
-                       roomCount,
-                       static_cast<int>(selectedChunks.size()));
-        
-            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+            Log::Warning("GameLoader",
+                         "BuildProceduralWorldFromRegistry: Requested %d rooms but only placed %d valid rooms. Building partial world for debugging.",
+                         roomCount,
+                         static_cast<int>(selectedChunks.size()));
         }
         
         Log::Info("GameLoader",
