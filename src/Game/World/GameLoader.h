@@ -137,4 +137,17 @@ public:
     LoadedGame LoadNewGame(const NewGameOptions& opts);                                           
 };
 
+
+    /**
+     * @brief Build a seeded procedural world from all loaded chunks in ChunkRegistry.
+     *
+     * Selects chunks by biome, shuffles them deterministically using the provided
+     * seed, then delegates placement to the connector-aware branching layout builder.
+     */
+    LoadedGame BuildProceduralWorldFromRegistry(int biomeId,
+                                                int roomCount,
+                                                unsigned int seed,
+                                                int spawnChunkIndex = 0);
+    };
+
 } // namespace Game

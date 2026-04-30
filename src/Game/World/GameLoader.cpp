@@ -34,8 +34,10 @@
 #include "Engine/Core/Logging/Log.h"
 #include "Engine/Resources/TilesetRegistry.h"
 #include "Engine/Physics/TilemapCollision.h"
+#include "Game/World/ChunkRegistry.h"
 
 #include <algorithm>
+#include <random>
 
 namespace Game
 {
@@ -51,6 +53,17 @@ namespace Game
                 case 4:  return 104001; // Cave
                 default: return 100001; // Fallback
             }
+        }
+
+        static bool HasPlayerSpawn(const ChunkTemplate& chunk)
+        {
+            for (const auto& s : chunk.directSpawns)
+            {
+                if (s.entityId == 1001000)
+                    return true;
+            }
+
+            return false;
         }
 
         struct BranchPlacement
@@ -784,6 +797,93 @@ namespace Game
         }
     
         return result;
+    }
+
+    LoadedGame GameLoader::BuildProceduralWorldFromRegistry(int biomeId,
+                                                            int roomCount,
+                                                            unsigned int seed,
+                                                            int spawnChunkIndex)
+    {
+        if (roomCount <= 0)
+        {
+            Log::Error("GameLoader",
+                       "BuildProceduralWorldFromRegistry: roomCount must be greater than 0.");
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+
+        std::vector<const ChunkTemplate*> candidates;
+
+        const auto allChunks = ChunkRegistry::GetAll();
+
+        for (const ChunkTemplate* chunk : allChunks)
+        {
+            if (!chunk)
+                continue;
+
+            if (chunk->biomeId != biomeId)
+                continue;
+
+            candidates.push_back(chunk);
+        }
+
+        if (candidates.empty())
+        {
+            Log::Error("GameLoader",
+                    "BuildProceduralWorldFromRegistry: No chunks found for biomeId %d.",
+                    biomeId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+
+        std::mt19937 rng(seed);
+
+        std::vector<const ChunkTemplate*> startCandidates;
+        std::vector<const ChunkTemplate*> normalCandidates;
+        
+        for (const ChunkTemplate* chunk : candidates)
+        {
+            if (!chunk)
+                continue;
+        
+            if (HasPlayerSpawn(*chunk))
+                startCandidates.push_back(chunk);
+            else
+                normalCandidates.push_back(chunk);
+        }
+        
+        if (startCandidates.empty())
+        {
+            Log::Error("GameLoader",
+                       "BuildProceduralWorldFromRegistry: No player-start chunk found for biomeId %d.",
+                       biomeId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+        
+        std::shuffle(startCandidates.begin(), startCandidates.end(), rng);
+        std::shuffle(normalCandidates.begin(), normalCandidates.end(), rng);
+        
+        std::vector<const ChunkTemplate*> selectedChunks;
+        selectedChunks.reserve(roomCount);
+        
+        // Root room must contain the player spawn.
+        selectedChunks.push_back(startCandidates.front());
+        
+        for (const ChunkTemplate* chunk : normalCandidates)
+        {
+            if (static_cast<int>(selectedChunks.size()) >= roomCount)
+                break;
+        
+            selectedChunks.push_back(chunk);
+        }
+        
+        if (selectedChunks.empty())
+        {
+            Log::Error("GameLoader",
+                       "BuildProceduralWorldFromRegistry: No chunks selected.");
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+        
+        // Player spawn is guaranteed in chunk index 0.
+        return BuildBranchingLayoutFromChunks(selectedChunks, 0);
     }
 
 } // namespace Game
