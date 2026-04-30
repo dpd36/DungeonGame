@@ -9,6 +9,7 @@
 #include "ECS/Components/PlayerTag.h"
 #include "Game/World/Tilemap.h"
 #include "Game/World/RoomGraph.h"
+#include "Game/World/WorldGrid.h"
 #include "Engine/Rendering/Renderer.h"
 
 class Camera;
@@ -60,6 +61,8 @@ namespace Game
 
         void SetRoomGraph(Game::RoomGraph* g) { m_roomGraph = g; }
 
+        void SetWorldGrid(Game::WorldGrid* grid) { m_worldGrid = grid; }
+
         void SetWorldSizePx(int w, int h) { m_worldWidthPx = w; m_worldHeightPx = h; }
 
         /**
@@ -78,6 +81,7 @@ namespace Game
         Game::Tilemap* m_tilemap;
         Engine::Renderer* m_renderer = nullptr;
         Game::RoomGraph* m_roomGraph = nullptr;
+        Game::WorldGrid* m_worldGrid = nullptr;
         float    m_screenWidth;
         float    m_screenHeight;
         int      m_worldWidthPx  = 0;

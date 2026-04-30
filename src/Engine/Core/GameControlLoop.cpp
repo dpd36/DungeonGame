@@ -398,6 +398,7 @@ namespace Game
                 worldGrid.GetWorldHeightPx()
             );
             cameraSystem.SetRoomGraph(&roomGraph);
+            cameraSystem.SetWorldGrid(&worldGrid);
 
         auto& lightingSystem =
             systemManager.AddSystem<LightingSystem>(SystemOrder::Lighting);
@@ -1140,6 +1141,7 @@ namespace Game
                 worldGrid.GetWorldHeightPx()
             );
             cameraSystem->SetRoomGraph(&roomGraph);
+            cameraSystem->SetWorldGrid(&worldGrid);
         }
 
         entityLoader = std::make_unique<Game::EntityLoader>(
@@ -1248,6 +1250,7 @@ namespace Game
             cameraSystem->SetViewportSource(renderer);
             cameraSystem->SetWorldSizePx(worldGrid.GetWorldWidthPx(), worldGrid.GetWorldHeightPx());
             cameraSystem->SetRoomGraph(&roomGraph);
+            cameraSystem->SetWorldGrid(&worldGrid);
         }
 
         if (auto* lightingSystem = systemManager.GetSystem<ECS::LightingSystem>())

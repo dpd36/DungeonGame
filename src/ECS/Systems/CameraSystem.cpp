@@ -155,29 +155,30 @@ namespace Game
         // ---------------------------------------------------------
         auto& transform = components.Get<ECS::TransformComponent>(player);
 
-        if (m_roomGraph && !m_roomGraph->IsEmpty() &&
-        m_tilemap->GetTileWidth() > 0 &&
-        m_tilemap->GetTileHeight() > 0)
-    {
-        if (const Game::WorldNode* activeNode = m_roomGraph->GetActiveNode())
+        if (m_roomGraph && !m_roomGraph->IsEmpty() && m_worldGrid)
         {
-            roomMinX =
-                static_cast<float>(activeNode->worldTileX *
-                                   m_tilemap->GetTileWidth());
-    
-            roomMinY =
-                static_cast<float>(activeNode->worldTileY *
-                                   m_tilemap->GetTileHeight());
-    
-            worldW =
-                static_cast<float>(activeNode->widthTiles *
-                                   m_tilemap->GetTileWidth());
-    
-            worldH =
-                static_cast<float>(activeNode->heightTiles *
-                                   m_tilemap->GetTileHeight());
+            if (const Game::WorldNode* activeNode = m_roomGraph->GetActiveNode())
+            {
+                const Game::Tilemap* activeMap =
+                    m_worldGrid->GetTilemapForNode(*activeNode);
+        
+                if (activeMap &&
+                    activeMap->GetTileWidth() > 0 &&
+                    activeMap->GetTileHeight() > 0)
+                {
+                    roomMinX = static_cast<float>(activeMap->worldX);
+                    roomMinY = static_cast<float>(activeMap->worldY);
+        
+                    worldW =
+                        static_cast<float>(activeMap->GetWidth() *
+                                           activeMap->GetTileWidth());
+        
+                    worldH =
+                        static_cast<float>(activeMap->GetHeight() *
+                                           activeMap->GetTileHeight());
+                }
+            }
         }
-    }
 
     const float desiredCenterX = transform.x;
     const float desiredCenterY = transform.y;
