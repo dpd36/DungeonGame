@@ -136,41 +136,29 @@ namespace Game
         // ---------------------------------------------------------
         auto& transform = components.Get<ECS::TransformComponent>(player);
 
-        // ---------------------------------------------------------
-        // 4. Update active RoomGraph node from player position
-        // ---------------------------------------------------------
         if (m_roomGraph && !m_roomGraph->IsEmpty() &&
-            m_tilemap->GetTileWidth() > 0 &&
-            m_tilemap->GetTileHeight() > 0)
+        m_tilemap->GetTileWidth() > 0 &&
+        m_tilemap->GetTileHeight() > 0)
+    {
+        if (const Game::WorldNode* activeNode = m_roomGraph->GetActiveNode())
         {
-            const int playerTileX =
-                static_cast<int>(transform.x) / m_tilemap->GetTileWidth();
-
-            const int playerTileY =
-                static_cast<int>(transform.y) / m_tilemap->GetTileHeight();
-
-            if (const Game::WorldNode* containingNode =
-                    m_roomGraph->FindNodeContainingTile(playerTileX, playerTileY))
-            {
-                m_roomGraph->SetActiveNode(containingNode->nodeId);
-
-                roomMinX =
-                    static_cast<float>(containingNode->worldTileX *
-                                       m_tilemap->GetTileWidth());
-
-                roomMinY =
-                    static_cast<float>(containingNode->worldTileY *
-                                       m_tilemap->GetTileHeight());
-
-                worldW =
-                    static_cast<float>(containingNode->widthTiles *
-                                       m_tilemap->GetTileWidth());
-
-                worldH =
-                    static_cast<float>(containingNode->heightTiles *
-                                       m_tilemap->GetTileHeight());
-            }
+            roomMinX =
+                static_cast<float>(activeNode->worldTileX *
+                                   m_tilemap->GetTileWidth());
+    
+            roomMinY =
+                static_cast<float>(activeNode->worldTileY *
+                                   m_tilemap->GetTileHeight());
+    
+            worldW =
+                static_cast<float>(activeNode->widthTiles *
+                                   m_tilemap->GetTileWidth());
+    
+            worldH =
+                static_cast<float>(activeNode->heightTiles *
+                                   m_tilemap->GetTileHeight());
         }
+    }
 
         const float desiredCenterX = transform.x;
         const float desiredCenterY = transform.y;

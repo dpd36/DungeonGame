@@ -92,6 +92,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/UIInputSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AudioSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/UIMouseInput.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/RoomTransitionSystem.cpp
     
 
     #Debug 

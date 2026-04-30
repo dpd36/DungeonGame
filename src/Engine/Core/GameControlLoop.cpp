@@ -222,6 +222,7 @@
 #include "ECS/Systems/PickupSystem.h"
 #include "ECS/Systems/PotionUseSystem.h"
 #include "ECS/Systems/AudioSystem.h"
+#include "ECS/Systems/RoomTransitionSystem.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/PlayerTag.h"
 
@@ -374,6 +375,13 @@ namespace Game
             renderer->GetTextureManager(),
             g_SystemLoader->GetEntityDataIndex()
         );
+
+        auto& roomTransitionSystem =
+            systemManager.AddSystem<RoomTransitionSystem>(
+                SystemOrder::RoomTransition,
+                &roomGraph,
+                &tilemap
+            );
 
         auto& cameraSystem =
             systemManager.AddSystem<CameraSystem>(

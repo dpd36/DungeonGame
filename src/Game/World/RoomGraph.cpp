@@ -6,6 +6,30 @@
 
 namespace Game
 {
+    static int FindExitIndexByDirection(const WorldNode& node,
+                                        WorldDirection direction)
+    {
+        for (int i = 0; i < static_cast<int>(node.exits.size()); ++i)
+        {
+            if (node.exits[i].direction == direction)
+                return i;
+        }
+
+            return -1;
+        }
+
+        static int FindEntranceIndexByDirection(const WorldNode& node,
+                    WorldDirection direction)
+        {
+            for (int i = 0; i < static_cast<int>(node.entrances.size()); ++i)
+            {
+            if (node.entrances[i].direction == direction)
+                return i;
+            }
+
+            return -1;
+    }
+
     void RoomGraph::Clear()
     {
         m_nodes.clear();
@@ -216,18 +240,72 @@ bool RoomGraph::AreConnectorsCompatible(const WorldConnector& from,
             if (!AddNode(node))
                 return false;
     
-            if (i > 0)
-            {
-                if (!AddConnection(
-                        nodeId - 1,
-                        nodeId,
-                        WorldDirection::Right,
-                        0,
-                        0))
+                if (i > 0)
                 {
-                    return false;
+                    const WorldNode* previousNode = GetNode(nodeId - 1);
+                    const WorldNode* currentNode  = GetNode(nodeId);
+                
+                    if (!previousNode || !currentNode)
+                    {
+                        Log::Error("RoomGraph",
+                                   "Cannot build chain connection between node %d and node %d.",
+                                   nodeId - 1,
+                                   nodeId);
+                        return false;
+                    }
+                
+                    const int previousRightExit =
+                        FindExitIndexByDirection(*previousNode, WorldDirection::Right);
+                
+                    const int currentLeftEntrance =
+                        FindEntranceIndexByDirection(*currentNode, WorldDirection::Left);
+                
+                    const int currentLeftExit =
+                        FindExitIndexByDirection(*currentNode, WorldDirection::Left);
+                
+                    const int previousRightEntrance =
+                        FindEntranceIndexByDirection(*previousNode, WorldDirection::Right);
+                
+                    if (previousRightExit < 0 || currentLeftEntrance < 0)
+                    {
+                        Log::Error("RoomGraph",
+                                   "Missing Right exit or Left entrance for node %d -> node %d.",
+                                   nodeId - 1,
+                                   nodeId);
+                        return false;
+                    }
+                
+                    if (currentLeftExit < 0 || previousRightEntrance < 0)
+                    {
+                        Log::Error("RoomGraph",
+                                   "Missing Left exit or Right entrance for node %d -> node %d.",
+                                   nodeId,
+                                   nodeId - 1);
+                        return false;
+                    }
+                
+                    // Previous room -> current room
+                    if (!AddConnection(
+                            nodeId - 1,
+                            nodeId,
+                            WorldDirection::Right,
+                            previousRightExit,
+                            currentLeftEntrance))
+                    {
+                        return false;
+                    }
+                
+                    // Current room -> previous room
+                    if (!AddConnection(
+                            nodeId,
+                            nodeId - 1,
+                            WorldDirection::Left,
+                            currentLeftExit,
+                            previousRightEntrance))
+                    {
+                        return false;
+                    }
                 }
-            }
     
             previousChunkWidth = chunk->width;
         }
