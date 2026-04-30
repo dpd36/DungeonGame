@@ -84,7 +84,65 @@ void ScreenNewGameWorld::Confirm()
     m_options = opts;
     m_onConfirm(opts);
 }
+void ScreenNewGameWorld::ApplyOptionsToUI(const NewGameOptions& opts)
+{
+    m_options = opts;
 
+    // Sync saved world size to dropdown index.
+    // This makes the UI show the loaded NewGameOptions value.
+    for (int i = 0; i < k_numSizes; ++i)
+    {
+        if (opts.worldSize == k_sizeLabels[i])
+        {
+            m_sizeSelIndex = i;
+            break;
+        }
+    }
+
+    // Sync saved difficulty to dropdown index.
+    // This makes saved difficulty persist visually after restart.
+    for (int i = 0; i < k_numDiffs; ++i)
+    {
+        if (opts.difficulty == k_diffLabels[i])
+        {
+            m_diffSelIndex = i;
+            break;
+        }
+    }
+
+    // Sync saved player type to class selection.
+    // This keeps player type consistent with the saved JSON.
+    for (int i = 0; i < k_numClasses; ++i)
+    {
+        if (opts.playerType == k_classLabels[i])
+        {
+            m_classSelIndex = i;
+            break;
+        }
+    }
+
+    // Sync saved biome list to toggle states.
+    // This prevents the UI from always showing the hardcoded defaults.
+    m_dungeonSelected = false;
+    m_forestSelected  = false;
+    m_desertSelected  = false;
+    m_caveSelected    = false;
+
+    for (const std::string& biome : opts.biomes)
+    {
+        if (biome == "Dungeon") m_dungeonSelected = true;
+        if (biome == "Forest")  m_forestSelected  = true;
+        if (biome == "Desert")  m_desertSelected  = true;
+        if (biome == "Cave")    m_caveSelected    = true;
+    }
+
+    // Keep one safe biome selected so generation never receives an empty list.
+    if (!m_dungeonSelected && !m_forestSelected &&
+        !m_desertSelected && !m_caveSelected)
+    {
+        m_forestSelected = true;
+    }
+}
 // ============================================================================
 // Input
 // ============================================================================

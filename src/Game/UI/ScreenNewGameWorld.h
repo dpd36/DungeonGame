@@ -43,7 +43,9 @@ public:
     void OnInput(ECS::UIInputSystem* inputSystem) override;
     void OnRender(Game::RendererSystem* rendererSystem) override;
     bool OnEvent(const SDL_Event& e) override;
-
+    // Applies saved/default NewGameOptions to the visible UI controls.
+    // This helps the Create World screen display the previously saved selections.
+    void ApplyOptionsToUI(const NewGameOptions& opts);
     // -------------------------------------------------------------------------
     // Public state — read after m_onConfirm fires
     // -------------------------------------------------------------------------
