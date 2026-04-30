@@ -1,5 +1,6 @@
 {
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
   "id": 904001,
   "description": "Wide cave camera scroll test room with extended terrain, platforms, cave decorations, and six entities",
 
@@ -85,6 +86,8 @@
   ]
 
 =======
+=======
+>>>>>>> Stashed changes
     "id":  904001,
     "description":  "Cave room upgraded to 20 tiles tall with natural upper chamber",
     "tilesetId":  4,
@@ -1989,5 +1992,8 @@
                           "y":  16
                       }
                   ]
+<<<<<<< Updated upstream
+>>>>>>> Stashed changes
+=======
 >>>>>>> Stashed changes
 }

@@ -16,6 +16,7 @@
 #include "ECS/SystemManager.h"
 #include "ECS/ComponentManager.h"
 
+<<<<<<< Updated upstream
 #include "ECS/Systems/AI/AISenseSystem.h"
 #include "ECS/Systems/AI/AIStateSystem.h"
 #include "ECS/Systems/AI/AICombatSystem.h"
@@ -83,6 +84,8 @@ namespace
     constexpr float PHYSICS_STEP = 1.0f / 60.0f;
 }
 
+=======
+>>>>>>> Stashed changes
 namespace Game
 {
     ECS::EntityRegistry   g_EntityRegistry;
@@ -100,6 +103,7 @@ namespace Game
         , accumulator(0.0f)
     {
         prevCounter = SDL_GetPerformanceCounter();
+<<<<<<< Updated upstream
         freq        = static_cast<double>(SDL_GetPerformanceFrequency());
     }
 
@@ -1126,5 +1130,8 @@ namespace Game
     {
         if (seconds > hitstopTimer)
             hitstopTimer = seconds;
+=======
+        freq = static_cast<double>(SDL_GetPerformanceFrequency());
+>>>>>>> Stashed changes
     }
 }

@@ -1,5 +1,6 @@
 {
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
   "id": 904005,
   "description": "Cave room with staggered platforms",
 
@@ -81,6 +82,8 @@
 }
 
 =======
+=======
+>>>>>>> Stashed changes
     "id":  904009,
     "description":  "Cave room with staggered platforms, upgraded to 20 tiles tall",
     "tilesetId":  4,
@@ -1982,5 +1985,9 @@
                           "y":  16
                       }
                   ]
+<<<<<<< Updated upstream
+}
+>>>>>>> Stashed changes
+=======
 }
 >>>>>>> Stashed changes
