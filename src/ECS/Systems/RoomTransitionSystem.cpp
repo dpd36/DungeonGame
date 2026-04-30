@@ -140,8 +140,35 @@ namespace Game
         const int tileW = m_tilemap->GetTileWidth();
         const int tileH = m_tilemap->GetTileHeight();
 
-        transform.x = static_cast<float>(entrance.worldTileX * tileW + tileW / 2);
-        transform.y = static_cast<float>(entrance.worldTileY * tileH + tileH / 2);
+        int spawnTileX = entrance.worldTileX;
+        int spawnTileY = entrance.worldTileY;
+        
+        // Move the player one tile inside the target room.
+        // Entrance direction describes the side of the target room.
+        switch (entrance.direction)
+        {
+            case Game::WorldDirection::Left:
+                spawnTileX += 1;
+                break;
+        
+            case Game::WorldDirection::Right:
+                spawnTileX -= 1;
+                break;
+        
+            case Game::WorldDirection::Up:
+                spawnTileY += 1;
+                break;
+        
+            case Game::WorldDirection::Down:
+                spawnTileY -= 1;
+                break;
+        
+            default:
+                break;
+        }
+        
+        transform.x = static_cast<float>(spawnTileX * tileW + tileW / 2);
+        transform.y = static_cast<float>(spawnTileY * tileH + tileH / 2);
 
         if (components.Has<ECS::PhysicsComponent>(player))
         {
@@ -155,8 +182,12 @@ namespace Game
         m_roomGraph->SetActiveNode(targetNode->nodeId);
 
         Log::Info("RoomTransitionSystem",
-                  "Transitioned player from room %d to room %d.",
-                  edge.fromNodeId,
-                  edge.toNodeId);
+            "Transitioned player from room %d to room %d at entrance tile (%d, %d), spawn tile (%d, %d).",
+            edge.fromNodeId,
+            edge.toNodeId,
+            entrance.worldTileX,
+            entrance.worldTileY,
+            spawnTileX,
+            spawnTileY);
     }
 }
