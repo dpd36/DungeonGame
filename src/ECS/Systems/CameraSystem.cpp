@@ -7,6 +7,7 @@
 #include "Engine/Resources/DebugConfig.h"
 
 #include <algorithm>
+#include <cmath>
 
 /**
  * @brief Updates the camera position based on the local player's Transform.
@@ -25,7 +26,7 @@ namespace Game
 {
     void CameraSystem::Update(ECS::EntityRegistry& registry,
                             ECS::ComponentManager& components,
-                            float /*deltaTime*/)
+                            float deltaTime)
     {
         if (!m_camera)
         {
@@ -92,34 +93,44 @@ namespace Game
         }
 
         // ---------------------------------------------------------
-        // Helper lambda: safely set camera center with small-world handling
+        // Helper lambda: calculate a safe camera center with small-world handling
         // ---------------------------------------------------------
-        auto setSafeCenter = [&](float desiredCenterX, float desiredCenterY)
+        auto calculateSafeCenter = [&](float desiredCenterX,
+                                       float desiredCenterY,
+                                       float& outX,
+                                       float& outY)
         {
-            float cx = desiredCenterX;
-            float cy = desiredCenterY;
-
+            outX = desiredCenterX;
+            outY = desiredCenterY;
+        
             // If world is smaller than viewport in a dimension,
-            // just lock to world center in that dimension (no clamp).
+            // lock to world center in that dimension.
             if (worldW <= viewW)
             {
-                cx = roomMinX + (worldW * 0.5f);
+                outX = roomMinX + (worldW * 0.5f);
             }
             else
             {
-                cx = std::clamp(cx, roomMinX + halfW, roomMinX + worldW - halfW);
+                outX = std::clamp(outX, roomMinX + halfW, roomMinX + worldW - halfW);
             }
-
+        
             if (worldH <= viewH)
             {
-                cy = roomMinY + (worldH * 0.5f);
+                outY = roomMinY + (worldH * 0.5f);
             }
             else
             {
-                cy = std::clamp(cy, roomMinY + halfH, roomMinY + worldH - halfH);
+                outY = std::clamp(outY, roomMinY + halfH, roomMinY + worldH - halfH);
             }
-
-            m_camera->SetCenter(cx, cy);
+        };
+        
+        // ---------------------------------------------------------
+        // Helper lambda: smoothstep easing for room camera transitions
+        // ---------------------------------------------------------
+        auto smoothStep = [](float t)
+        {
+            t = std::clamp(t, 0.0f, 1.0f);
+            return t * t * (3.0f - 2.0f * t);
         };
 
         // ---------------------------------------------------------
@@ -127,7 +138,15 @@ namespace Game
         // ---------------------------------------------------------
         if (!found)
         {
-            setSafeCenter(m_camera->GetCenterX(), m_camera->GetCenterY());
+            float safeX = 0.0f;
+            float safeY = 0.0f;
+        
+            calculateSafeCenter(m_camera->GetCenterX(),
+                                m_camera->GetCenterY(),
+                                safeX,
+                                safeY);
+        
+            m_camera->SetCenter(safeX, safeY);
             return;
         }
 
@@ -160,9 +179,76 @@ namespace Game
         }
     }
 
-        const float desiredCenterX = transform.x;
-        const float desiredCenterY = transform.y;
-
-        setSafeCenter(desiredCenterX, desiredCenterY);
+    const float desiredCenterX = transform.x;
+    const float desiredCenterY = transform.y;
+    
+    float targetX = 0.0f;
+    float targetY = 0.0f;
+    
+    calculateSafeCenter(desiredCenterX,
+                        desiredCenterY,
+                        targetX,
+                        targetY);
+    
+    // ---------------------------------------------------------
+    // Detect active room change.
+    // RoomTransitionSystem owns changing the active RoomGraph node.
+    // CameraSystem only reacts visually when that active node changes.
+    // ---------------------------------------------------------
+    int activeRoomId = 0;
+    if (m_roomGraph && !m_roomGraph->IsEmpty())
+    {
+        activeRoomId = m_roomGraph->GetActiveNodeId();
+    }
+    
+    if (activeRoomId != 0 && activeRoomId != m_lastActiveRoomId)
+    {
+        m_lastActiveRoomId = activeRoomId;
+    
+        m_roomTransitionActive = true;
+        m_roomTransitionTimer = 0.0f;
+    
+        m_transitionStartX = m_camera->GetCenterX();
+        m_transitionStartY = m_camera->GetCenterY();
+    
+        m_transitionTargetX = targetX;
+        m_transitionTargetY = targetY;
+    }
+    
+    // ---------------------------------------------------------
+    // Smooth camera transition between room centers.
+    // After the transition finishes, return to normal player follow.
+    // ---------------------------------------------------------
+    if (m_roomTransitionActive)
+    {
+        m_roomTransitionTimer += deltaTime;
+    
+        const float duration =
+            (m_roomTransitionDuration > 0.0f)
+                ? m_roomTransitionDuration
+                : 0.01f;
+    
+        const float t = smoothStep(m_roomTransitionTimer / duration);
+    
+        const float cx =
+            m_transitionStartX +
+            (m_transitionTargetX - m_transitionStartX) * t;
+    
+        const float cy =
+            m_transitionStartY +
+            (m_transitionTargetY - m_transitionStartY) * t;
+    
+        m_camera->SetCenter(cx, cy);
+    
+        if (m_roomTransitionTimer >= duration)
+        {
+            m_roomTransitionActive = false;
+            m_camera->SetCenter(targetX, targetY);
+        }
+    
+        return;
+    }
+    
+    m_camera->SetCenter(targetX, targetY);
     }
 } // namespace Game

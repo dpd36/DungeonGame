@@ -72,6 +72,7 @@ namespace Game
         void Update(ECS::EntityRegistry& registry,
                     ECS::ComponentManager& components,
                     float deltaTime) override;
+
     private:
         Engine::Camera* m_camera = nullptr; ///< Camera to be positioned each frame.
         Game::Tilemap* m_tilemap;
@@ -81,6 +82,19 @@ namespace Game
         float    m_screenHeight;
         int      m_worldWidthPx  = 0;
         int      m_worldHeightPx = 0;
+    
+        // Smooth camera room transition state.
+        // CameraSystem owns this because camera smoothing is view behavior,
+        // not RoomGraph state and not player movement state.
+        int   m_lastActiveRoomId = 0;
+        bool  m_roomTransitionActive = false;
+        float m_roomTransitionTimer = 0.0f;
+        float m_roomTransitionDuration = 0.22f;
+    
+        float m_transitionStartX = 0.0f;
+        float m_transitionStartY = 0.0f;
+        float m_transitionTargetX = 0.0f;
+        float m_transitionTargetY = 0.0f;
 
     };
 } // namespace Game
