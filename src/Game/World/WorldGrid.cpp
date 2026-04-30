@@ -1,9 +1,10 @@
-#include "Game/World/WorldGrid.h"
+#include "WorldGrid.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "Game/World/Tilemap.h"
 
 #include <iostream>
 #include <stdexcept>
+#include <algorithm>
 
 /**
  * ============================================================================
@@ -70,6 +71,21 @@ namespace Game
         m_chunks.resize(static_cast<std::size_t>(m_chunksX * m_chunksY));
     }
 
+    void WorldGrid::InitializePlaced()
+    {
+        m_chunksX = 0;
+        m_chunksY = 0;
+        m_chunkWidthPx = 0;
+        m_chunkHeightPx = 0;
+
+        m_worldWidthPx = 0;
+        m_worldHeightPx = 0;
+
+        m_chunks.clear();
+        m_placedChunks.clear();
+        m_usePlacedChunks = true;
+    }
+
     // -----------------------------------------------------------------------------
     // IsChunkInBounds
     // -----------------------------------------------------------------------------
@@ -118,6 +134,23 @@ namespace Game
         m_chunks[index].map = std::move(map);
     }
 
+    void WorldGrid::AddPlacedChunk(Tilemap&& map, int worldX, int worldY)
+    {
+        map.worldX = worldX;
+        map.worldY = worldY;
+
+        const int right =
+            worldX + map.GetWidth() * map.GetTileWidth();
+
+        const int bottom =
+            worldY + map.GetHeight() * map.GetTileHeight();
+
+        m_worldWidthPx = std::max(m_worldWidthPx, right);
+        m_worldHeightPx = std::max(m_worldHeightPx, bottom);
+
+        m_placedChunks.push_back(PlacedChunk{std::move(map)});
+    }
+
     // -----------------------------------------------------------------------------
     // GetChunk (mutable)
     // -----------------------------------------------------------------------------
@@ -153,21 +186,63 @@ namespace Game
     // -----------------------------------------------------------------------------
     Tilemap* WorldGrid::GetChunkAtWorld(int worldX, int worldY) noexcept
     {
+        if (m_usePlacedChunks)
+        {
+            for (auto& placed : m_placedChunks)
+            {
+                Tilemap& chunk = placed.map;
+    
+                const int left = chunk.worldX;
+                const int top = chunk.worldY;
+                const int right = left + chunk.GetWidth() * chunk.GetTileWidth();
+                const int bottom = top + chunk.GetHeight() * chunk.GetTileHeight();
+    
+                if (worldX >= left && worldX < right &&
+                    worldY >= top && worldY < bottom)
+                {
+                    return &chunk;
+                }
+            }
+    
+            return nullptr;
+        }
+    
         int cx = 0;
         int cy = 0;
         if (!GetChunkCoordsAtWorld(worldX, worldY, cx, cy))
             return nullptr;
-
+    
         return GetChunk(cx, cy);
     }
 
     const Tilemap* WorldGrid::GetChunkAtWorld(int worldX, int worldY) const noexcept
     {
+        if (m_usePlacedChunks)
+        {
+            for (const auto& placed : m_placedChunks)
+            {
+                const Tilemap& chunk = placed.map;
+    
+                const int left = chunk.worldX;
+                const int top = chunk.worldY;
+                const int right = left + chunk.GetWidth() * chunk.GetTileWidth();
+                const int bottom = top + chunk.GetHeight() * chunk.GetTileHeight();
+    
+                if (worldX >= left && worldX < right &&
+                    worldY >= top && worldY < bottom)
+                {
+                    return &chunk;
+                }
+            }
+    
+            return nullptr;
+        }
+    
         int cx = 0;
         int cy = 0;
         if (!GetChunkCoordsAtWorld(worldX, worldY, cx, cy))
             return nullptr;
-
+    
         return GetChunk(cx, cy);
     }
 
@@ -211,6 +286,27 @@ namespace Game
     {
         if (worldX < 0 || worldY < 0)
             return -1;
+
+        if (m_usePlacedChunks)
+        {
+            const Tilemap* chunk = GetChunkAtWorld(worldX, worldY);
+            if (!chunk)
+                return -1;
+        
+            const int tileWidth = chunk->GetTileWidth();
+            const int tileHeight = chunk->GetTileHeight();
+        
+            if (tileWidth <= 0 || tileHeight <= 0)
+                return -1;
+        
+            const int localX = (worldX - chunk->worldX) / tileWidth;
+            const int localY = (worldY - chunk->worldY) / tileHeight;
+        
+            if (!chunk->IsInBounds(localX, localY))
+                return -1;
+        
+            return chunk->GetTileID(layerIndex, localX, localY);
+        }
 
         int cx = 0;
         int cy = 0;

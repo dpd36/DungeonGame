@@ -398,18 +398,12 @@ namespace Game
             
                     if (activeNode)
                     {
-                        const int tileW = activeNode->widthTiles > 0 && m_world
-                            ? m_world->GetWorldWidthPx() / std::max(1, m_world->GetChunkCountX()) / activeNode->widthTiles
-                            : 16;
-                        
-                        const int tileH = activeNode->heightTiles > 0 && m_world
-                            ? m_world->GetWorldHeightPx() / std::max(1, m_world->GetChunkCountY()) / activeNode->heightTiles
-                            : 16;
-                        
+                        // Find the active room's Tilemap using the room's own world tile origin.
+                        // The tile size is taken from the active map, not derived from fixed grid slots.
                         activeMap = m_world->GetTilemapAtWorld(
-                            activeNode->worldTileX * tileW,
-                            activeNode->worldTileY * tileH
-                    );
+                            activeNode->worldTileX * 32,
+                            activeNode->worldTileY * 32
+                        );
                     }
                 }
             
@@ -449,23 +443,20 @@ namespace Game
                         ? m_roomGraph->GetActiveNode()
                         : nullptr;
                 
-                        int tileW = 0;
-                        int tileH = 0;
+                        int tileW = 32;
+                        int tileH = 32;
                         
-                        if (m_world && m_roomGraph && !m_roomGraph->IsEmpty())
+                        if (m_world && activeNode)
                         {
-                            const WorldNode* node = m_roomGraph->GetActiveNode();
+                            const Tilemap* activeMap = m_world->GetTilemapAtWorld(
+                                activeNode->worldTileX * tileW,
+                                activeNode->worldTileY * tileH
+                            );
                         
-                            if (node && node->widthTiles > 0 && node->heightTiles > 0)
+                            if (activeMap)
                             {
-                                const int chunkW =
-                                    m_world->GetWorldWidthPx() / std::max(1, m_world->GetChunkCountX());
-                        
-                                const int chunkH =
-                                    m_world->GetWorldHeightPx() / std::max(1, m_world->GetChunkCountY());
-                        
-                                tileW = chunkW / node->widthTiles;
-                                tileH = chunkH / node->heightTiles;
+                                tileW = activeMap->GetTileWidth();
+                                tileH = activeMap->GetTileHeight();
                             }
                         }
                 

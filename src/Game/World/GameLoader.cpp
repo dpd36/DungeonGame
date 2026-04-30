@@ -669,11 +669,8 @@ namespace Game
         Tilemap leadMap = firstChunk.BuildTilemap(baseTileW, baseTileH);
         leadMap.tilesetId = firstChunk.tilesetId;
     
-        const int chunkTileWidth  = leadMap.GetWidth();
-        const int chunkTileHeight = leadMap.GetHeight();
-    
-        const int chunkWidthPx  = chunkTileWidth * baseTileW;
-        const int chunkHeightPx = chunkTileHeight * baseTileH;
+        const int rootChunkTileWidth  = leadMap.GetWidth();
+        const int rootChunkTileHeight = leadMap.GetHeight();
     
         std::vector<BranchPlacement> logicalPlacements;
         logicalPlacements.reserve(chunks.size());
@@ -688,8 +685,8 @@ namespace Game
             if (!TryFindConnectorAwarePlacement(chunks,
                                                 logicalPlacements,
                                                 i,
-                                                chunkTileWidth,
-                                                chunkTileHeight,
+                                                rootChunkTileWidth,
+                                                rootChunkTileHeight,
                                                 placement))
             {
                 Log::Error("GameLoader",
@@ -718,7 +715,7 @@ namespace Game
         const int gridHeight = maxY - minY + 1;
     
         WorldGrid grid;
-        grid.Initialize(gridWidth, gridHeight, chunkWidthPx, chunkHeightPx);
+        grid.InitializePlaced();
     
         std::vector<WorldNode> placedNodes;
         placedNodes.reserve(chunks.size());
@@ -756,25 +753,13 @@ namespace Game
             Tilemap map = c->BuildTilemap(t.tileWidth, t.tileHeight);
             map.tilesetId = c->tilesetId;
     
-            const int thisChunkWidthPx  = map.GetWidth() * t.tileWidth;
-            const int thisChunkHeightPx = map.GetHeight() * t.tileHeight;
-    
-            if (thisChunkWidthPx != chunkWidthPx ||
-                thisChunkHeightPx != chunkHeightPx)
-            {
-                Log::Error("GameLoader",
-                           "BuildBranchingLayoutFromChunks: Chunk size mismatch at index %d.",
-                           i);
-                return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
-            }
-    
             const BranchPlacement logical = logicalPlacements[i];
     
             const int gridX = logical.logicalX - minX;
             const int gridY = logical.logicalY - minY;
     
-            const int worldTileX = gridX * chunkTileWidth;
-            const int worldTileY = gridY * chunkTileHeight;
+            const int worldTileX = gridX * rootChunkTileWidth;
+            const int worldTileY = gridY * rootChunkTileHeight;
     
             WorldNode node = WorldNode::FromChunkTemplate(
                 i + 1,
@@ -785,7 +770,11 @@ namespace Game
     
             placedNodes.push_back(node);
     
-            grid.SetChunk(gridX, gridY, std::move(map));
+            grid.AddPlacedChunk(
+                std::move(map),
+                worldTileX * t.tileWidth,
+                worldTileY * t.tileHeight
+            );
         }
     
         LoadedGame result(std::move(leadMap), std::move(grid));
@@ -806,8 +795,8 @@ namespace Game
             const int gridX = logical.logicalX - minX;
             const int gridY = logical.logicalY - minY;
     
-            const int spawnOffsetX = gridX * chunkTileWidth;
-            const int spawnOffsetY = gridY * chunkTileHeight;
+            const int spawnOffsetX = gridX * rootChunkTileWidth;
+            const int spawnOffsetY = gridY * rootChunkTileHeight;
     
             for (const auto& s : sourceChunk.directSpawns)
             {
@@ -938,15 +927,6 @@ namespace Game
         
             if (!candidate)
                 continue;
-        
-            if (candidate->width != chunkTileWidth ||
-                candidate->height != chunkTileHeight)
-            {
-                Log::Warning("GameLoader",
-                             "BuildProceduralWorldFromRegistry: Rejected chunk %d due to size mismatch.",
-                             candidate->id);
-                continue;
-            }
         
             selectedChunks.push_back(candidate);
         

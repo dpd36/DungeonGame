@@ -38,6 +38,10 @@ public:
     void Initialize(int chunksX, int chunksY,
                     int chunkWidthPx, int chunkHeightPx);
 
+    void InitializePlaced();
+
+    void AddPlacedChunk(Tilemap&& map, int worldX, int worldY);
+
     // Chunk access
     void      SetChunk(int chunkX, int chunkY, Tilemap&& map);
     Tilemap*       GetChunk(int chunkX, int chunkY) noexcept;
@@ -86,6 +90,11 @@ private:
         ChunkSlot(Tilemap&& m) : map(std::move(m)) {}
     };
 
+    struct PlacedChunk
+    {
+        Tilemap map;
+    };
+
     int m_chunksX       = 0;
     int m_chunksY       = 0;
     int m_chunkWidthPx  = 0;
@@ -95,6 +104,8 @@ private:
     int m_worldHeightPx = 0;
 
     std::vector<ChunkSlot> m_chunks;
+    std::vector<PlacedChunk> m_placedChunks;
+    bool m_usePlacedChunks = false;
 };
 
 } // namespace Game
