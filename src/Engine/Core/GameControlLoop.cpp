@@ -256,6 +256,15 @@ using namespace ECS;
 namespace
 {
     constexpr float PHYSICS_STEP = 1.0f / 60.0f;
+
+    static int BiomeToMusicId(const std::string& biome)
+    {
+        if (biome == "Dungeon") return 100;
+        if (biome == "Cave")    return 101;
+        if (biome == "Forest")  return 102;
+        if (biome == "Desert")  return 103;
+        return 100;
+    }
 }
 
 namespace Game
@@ -463,11 +472,16 @@ namespace Game
             {
                 uiManagerInstance->PopScreen();
             };
-            newGameScreen->m_onConfirm = [this](const NewGameOptions& /*opts*/)
+            newGameScreen->m_onConfirm = [this](const NewGameOptions& opts)
             {
                 uiManagerInstance->PopScreen(); // pop ScreenNewGameWorld
                 uiManagerInstance->PopScreen(); // pop main menu
-                ExitUIMode();
+                const std::string& biome = opts.selectedBiomes.empty()
+                ? "Dungeon"
+                : opts.selectedBiomes.front();
+                m_pendingMusicId = BiomeToMusicId(biome); // use first selected biome; multi-select defaults to first
+                Log::Info("GameControlLoop", ("Biome selected: '" + biome + "'").c_str());
+                ExitUIMode(m_pendingMusicId); // play music track for selected biome
             };
             uiManagerInstance->PushScreen(newGameScreen);
         };
@@ -749,7 +763,7 @@ namespace Game
                     // Exit UI mode only when no screens remain.
                     if (!uiManagerInstance->HasActiveScreen())
                     {
-                        ExitUIMode();
+                        ExitUIMode(m_pendingMusicId);
                     }
                     continue;
                 }
@@ -991,14 +1005,16 @@ namespace Game
         m_worldFactory = std::move(factory);
     }
 
-    void GameControlLoop::ExitUIMode()
+    void GameControlLoop::ExitUIMode(int musicId)
     {
         m_mode = GameMode::Gameplay;
         accumulator = 0.0f;
         m_gameplayStarted = true;
-
+        
+        Log::Info("GameControlLoop", ("[Audio] ExitUIMode playing music id: " + std::to_string(musicId)).c_str());
+        
         if (m_audioManager)
-            m_audioManager->PlayMusic(100);
+            m_audioManager->PlayMusic(musicId);
     }
 
     // ============================================================================

@@ -229,7 +229,7 @@ namespace Game
         void FixedUpdate(float fixedDt);
         void Render() const;
         void EnterUIMode();
-        void ExitUIMode();
+        void ExitUIMode(int musicId = 100);
         void LoadWorld(Game::LoadedGame game);
 
         // Currently a no-op; kept for future spawn debug overlays
@@ -265,6 +265,7 @@ namespace Game
         // True once the player has entered gameplay at least once.
         // Used to suppress world rendering behind the initial main menu.
         bool   m_gameplayStarted  = false;
+        int m_pendingMusicId = 100;
 
         // Factory for rebuilding the world when the player starts a new game
         // after returning to the main menu.
