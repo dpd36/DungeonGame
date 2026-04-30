@@ -630,7 +630,7 @@ namespace Game
     // ============================================================================
     void GameControlLoop::FixedUpdate(float fixedDt)
     {
-        systemManager.UpdateAll(g_EntityRegistry, g_ComponentManager, fixedDt);
+        systemManager.UpdateFixedSystems(g_EntityRegistry, g_ComponentManager, fixedDt);
     }
 
         // ============================================================================
