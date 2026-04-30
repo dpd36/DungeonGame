@@ -68,8 +68,8 @@ namespace Game
 
         struct BranchPlacement
         {
-            int logicalX = 0;
-            int logicalY = 0;
+            int worldTileX = 0;
+            int worldTileY = 0;
         };
         
         static WorldDirection OppositeDirection(WorldDirection dir)
@@ -83,91 +83,102 @@ namespace Game
                 default:                    return WorldDirection::None;
             }
         }
-        
-        static void GetDirectionDelta(WorldDirection dir, int& outDx, int& outDy)
+
+        static bool BoundsOverlap(int ax, int ay, int aw, int ah,
+                                  int bx, int by, int bw, int bh)
         {
-            outDx = 0;
-            outDy = 0;
-        
-            switch (dir)
-            {
-                case WorldDirection::Left:
-                    outDx = -1;
-                    break;
-        
-                case WorldDirection::Right:
-                    outDx = 1;
-                    break;
-        
-                case WorldDirection::Up:
-                    outDy = -1;
-                    break;
-        
-                case WorldDirection::Down:
-                    outDy = 1;
-                    break;
-        
-                default:
-                    break;
-            }
+            return ax < bx + bw &&
+            ax + aw > bx &&
+            ay < by + bh &&
+            ay + ah > by;
         }
-        
-        static bool IsLogicalSlotOccupied(const std::vector<BranchPlacement>& placements,
-                                          int logicalX,
-                                          int logicalY)
+
+        static bool PlacementOverlapsExisting(
+                                            const std::vector<const ChunkTemplate*>& chunks,
+                                            const std::vector<BranchPlacement>& placements,
+                                            int candidateWorldTileX,
+                                            int candidateWorldTileY,
+                                            int candidateWidth,
+                                            int candidateHeight)
         {
-            for (const auto& p : placements)
+            for (int i = 0; i < static_cast<int>(placements.size()); ++i)
             {
-                if (p.logicalX == logicalX && p.logicalY == logicalY)
+                const ChunkTemplate* existing = chunks[i];
+                if (!existing)
+                    continue;
+
+                const auto& p = placements[i];
+
+                if (BoundsOverlap(candidateWorldTileX,
+                                    candidateWorldTileY,
+                                    candidateWidth,
+                                    candidateHeight,
+                                    p.worldTileX,
+                                    p.worldTileY,
+                                    existing->width,
+                                    existing->height))
+                {
                     return true;
+                }
             }
-        
+
             return false;
         }
-        
-        static bool ConnectorsAlignForPlacement(const TransitionMarker& fromExit,
-                                                const TransitionMarker& toEntrance,
-                                                WorldDirection direction,
-                                                int fromLogicalX,
-                                                int fromLogicalY,
-                                                int toLogicalX,
-                                                int toLogicalY,
-                                                int chunkTileWidth,
-                                                int chunkTileHeight)
+
+        static bool TryComputeConnectorPlacement(
+        const ChunkTemplate& parent,
+        const BranchPlacement& parentPlacement,
+        const TransitionMarker& parentMarker,
+        const ChunkTemplate& candidate,
+        const TransitionMarker& candidateMarker,
+        WorldDirection candidateRelativeDirection,
+        BranchPlacement& outPlacement)
         {
-            const int fromWorldTileX = fromLogicalX * chunkTileWidth + fromExit.x;
-            const int fromWorldTileY = fromLogicalY * chunkTileHeight + fromExit.y;
-        
-            const int toWorldTileX = toLogicalX * chunkTileWidth + toEntrance.x;
-            const int toWorldTileY = toLogicalY * chunkTileHeight + toEntrance.y;
-        
-            if (WorldDirectionFromString(fromExit.type) != direction)
-                return false;
-        
-            if (WorldDirectionFromString(toEntrance.type) != OppositeDirection(direction))
-                return false;
-        
-            if (direction == WorldDirection::Left ||
-                direction == WorldDirection::Right)
-            {
-                return fromWorldTileY == toWorldTileY;
-            }
-        
-            if (direction == WorldDirection::Up ||
-                direction == WorldDirection::Down)
-            {
-                return fromWorldTileX == toWorldTileX;
-            }
-        
-            return false;
+        if (WorldDirectionFromString(parentMarker.type) != candidateRelativeDirection)
+        return false;
+
+        if (WorldDirectionFromString(candidateMarker.type) !=
+        OppositeDirection(candidateRelativeDirection))
+        {
+        return false;
+        }
+
+        switch (candidateRelativeDirection)
+        {
+        case WorldDirection::Right:
+        outPlacement.worldTileX = parentPlacement.worldTileX + parent.width;
+        outPlacement.worldTileY =
+        parentPlacement.worldTileY + parentMarker.y - candidateMarker.y;
+        return true;
+
+        case WorldDirection::Left:
+        outPlacement.worldTileX = parentPlacement.worldTileX - candidate.width;
+        outPlacement.worldTileY =
+        parentPlacement.worldTileY + parentMarker.y - candidateMarker.y;
+        return true;
+
+        case WorldDirection::Down:
+        outPlacement.worldTileX =
+        parentPlacement.worldTileX + parentMarker.x - candidateMarker.x;
+        outPlacement.worldTileY = parentPlacement.worldTileY + parent.height;
+        return true;
+
+        case WorldDirection::Up:
+        outPlacement.worldTileX =
+        parentPlacement.worldTileX + parentMarker.x - candidateMarker.x;
+        outPlacement.worldTileY = parentPlacement.worldTileY - candidate.height;
+        return true;
+
+        default:
+        return false;
+        }
         }
         
-        static bool TryFindConnectorAwarePlacement(const std::vector<const ChunkTemplate*>& chunks,
-                                                   const std::vector<BranchPlacement>& placements,
-                                                   int chunkIndex,
-                                                   int chunkTileWidth,
-                                                   int chunkTileHeight,
-                                                   BranchPlacement& outPlacement)
+        static bool TryFindConnectorAwarePlacement(
+            const std::vector<const ChunkTemplate*>& chunks,
+            const std::vector<BranchPlacement>& placements,
+            int chunkIndex,
+            BranchPlacement& outPlacement)
         {
             const ChunkTemplate* candidate = chunks[chunkIndex];
             if (!candidate)
@@ -181,7 +192,9 @@ namespace Game
                 WorldDirection::Left
             };
         
-            for (int parentIndex = 0; parentIndex < static_cast<int>(placements.size()); ++parentIndex)
+            for (int parentIndex = 0;
+                 parentIndex < static_cast<int>(placements.size());
+                 ++parentIndex)
             {
                 const ChunkTemplate* parent = chunks[parentIndex];
                 if (!parent)
@@ -191,73 +204,67 @@ namespace Game
         
                 for (WorldDirection direction : directionPriority)
                 {
-                    int dx = 0;
-                    int dy = 0;
-                    GetDirectionDelta(direction, dx, dy);
+                    BranchPlacement placement{};
         
-                    const int candidateLogicalX = parentPlacement.logicalX + dx;
-                    const int candidateLogicalY = parentPlacement.logicalY + dy;
-        
-                    if (IsLogicalSlotOccupied(placements,
-                                              candidateLogicalX,
-                                              candidateLogicalY))
-                    {
-                        continue;
-                    }
-        
-                    // -------------------------------------------------------------
-                    // Case 1:
-                    // parent exit -> candidate entrance
-                    // -------------------------------------------------------------
+                    // Parent exit -> candidate entrance
                     for (const auto& parentExit : parent->exits)
                     {
                         for (const auto& candidateEntrance : candidate->entrances)
                         {
-                            if (ConnectorsAlignForPlacement(parentExit,
-                                                            candidateEntrance,
-                                                            direction,
-                                                            parentPlacement.logicalX,
-                                                            parentPlacement.logicalY,
-                                                            candidateLogicalX,
-                                                            candidateLogicalY,
-                                                            chunkTileWidth,
-                                                            chunkTileHeight))
+                            if (!TryComputeConnectorPlacement(*parent,
+                                                              parentPlacement,
+                                                              parentExit,
+                                                              *candidate,
+                                                              candidateEntrance,
+                                                              direction,
+                                                              placement))
                             {
-                                outPlacement.logicalX = candidateLogicalX;
-                                outPlacement.logicalY = candidateLogicalY;
-                                return true;
+                                continue;
                             }
+        
+                            if (PlacementOverlapsExisting(chunks,
+                                                          placements,
+                                                          placement.worldTileX,
+                                                          placement.worldTileY,
+                                                          candidate->width,
+                                                          candidate->height))
+                            {
+                                continue;
+                            }
+        
+                            outPlacement = placement;
+                            return true;
                         }
                     }
         
-                    // -------------------------------------------------------------
-                    // Case 2:
-                    // candidate exit -> parent entrance
-                    //
-                    // This allows placement even when the authored one-way marker is
-                    // expressed from the candidate back toward the already placed room.
-                    // -------------------------------------------------------------
-                    const WorldDirection candidateExitDirection =
-                        OppositeDirection(direction);
-        
-                    for (const auto& candidateExit : candidate->exits)
+                    // Candidate exit -> parent entrance
+                    for (const auto& parentEntrance : parent->entrances)
                     {
-                        for (const auto& parentEntrance : parent->entrances)
+                        for (const auto& candidateExit : candidate->exits)
                         {
-                            if (ConnectorsAlignForPlacement(candidateExit,
-                                                            parentEntrance,
-                                                            candidateExitDirection,
-                                                            candidateLogicalX,
-                                                            candidateLogicalY,
-                                                            parentPlacement.logicalX,
-                                                            parentPlacement.logicalY,
-                                                            chunkTileWidth,
-                                                            chunkTileHeight))
+                            if (!TryComputeConnectorPlacement(*parent,
+                                                              parentPlacement,
+                                                              parentEntrance,
+                                                              *candidate,
+                                                              candidateExit,
+                                                              direction,
+                                                              placement))
                             {
-                                outPlacement.logicalX = candidateLogicalX;
-                                outPlacement.logicalY = candidateLogicalY;
-                                return true;
+                                continue;
                             }
+        
+                            if (PlacementOverlapsExisting(chunks,
+                                                          placements,
+                                                          placement.worldTileX,
+                                                          placement.worldTileY,
+                                                          candidate->width,
+                                                          candidate->height))
+                            {
+                                continue;
+                            }
+        
+                            outPlacement = placement;
+                            return true;
                         }
                     }
                 }
@@ -266,33 +273,30 @@ namespace Game
             return false;
         }
 
-        static bool CanPlaceChunkIntoLayout(const std::vector<const ChunkTemplate*>& selectedChunks,
-                                            int candidateIndex,
-                                            int chunkTileWidth,
-                                            int chunkTileHeight)
+        static bool CanPlaceChunkIntoLayout(
+            const std::vector<const ChunkTemplate*>& selectedChunks,
+            int candidateIndex)
         {
             std::vector<BranchPlacement> testPlacements;
             testPlacements.reserve(selectedChunks.size());
-
+        
             testPlacements.push_back({0, 0});
-
+        
             for (int i = 1; i <= candidateIndex; ++i)
             {
                 BranchPlacement placement{};
-
+        
                 if (!TryFindConnectorAwarePlacement(selectedChunks,
                                                     testPlacements,
                                                     i,
-                                                    chunkTileWidth,
-                                                    chunkTileHeight,
                                                     placement))
                 {
                     return false;
                 }
-
+        
                 testPlacements.push_back(placement);
             }
-
+        
             return true;
         }
     }
@@ -685,8 +689,6 @@ namespace Game
             if (!TryFindConnectorAwarePlacement(chunks,
                                                 logicalPlacements,
                                                 i,
-                                                rootChunkTileWidth,
-                                                rootChunkTileHeight,
                                                 placement))
             {
                 Log::Error("GameLoader",
@@ -698,22 +700,32 @@ namespace Game
             logicalPlacements.push_back(placement);
         }
         
-        int minX = logicalPlacements[0].logicalX;
-        int maxX = logicalPlacements[0].logicalX;
-        int minY = logicalPlacements[0].logicalY;
-        int maxY = logicalPlacements[0].logicalY;
+        // Normalize room graph coordinates so no room starts at negative world space.
+        // Connector placement may grow left/up from the root; WorldGrid collision
+        // queries currently expect non-negative world coordinates.
+        int minWorldTileX = logicalPlacements[0].worldTileX;
+        int minWorldTileY = logicalPlacements[0].worldTileY;
         
-        for (const auto& p : logicalPlacements)
+        for (const auto& placement : logicalPlacements)
         {
-            minX = std::min(minX, p.logicalX);
-            maxX = std::max(maxX, p.logicalX);
-            minY = std::min(minY, p.logicalY);
-            maxY = std::max(maxY, p.logicalY);
+            minWorldTileX = std::min(minWorldTileX, placement.worldTileX);
+            minWorldTileY = std::min(minWorldTileY, placement.worldTileY);
         }
-    
-        const int gridWidth  = maxX - minX + 1;
-        const int gridHeight = maxY - minY + 1;
-    
+        
+        if (minWorldTileX < 0 || minWorldTileY < 0)
+        {
+            for (auto& placement : logicalPlacements)
+            {
+                placement.worldTileX -= minWorldTileX;
+                placement.worldTileY -= minWorldTileY;
+            }
+        
+            Log::Info("GameLoader",
+                      "BuildBranchingLayoutFromChunks: Normalized room coordinates by (%d, %d).",
+                      -minWorldTileX,
+                      -minWorldTileY);
+        }
+        
         WorldGrid grid;
         grid.InitializePlaced();
     
@@ -753,13 +765,19 @@ namespace Game
             Tilemap map = c->BuildTilemap(t.tileWidth, t.tileHeight);
             map.tilesetId = c->tilesetId;
     
-            const BranchPlacement logical = logicalPlacements[i];
-    
-            const int gridX = logical.logicalX - minX;
-            const int gridY = logical.logicalY - minY;
-    
-            const int worldTileX = gridX * rootChunkTileWidth;
-            const int worldTileY = gridY * rootChunkTileHeight;
+            const BranchPlacement placement = logicalPlacements[i];
+
+            const int worldTileX = placement.worldTileX;
+            const int worldTileY = placement.worldTileY;
+
+            Log::Info("GameLoader",
+                    "BuildBranchingLayoutFromChunks: Room %d chunk %d placed at worldTile=(%d, %d), size=%dx%d.",
+                    i + 1,
+                    c->id,
+                    worldTileX,
+                    worldTileY,
+                    c->width,
+                    c->height);
     
             WorldNode node = WorldNode::FromChunkTemplate(
                 i + 1,
@@ -790,13 +808,10 @@ namespace Game
         {
             const ChunkTemplate& sourceChunk = *chunks[chunkIndex];
     
-            const BranchPlacement logical = logicalPlacements[chunkIndex];
-    
-            const int gridX = logical.logicalX - minX;
-            const int gridY = logical.logicalY - minY;
-    
-            const int spawnOffsetX = gridX * rootChunkTileWidth;
-            const int spawnOffsetY = gridY * rootChunkTileHeight;
+            const BranchPlacement placement = logicalPlacements[chunkIndex];
+
+            const int spawnOffsetX = placement.worldTileX;
+            const int spawnOffsetY = placement.worldTileY;
     
             for (const auto& s : sourceChunk.directSpawns)
             {
@@ -934,9 +949,7 @@ namespace Game
                 static_cast<int>(selectedChunks.size()) - 1;
         
             if (!CanPlaceChunkIntoLayout(selectedChunks,
-                                         candidateIndex,
-                                         chunkTileWidth,
-                                         chunkTileHeight))
+                                         candidateIndex))
             {
                 Log::Warning("GameLoader",
                              "BuildProceduralWorldFromRegistry: Rejected chunk %d because it could not be placed by connectors.",
