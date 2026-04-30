@@ -100,12 +100,13 @@ bool RoomGraph::AreConnectorsCompatible(const WorldConnector& from,
         return false;
     }
 
-    constexpr int allowedTileDelta = 0;
+    constexpr int allowedHorizontalYDelta = 8;
+    constexpr int allowedVerticalXDelta   = 2;
 
     if (expectedDirection == WorldDirection::Left ||
         expectedDirection == WorldDirection::Right)
     {
-        if (std::abs(from.worldTileY - to.worldTileY) > allowedTileDelta)
+        if (std::abs(from.worldTileY - to.worldTileY) > allowedHorizontalYDelta)
         {
             outError = "Horizontal connector Y values do not align.";
             return false;
@@ -115,7 +116,7 @@ bool RoomGraph::AreConnectorsCompatible(const WorldConnector& from,
     if (expectedDirection == WorldDirection::Up ||
         expectedDirection == WorldDirection::Down)
     {
-        if (std::abs(from.worldTileX - to.worldTileX) > allowedTileDelta)
+        if (std::abs(from.worldTileX - to.worldTileX) > allowedVerticalXDelta)
         {
             outError = "Vertical connector X values do not align.";
             return false;
