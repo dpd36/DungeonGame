@@ -47,6 +47,7 @@
 
 #include "Game/World/ChunkTemplate.h"
 #include "Game/World/ChunkRegistry.h"
+#include "Game/World/ChunkConnectorValidator.h"
 
 #include "Engine/Resources/TilesetRegistry.h"
 #include "Engine/Core/FileSystem.h"
@@ -104,6 +105,17 @@ bool LoadChunkTemplates(TextureManager& tm)
                        entry.id,
                        entry.path.c_str(),
                        err.c_str());
+            continue;
+        }
+
+        std::string connectorErr = ChunkConnectorValidator::Validate(ct);
+        if (!connectorErr.empty())
+        {
+            Log::Error("LoadChunkTemplates",
+                    "Invalid connectors for chunk '%d' in %s: %s",
+                    entry.id,
+                    entry.path.c_str(),
+                    connectorErr.c_str());
             continue;
         }
 
