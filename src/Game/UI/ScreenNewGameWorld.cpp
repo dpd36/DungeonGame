@@ -68,7 +68,6 @@ void ScreenNewGameWorld::Confirm()
         return;
 
     NewGameOptions opts;
-<<<<<<< Updated upstream
 
     // Collect UI selections into the shared NewGameOptions struct.
     // This keeps the UI responsible only for reading menu choices.
@@ -99,7 +98,6 @@ void ScreenNewGameWorld::Confirm()
     if (opts.forestScore > 0) opts.selectedBiomes.push_back("Forest");
     if (opts.desertScore > 0) opts.selectedBiomes.push_back("Desert");
     if (opts.caveScore > 0) opts.selectedBiomes.push_back("Cave");
->>>>>>> Stashed changes
 
     if (opts.biomes.empty())
         opts.biomes.push_back("Forest");

@@ -1126,36 +1126,16 @@ namespace Game
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
         }
 
-<<<<<<< Updated upstream
-        std::shuffle(startCandidates.begin(), startCandidates.end(), rng);
-        std::shuffle(normalCandidates.begin(), normalCandidates.end(), rng);
-        
-        const ChunkTemplate* startChunk = startCandidates.front();
-        
-        for (const ChunkTemplate* startCandidate : startCandidates)
-        {
-            if (!startCandidate || startCandidate == startChunk)
-                continue;
-        
-            if (HasEntranceAndExit(*startCandidate))
-                normalCandidates.push_back(startCandidate);
-        }
-        
-        if (roomCount > 1 && normalCandidates.empty())
-=======
         std::size_t normalCandidateCount = 0;
         for (const auto& [_, pool] : normalCandidatesByBiome)
             normalCandidateCount += pool.size();
 
         if (roomCount > 1 && normalCandidateCount == 0)
->>>>>>> Stashed changes
         {
             Log::Error("GameLoader",
                     "BuildProceduralWorldFromRegistry: No valid normal connector chunks found for selected biome set.");
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
         }
-<<<<<<< Updated upstream
-=======
         
         std::shuffle(startCandidates.begin(), startCandidates.end(), rng);
         for (auto& [_, pool] : normalCandidatesByBiome)
@@ -1178,7 +1158,6 @@ namespace Game
             if (HasEntranceAndExit(*startCandidate))
                 normalCandidatesByBiome[startCandidate->biomeId].push_back(startCandidate);
         }
->>>>>>> Stashed changes
 
         Log::Info("GameLoader",
                   "BuildProceduralWorldFromRegistry: startCandidates=%d normalCandidates=%d.",
