@@ -372,6 +372,28 @@ namespace Game
         }
     }
 
+    std::vector<Tilemap> WorldGrid::ExportChunks() const
+    {
+        std::vector<Tilemap> out;
+
+        if (m_usePlacedChunks)
+        {
+            out.reserve(m_placedChunks.size());
+            for (const auto& placed : m_placedChunks)
+                out.push_back(placed.map);
+            return out;
+        }
+
+        out.reserve(m_chunks.size());
+        for (const auto& slot : m_chunks)
+        {
+            if (slot.map.has_value())
+                out.push_back(*slot.map);
+        }
+
+        return out;
+    }
+
     // -----------------------------------------------------------------------------
     // GetTilemapAtWorld
     // -----------------------------------------------------------------------------

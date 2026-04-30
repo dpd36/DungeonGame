@@ -85,6 +85,7 @@ public:
         tilesetId = other.tilesetId;
         exits = other.exits;
         entrances = other.entrances;
+        playerSpawnPoints = other.playerSpawnPoints;
 
         m_layers = other.m_layers;
 
@@ -115,6 +116,11 @@ public:
     // -------------------------------------------------------------------------
     std::vector<TransitionMarker> exits;
     std::vector<TransitionMarker> entrances;
+
+    // -------------------------------------------------------------------------
+    // Authored player spawn points (chunk-local tile coordinates)
+    // -------------------------------------------------------------------------
+    std::vector<PlayerSpawnPoint> playerSpawnPoints;
 
     // -------------------------------------------------------------------------
     // Layer management

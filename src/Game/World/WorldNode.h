@@ -20,7 +20,8 @@ namespace Game
         Left,
         Right,
         Up,
-        Down
+        Down,
+        Backwall
     };
 
     inline WorldDirection WorldDirectionFromString(const std::string& value)
@@ -29,6 +30,7 @@ namespace Game
         if (value == "right")  return WorldDirection::Right;
         if (value == "up")     return WorldDirection::Up;
         if (value == "down")   return WorldDirection::Down;
+        if (value == "backwall") return WorldDirection::Backwall;
         return WorldDirection::None;
     }
 
@@ -40,6 +42,7 @@ namespace Game
             case WorldDirection::Right: return "right";
             case WorldDirection::Up:    return "up";
             case WorldDirection::Down:  return "down";
+            case WorldDirection::Backwall: return "backwall";
             default:                    return "none";
         }
     }
@@ -66,6 +69,7 @@ namespace Game
 
         int worldTileX = 0;
         int worldTileY = 0;
+        int worldTileZ = 0;
 
         int widthTiles = 0;
         int heightTiles = 0;
@@ -76,7 +80,8 @@ namespace Game
         static WorldNode FromChunkTemplate(int nodeId,
                                            const ChunkTemplate& chunk,
                                            int worldTileX,
-                                           int worldTileY)
+                                           int worldTileY,
+                                           int worldTileZ = 0)
         {
             WorldNode node{};
 
@@ -86,6 +91,7 @@ namespace Game
 
             node.worldTileX = worldTileX;
             node.worldTileY = worldTileY;
+            node.worldTileZ = worldTileZ;
 
             node.widthTiles = chunk.width;
             node.heightTiles = chunk.height;

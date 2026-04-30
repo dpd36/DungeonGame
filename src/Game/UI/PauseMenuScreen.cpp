@@ -1,6 +1,6 @@
 #include "Game/UI/PauseMenuScreen.h"
 #include "Game/UI/MenuUIButton.h"
-#include "Game/UI/UITextCache.h"
+#include "Game/System/RendererSystem/RenderPauseMenuScreen.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "ECS/Systems/RendererSystem.h"
 #include <SDL.h>
@@ -69,41 +69,32 @@ void PauseMenuScreen::OnRender(Game::RendererSystem* rendererSystem)
         ));
 
         AddButton(std::make_shared<MenuUIButton>(
-            "Settings",
+            "Save / Load Game",
             SDL_Rect{ startX, startY +  80, itemW, itemH },
+            [this]{ if (m_onOpenSaveLoad) m_onOpenSaveLoad(); }
+        ));
+
+        AddButton(std::make_shared<MenuUIButton>(
+            "Settings",
+            SDL_Rect{ startX, startY + 160, itemW, itemH },
             [this]{ if (m_onSettings) m_onSettings(); }
         ));
 
         AddButton(std::make_shared<MenuUIButton>(
             "Quit to Main Menu",
-            SDL_Rect{ startX, startY + 160, itemW, itemH },
+            SDL_Rect{ startX, startY + 240, itemW, itemH },
             [this]{ if (m_onQuitToMain) m_onQuitToMain(); }
         ));
 
         m_initialized = true;
     }
 
-    // ---------------------------------------------------------------------
-    // Dim the background (pause overlay effect)
-    // ---------------------------------------------------------------------
-    SDL_Rect full = { 0, 0, screenW, screenH };
-    SDL_Color dim = { 0, 0, 0, 150 };
-    rendererSystem->DrawFilledRect(full, dim);
-
-    // ---------------------------------------------------------------------
-    // Draw Title (via UITextCache)
-    // ---------------------------------------------------------------------
-    SDL_Color titleColor = {200, 200, 200, 255};
-
-    SDL_Texture* titleTex = UITextCache::Get().GetTexture(
-        "pause_title",
-        "title",
-        "Paused",
-        titleColor
-    );
-
-    SDL_Rect titleRect = { 0, 150, screenW, 80 };
-    rendererSystem->DrawTextureCentered(titleTex, titleRect);
+    Game::PauseMenuScreenRenderData renderData{};
+    renderData.titleBounds = SDL_Rect{ 0, 150, screenW, 80 };
+    renderData.titleText = "Paused";
+    renderData.titleColor = SDL_Color{ 200, 200, 200, 255 };
+    renderData.dimColor = SDL_Color{ 0, 0, 0, 150 };
+    rendererSystem->RenderPauseMenuScreen(renderData);
 
     // ---------------------------------------------------------------------
     // Draw Buttons

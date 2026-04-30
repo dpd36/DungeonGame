@@ -13,13 +13,16 @@
 static constexpr int k_optH            = 36;
 static constexpr int k_numSizes        = 3;
 static constexpr int k_numDiffs        = 4;
-static constexpr int k_numBiomeToggles = 4;
+static constexpr int k_numChestChances = 7;
+static constexpr int k_numBiomes       = 4;
 static constexpr int k_numClasses      = 2;
-static constexpr int k_contentH        = 700;
+static constexpr int k_contentH        = 780;
 
 static constexpr const char* k_sizeLabels       [k_numSizes]        = { "Small",   "Medium",  "Large"    };
 static constexpr const char* k_diffLabels       [k_numDiffs]        = { "Easy",    "Normal",  "Hard",    "Nightmare" };
-static constexpr const char* k_biomeToggleLabels[k_numBiomeToggles] = { "Dungeon", "Forest",  "Desert",  "Cave" };
+static constexpr const char* k_chestChanceLabels[k_numChestChances] = { "0%", "5%", "15%", "25%", "40%", "60%", "100%" };
+static constexpr int         k_chestChanceValues[k_numChestChances] = { 0, 5, 15, 25, 40, 60, 100 };
+static constexpr const char* k_biomeLabels      [k_numBiomes]       = { "Dungeon", "Forest", "Desert", "Cave" };
 static constexpr const char* k_classLabels       [k_numClasses]      = { "Knight",  "Rogue" };
 
 // ============================================================================
@@ -65,6 +68,7 @@ void ScreenNewGameWorld::Confirm()
         return;
 
     NewGameOptions opts;
+<<<<<<< Updated upstream
 
     // Collect UI selections into the shared NewGameOptions struct.
     // This keeps the UI responsible only for reading menu choices.
@@ -77,6 +81,25 @@ void ScreenNewGameWorld::Confirm()
     if (m_forestSelected)  opts.biomes.push_back("Forest");
     if (m_desertSelected)  opts.biomes.push_back("Desert");
     if (m_caveSelected)    opts.biomes.push_back("Cave");
+=======
+    opts.worldSize     = k_sizeLabels[m_sizeSelIndex];
+    opts.difficulty    = k_diffLabels[m_diffSelIndex];
+    opts.playerClass   = k_classLabels[m_classSelIndex];
+    opts.useRandomSeed = m_options.useRandomSeed;
+    opts.seed          = m_options.seed;
+    opts.worldNodeCap  = m_options.worldNodeCap;
+    opts.chestSpawnChancePercent = k_chestChanceValues[m_chestChanceIndex];
+
+    opts.dungeonScore = 5;
+    opts.forestScore = std::clamp(m_biomeScores[1], 0, 5);
+    opts.desertScore = std::clamp(m_biomeScores[2], 0, 5);
+    opts.caveScore = std::clamp(m_biomeScores[3], 0, 5);
+
+    opts.selectedBiomes.push_back("Dungeon");
+    if (opts.forestScore > 0) opts.selectedBiomes.push_back("Forest");
+    if (opts.desertScore > 0) opts.selectedBiomes.push_back("Desert");
+    if (opts.caveScore > 0) opts.selectedBiomes.push_back("Cave");
+>>>>>>> Stashed changes
 
     if (opts.biomes.empty())
         opts.biomes.push_back("Forest");
@@ -342,18 +365,32 @@ bool ScreenNewGameWorld::OnEvent(const SDL_Event& e)
             }
         }
 
-        // ---- Biome multi-select toggles ----
-        for (int i = 0; i < k_numBiomeToggles; ++i)
+        // ---- Biome score sliders ----
+        for (int i = 0; i < k_numBiomes; ++i)
         {
-            const SDL_Rect& r = m_biomeToggleRects[i];
+            const SDL_Rect& r = m_biomeSliderRects[i];
             if (r.w > 0 && mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h)
             {
-                bool* sel[] = { &m_dungeonSelected, &m_forestSelected,
-                                &m_desertSelected,  &m_caveSelected };
-                *sel[i] = !(*sel[i]);
+                if (i == 0)
+                    m_biomeScores[i] = 5;
+                else
+                {
+                    const int relX = std::clamp(mx - r.x, 0, r.w);
+                    m_biomeScores[i] = std::clamp((relX * 5 + r.w / 2) / std::max(1, r.w), 0, 5);
+                }
                 CloseAllDropdowns();
                 return true;
             }
+        }
+
+        // ---- Chest chance cycle button ----
+        if (m_chestChanceRect.w > 0 &&
+            mx >= m_chestChanceRect.x && mx <= m_chestChanceRect.x + m_chestChanceRect.w &&
+            my >= m_chestChanceRect.y && my <= m_chestChanceRect.y + m_chestChanceRect.h)
+        {
+            m_chestChanceIndex = (m_chestChanceIndex + 1) % k_numChestChances;
+            CloseAllDropdowns();
+            return true;
         }
 
         // ---- Player Class toggles ----
@@ -471,39 +508,55 @@ void ScreenNewGameWorld::OnRender(Game::RendererSystem* rendererSystem)
     rendererSystem->DrawTextCentered("default", m_diffDropdownOpen ? "^" : "v",
         { dropX + dropW - 34, diffY + 4, 28, dropBH - 8 }, { 180, 180, 200, 255 });
 
-    // ---- Biome multi-select toggles ----
-    const int biomeY    = viewportTopY + 200 - m_scrollY;
-    const int toggleW   = 160;
-    const int toggleH   = 44;
-    const int toggleGap = 10;
-    // Label row — centered across full screen width
-    rendererSystem->DrawTextCentered("default", "Biomes",
-        { 0, biomeY, screenW, dropBH }, labelColor);
-    // Button row — centered below the label
+    // ---- Chest spawn chance cycle ----
+    const int chestChanceY = viewportTopY + 155 - m_scrollY;
+    rendererSystem->DrawTextCentered("default", "Chest Spawn Chance",
+        { lblX, chestChanceY, lblW, dropBH }, labelColor);
+    m_chestChanceRect = { dropX, chestChanceY, dropW, dropBH };
+    rendererSystem->DrawFilledRect(m_chestChanceRect, { 50, 50, 70, 255 });
+    rendererSystem->DrawRect(m_chestChanceRect, { 160, 160, 200, 255 });
+    rendererSystem->DrawTextCentered("default",
+        k_chestChanceLabels[m_chestChanceIndex], m_chestChanceRect, { 220, 220, 220, 255 });
+    rendererSystem->DrawTextCentered("default", ">",
+        { dropX + dropW - 34, chestChanceY + 4, 28, dropBH - 8 }, { 180, 180, 200, 255 });
+
+    // ---- Biome score sliders ----
+    const int biomeY = viewportTopY + 240 - m_scrollY;
+    const int biomeRowH = 52;
+    const int sliderW = 260;
+    const int sliderH = 22;
+    const int sliderX = dropX;
+    const int biomeLabelX = sliderX - 160;
+    rendererSystem->DrawTextCentered("default", "Biome Weights (0-5)",
+        { 0, biomeY - 36, screenW, dropBH }, labelColor);
+    for (int i = 0; i < k_numBiomes; ++i)
     {
-        const int btnY      = biomeY + dropBH + 6;
-        const int totalBtnW = k_numBiomeToggles * toggleW + (k_numBiomeToggles - 1) * toggleGap;
-        const int btnStartX = (screenW - totalBtnW) / 2;
-        const bool* states[] = { &m_dungeonSelected, &m_forestSelected,
-                                  &m_desertSelected,  &m_caveSelected };
-        for (int i = 0; i < k_numBiomeToggles; ++i)
-        {
-            m_biomeToggleRects[i] = { btnStartX + i * (toggleW + toggleGap), btnY, toggleW, toggleH };
-            const SDL_Rect& r = m_biomeToggleRects[i];
-            const bool sel = *states[i];
-            rendererSystem->DrawFilledRect(r, sel ? SDL_Color{70, 100, 160, 255} : SDL_Color{50, 50, 70, 255});
-            rendererSystem->DrawRect(r,      sel ? SDL_Color{160, 200, 255, 255} : SDL_Color{160, 160, 200, 255});
-            rendererSystem->DrawTextCentered("default", k_biomeToggleLabels[i], r, { 220, 220, 220, 255 });
-        }
+        const int rowY = biomeY + i * biomeRowH;
+        const SDL_Rect sliderRect = { sliderX, rowY, sliderW, sliderH };
+        m_biomeSliderRects[i] = sliderRect;
+        if (i == 0)
+            m_biomeScores[i] = 5;
+        const int score = std::clamp(m_biomeScores[i], 0, 5);
+        const int fillW = (sliderRect.w * score) / 5;
+
+        std::string biomeText = std::string(k_biomeLabels[i]) + (i == 0 ? " (Locked)" : "");
+        rendererSystem->DrawTextCentered("default", biomeText,
+            { biomeLabelX, rowY - 6, 150, dropBH }, labelColor);
+        rendererSystem->DrawFilledRect(sliderRect, { 42, 42, 58, 255 });
+        rendererSystem->DrawFilledRect({ sliderRect.x, sliderRect.y, fillW, sliderRect.h },
+            i == 0 ? SDL_Color{ 110, 120, 170, 255 } : SDL_Color{ 80, 130, 95, 255 });
+        rendererSystem->DrawRect(sliderRect, { 160, 160, 200, 255 });
+        rendererSystem->DrawTextCentered("default", std::to_string(score),
+            { sliderRect.x + sliderRect.w + 12, rowY - 6, 32, dropBH }, { 220, 220, 220, 255 });
     }
 
     // ---- Seed note ----
-    const int seedY = viewportTopY + 310 - m_scrollY;
+    const int seedY = viewportTopY + 470 - m_scrollY;
     rendererSystem->DrawTextCentered("default", "Seed: Random",
         { 0, seedY, screenW, dropBH }, { 120, 120, 120, 255 });
 
     // ---- Player Class toggles ----
-    const int classLabelY = viewportTopY + 380 - m_scrollY;
+    const int classLabelY = viewportTopY + 540 - m_scrollY;
     const int classToggleW = 160;
     const int classToggleH = 44;
     const int classToggleGap = 10;

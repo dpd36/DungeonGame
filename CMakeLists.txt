@@ -21,6 +21,14 @@ set(GAME_SOURCES
 
     # Engine/Core
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop/GameControlLoop.Init.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop/GameControlLoop.Loop.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop/GameControlLoop.Input.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop/GameControlLoop.WorldRuntime.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop/GameControlLoop.WorldBuild.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop/GameControlLoop.Save.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop/GameControlLoop.Load.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Core/GameControlLoop/GameControlLoop.Lifecycle.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/SDLWrapper.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/Time.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Core/FileSystem.cpp
@@ -86,6 +94,8 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PhysicsPostSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PickupSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/PotionUseSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CheckpointSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/RespawnSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/RendererSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/SoftSeparationSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/CorpseSystem.cpp
@@ -127,6 +137,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/World/TilemapRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/TileMetadataRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/World/RoomGraph.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/World/ExpansionFrontier.cpp
 
     # Game/UI
     ${PROJECT_SOURCE_DIR}/src/Game/UI/UIManager.cpp
@@ -139,6 +150,8 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/UI/ConfirmationDialogScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/SettingsMenuScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/ScreenNewGameWorld.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/SaveLoadScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/UI/DeathPopupScreen.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/CreditsMenu.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/DebugConsoleUI.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/UI/InventoryScreen.cpp
@@ -147,6 +160,11 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/System/BiomeSpawnRules.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/TreasureRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/InventoryItemDisplayRegistry.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/RendererSystem/RenderMainMenuScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/RendererSystem/RenderPauseMenuScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/RendererSystem/RenderSaveLoadScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/RendererSystem/RenderConfirmationDialogScreen.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/RendererSystem/RenderDeathPopupScreen.cpp
 
     # Game/System/SystemLoader
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadBackdrops.cpp
@@ -165,6 +183,9 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSpriteData.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadInventoryItemDisplayRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadTreasureRegistry.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/SaveWorldSnapshot.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadWorldSnapshot.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/SaveEntityData.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/SystemLoader.cpp
 
     # Game/World/Generation

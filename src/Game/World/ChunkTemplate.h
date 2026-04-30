@@ -66,6 +66,12 @@ namespace Game
         int layer    = 3;   ///< Canonical entity layer (must be 3)
     };
 
+    struct PlayerSpawnPoint
+    {
+        int x = 0;
+        int y = 0;
+    };
+
     struct TransitionMarker
     {
         std::string type;
@@ -124,6 +130,11 @@ namespace Game
         // Explicit PMMMXX spawns
         // ---------------------------------------------------------------------
         std::vector<DirectSpawn> directSpawns;
+
+        // ---------------------------------------------------------------------
+        // Authored player spawn points (tile coordinates)
+        // ---------------------------------------------------------------------
+        std::vector<PlayerSpawnPoint> playerSpawnPoints;
 
         // ---------------------------------------------------------------------
         // Authored chunk transition markers

@@ -22,6 +22,20 @@
  *   • Input processing
  *   • UI runtime system (UIManager + UIScreens)
  *
+ * IMPLEMENTATION LAYOUT
+ * ---------------------
+ * The runtime is intentionally split across multiple translation units under
+ * src/Engine/Core/GameControlLoop/ to keep responsibilities focused:
+ *   • GameControlLoop.Init.cpp         : bootstrap + system registration
+ *   • GameControlLoop.Input.cpp        : SDL event routing + UI/game input
+ *   • GameControlLoop.Loop.cpp         : run/update/fixed/render orchestration
+ *   • GameControlLoop.WorldRuntime.cpp : world install + mode/runtime helpers
+ *   • GameControlLoop.WorldBuild.cpp   : NewGameOptions -> LoadedGame
+ *   • GameControlLoop.Save.cpp         : save serialization + save file ops
+ *   • GameControlLoop.Load.cpp         : save parsing + world reconstruction
+ *   • GameControlLoop.Lifecycle.cpp    : clear world + shutdown
+ *   • GameControlLoop.cpp              : globals + constructor
+ *
  * ============================================================================
  * RUNTIME SYSTEM ARCHITECTURE — FUTURE EXPANSION MAP
  * ============================================================================
@@ -159,6 +173,8 @@
 
 #include <functional>
 #include <memory>
+#include <string>
+#include <vector>
 #include <SDL.h>
 
 #include "Game/World/Tilemap.h"
@@ -173,6 +189,7 @@
 #include "Engine/Audio/AudioManager.h"
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
+#include "Game/UI/ScreenNewGameWorld.h"
 #include "ECS/Systems/UIInputSystem.h"
 #include "ECS/Systems/UIMouseInput.h"
 #include "Game/UI/DebugConsoleUI.h"
@@ -232,6 +249,15 @@ namespace Game
         void EnterUIMode();
         void ExitUIMode();
         void LoadWorld(Game::LoadedGame game);
+        Game::LoadedGame BuildWorldFromOptions(const NewGameOptions& opts) const;
+        std::vector<std::string> ListSaveFiles() const;
+        bool SaveOptionsSnapshot(const std::string& filename,
+                     const NewGameOptions& opts) const;
+        bool LoadSaveFile(const std::string& filename,
+                  Game::LoadedGame& outLoaded,
+                  NewGameOptions& outOpts) const;
+        bool DeleteSaveFile(const std::string& filename) const;
+        bool IsLocalPlayerDead() const;
 
         // Currently a no-op; kept for future spawn debug overlays
         void DrawSpawnDebugOverlay(SDL_Renderer* sdlRenderer) const;
@@ -267,10 +293,12 @@ namespace Game
         // True once the player has entered gameplay at least once.
         // Used to suppress world rendering behind the initial main menu.
         bool   m_gameplayStarted  = false;
+        bool   m_deathPopupShown  = false;
 
         // Factory for rebuilding the world when the player starts a new game
         // after returning to the main menu.
         std::function<Game::LoadedGame()> m_worldFactory;
+        NewGameOptions m_lastNewGameOptions{};
         
         std::unique_ptr<Game::DebugCommandExecutor> debugCommandExecutor;
         // Owns the command executor, which keeps command parsing out of the UI.

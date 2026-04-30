@@ -42,6 +42,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <unordered_map>
 
 #include "Game/World/Tilemap.h"
 #include "Game/World/WorldGrid.h"
@@ -148,6 +149,30 @@ public:
                                                 int roomCount,
                                                 unsigned int seed,
                                                 int spawnChunkIndex = 0);
+
+    /**
+     * @brief Build a seeded procedural world from multiple allowed biomes.
+     *
+     * The generator may mix chunks from any biome in biomeIds.
+     * If biomeIds is empty, biome 1 (Dungeon) is used.
+     */
+    LoadedGame BuildProceduralWorldFromRegistry(const std::vector<int>& biomeIds,
+                                                int roomCount,
+                                                unsigned int seed,
+                                                int spawnChunkIndex = 0);
+
+    /**
+     * @brief Build a seeded procedural world from multiple allowed biomes using weighted biome picks.
+     *
+     * Each room after the mandatory Dungeon start is selected by weighted biome draw:
+     * probability(biome) = biomeWeight / totalWeight.
+     * Biomes with weight <= 0 are ignored.
+     */
+    LoadedGame BuildProceduralWorldFromRegistry(const std::vector<int>& biomeIds,
+                                                int roomCount,
+                                                unsigned int seed,
+                                                int spawnChunkIndex,
+                                                const std::unordered_map<int, int>& biomeWeights);
     };
 
 } // namespace Game

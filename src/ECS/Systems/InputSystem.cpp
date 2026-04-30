@@ -108,12 +108,19 @@ namespace ECS
         }
 
         // ------------------------------------------------------------
-        // Horizontal movement ONLY (side-scroller)
+        // Horizontal movement
         // ------------------------------------------------------------
         float moveX = 0.0f;
         if (keys[SDL_SCANCODE_A] || keys[SDL_SCANCODE_LEFT])  moveX = -1.0f;
         if (keys[SDL_SCANCODE_D] || keys[SDL_SCANCODE_RIGHT]) moveX = +1.0f;
         if (g_invertX) moveX = -moveX;
+
+        // ------------------------------------------------------------
+        // Vertical movement (mirrors dungeongame03 directional input)
+        // ------------------------------------------------------------
+        float moveY = 0.0f;
+        if (keys[SDL_SCANCODE_W] || keys[SDL_SCANCODE_UP])    moveY = +1.0f;
+        if (keys[SDL_SCANCODE_S] || keys[SDL_SCANCODE_DOWN])  moveY = -1.0f;
 
         // ------------------------------------------------------------
         // Actions
@@ -143,7 +150,7 @@ namespace ECS
         // Write final values
         // ------------------------------------------------------------
         input.moveX = moveX;
-        input.moveY = 0.0f; // no vertical axis in platformer
+        input.moveY = moveY;
 
         input.jumpHeld    = jumpHeld;
         input.jumpPressed = jumpPressed;

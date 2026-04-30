@@ -79,6 +79,7 @@ namespace Game
         case WorldDirection::Right: return WorldDirection::Left;
         case WorldDirection::Up:    return WorldDirection::Down;
         case WorldDirection::Down:  return WorldDirection::Up;
+            case WorldDirection::Backwall: return WorldDirection::Backwall;
         default:                    return WorldDirection::None;
     }
 }
@@ -119,6 +120,16 @@ bool RoomGraph::AreConnectorsCompatible(const WorldConnector& from,
         if (std::abs(from.worldTileX - to.worldTileX) > allowedVerticalXDelta)
         {
             outError = "Vertical connector X values do not align.";
+            return false;
+        }
+    }
+
+    if (expectedDirection == WorldDirection::Backwall)
+    {
+        if (from.worldTileX != to.worldTileX ||
+            from.worldTileY != to.worldTileY)
+        {
+            outError = "Backwall connector world coordinates do not align.";
             return false;
         }
     }

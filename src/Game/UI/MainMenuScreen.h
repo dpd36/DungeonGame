@@ -18,8 +18,13 @@ public:
     void OnUpdate(float dT) override;
     void OnRender(Game::RendererSystem* rendererSystem) override;
 
+    // Unified Save/Load manager
+    std::function<void()> m_onOpenSaveLoad;
+
+    // Create new game
+    std::function<void()> m_onCreateNewGame;
+
     // Callbacks for UIManager or Game to hook into
-    std::function<void()> m_onStartGame;
     std::function<void()> m_onSettings;
     std::function<void()> m_onCredits;
     std::function<void()> m_onExit;

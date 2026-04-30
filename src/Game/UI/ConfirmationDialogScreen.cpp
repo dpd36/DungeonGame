@@ -1,6 +1,6 @@
 #include "Game/UI/ConfirmationDialogScreen.h"
 #include "Game/UI/MenuUIButton.h"
-#include "Game/UI/UITextCache.h"
+#include "Game/System/RendererSystem/RenderConfirmationDialogScreen.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "ECS/Systems/RendererSystem.h"
 #include <SDL.h>
@@ -79,13 +79,6 @@ void ConfirmationDialogScreen::OnRender(Game::RendererSystem* rendererSystem)
     }
 
     // ---------------------------------------------------------------------
-    // Dim background
-    // ---------------------------------------------------------------------
-    SDL_Rect full = { 0, 0, screenW, screenH };
-    SDL_Color dim = { 0, 0, 0, 160 };
-    rendererSystem->DrawFilledRect(full, dim);
-
-    // ---------------------------------------------------------------------
     // Dialog box
     // ---------------------------------------------------------------------
     const int dialogW = 500;
@@ -98,45 +91,12 @@ void ConfirmationDialogScreen::OnRender(Game::RendererSystem* rendererSystem)
         dialogH
     };
 
-    SDL_Color bg = { 40, 40, 60, 230 };
-    SDL_Color border = { 200, 200, 255, 255 };
-
-    rendererSystem->DrawFilledRect(dialogRect, bg);
-    rendererSystem->DrawRect(dialogRect, border);
-
-    // ---------------------------------------------------------------------
-    // Title
-    // ---------------------------------------------------------------------
-    SDL_Color titleColor = {255, 255, 255, 255};
-
-    SDL_Texture* titleTex = UITextCache::Get().GetTexture(
-        "confirm_title",
-        "title",
-        "Confirm",
-        titleColor
-    );
-
     SDL_Rect titleRect = {
         dialogRect.x,
         dialogRect.y + 20,
         dialogRect.w,
         50
     };
-
-    rendererSystem->DrawTextureCentered(titleTex, titleRect);
-
-    // ---------------------------------------------------------------------
-    // Message text
-    // ---------------------------------------------------------------------
-    SDL_Color msgColor = {220, 220, 220, 255};
-
-    SDL_Texture* msgTex = UITextCache::Get().GetTexture(
-        "confirm_msg_" + m_message,
-        "default",
-        m_message,
-        msgColor
-    );
-
     SDL_Rect msgRect = {
         dialogRect.x,
         dialogRect.y + 90,
@@ -144,7 +104,13 @@ void ConfirmationDialogScreen::OnRender(Game::RendererSystem* rendererSystem)
         40
     };
 
-    rendererSystem->DrawTextureCentered(msgTex, msgRect);
+    Game::ConfirmationDialogScreenRenderData renderData{};
+    renderData.dialogBounds = dialogRect;
+    renderData.titleBounds = titleRect;
+    renderData.messageBounds = msgRect;
+    renderData.titleText = "Confirm";
+    renderData.messageText = m_message;
+    rendererSystem->RenderConfirmationDialogScreen(renderData);
 
     // ---------------------------------------------------------------------
     // Buttons

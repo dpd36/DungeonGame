@@ -24,6 +24,11 @@
  */
 namespace Game
 {
+    namespace
+    {
+        constexpr int kZLayerStrideTiles = 200;
+    }
+
     void CameraSystem::Update(ECS::EntityRegistry& registry,
                             ECS::ComponentManager& components,
                             float deltaTime)
@@ -155,33 +160,59 @@ namespace Game
         // ---------------------------------------------------------
         auto& transform = components.Get<ECS::TransformComponent>(player);
 
-        if (m_roomGraph && !m_roomGraph->IsEmpty() && m_worldGrid)
+        const Game::WorldNode* activeNode = nullptr;
+        if (m_roomGraph && !m_roomGraph->IsEmpty())
+            activeNode = m_roomGraph->GetActiveNode();
+
+        if (activeNode && m_worldGrid)
         {
-            if (const Game::WorldNode* activeNode = m_roomGraph->GetActiveNode())
+            const Game::Tilemap* activeMap =
+                m_worldGrid->GetTilemapForNode(*activeNode);
+
+            if (activeMap &&
+                activeMap->GetTileWidth() > 0 &&
+                activeMap->GetTileHeight() > 0)
             {
-                const Game::Tilemap* activeMap =
-                    m_worldGrid->GetTilemapForNode(*activeNode);
-        
-                if (activeMap &&
-                    activeMap->GetTileWidth() > 0 &&
-                    activeMap->GetTileHeight() > 0)
+                const float roomWorldMinX = static_cast<float>(activeMap->worldX);
+
+                roomMinX = roomWorldMinX;
+                roomMinY = static_cast<float>(activeMap->worldY);
+
+                worldW =
+                    static_cast<float>(activeMap->GetWidth() *
+                                       activeMap->GetTileWidth());
+
+                worldH =
+                    static_cast<float>(activeMap->GetHeight() *
+                                       activeMap->GetTileHeight());
+
+                if (activeNode->worldTileZ != 0)
                 {
-                    roomMinX = static_cast<float>(activeMap->worldX);
-                    roomMinY = static_cast<float>(activeMap->worldY);
-        
-                    worldW =
-                        static_cast<float>(activeMap->GetWidth() *
+                    const float zLayerX =
+                        static_cast<float>(activeNode->worldTileZ *
+                                           kZLayerStrideTiles *
                                            activeMap->GetTileWidth());
-        
-                    worldH =
-                        static_cast<float>(activeMap->GetHeight() *
-                                           activeMap->GetTileHeight());
+
+                    roomMinX = zLayerX;
                 }
             }
         }
 
-    const float desiredCenterX = transform.x;
-    const float desiredCenterY = transform.y;
+    float desiredCenterX = transform.x;
+    float desiredCenterY = transform.y;
+
+    if (activeNode && activeNode->worldTileZ != 0 &&
+        m_worldGrid && m_tilemap && m_tilemap->GetTileWidth() > 0)
+    {
+        const Game::Tilemap* activeMap = m_worldGrid->GetTilemapForNode(*activeNode);
+        if (activeMap)
+        {
+            const float roomWorldMinX = static_cast<float>(activeMap->worldX);
+            const float localX = transform.x - roomWorldMinX;
+            desiredCenterX = roomMinX + localX;
+            desiredCenterY = transform.y;
+        }
+    }
     
     float targetX = 0.0f;
     float targetY = 0.0f;

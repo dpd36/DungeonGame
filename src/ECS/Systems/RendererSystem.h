@@ -13,11 +13,26 @@ namespace Engine
 
 namespace Game
 {
+    enum class UIFontPreset
+    {
+        Default,
+        Compact,
+        Numeric,
+        Title
+    };
+
+    const char* ToFontId(UIFontPreset preset);
+
     class WorldGrid;
     class TileRenderer;
     class BackdropRenderer;
     class Lightmap;
     class RoomGraph;
+    struct DeathPopupScreenRenderData;
+    struct MainMenuScreenRenderData;
+    struct PauseMenuScreenRenderData;
+    struct SaveLoadScreenRenderData;
+    struct ConfirmationDialogScreenRenderData;
 
     /**
      * ============================================================================
@@ -115,6 +130,8 @@ namespace Game
         // Draws text centered inside bounds via FontSystem.
         void DrawTextCentered(const std::string& fontId, const std::string& text,
                               const SDL_Rect& bounds, SDL_Color color) const;
+        void DrawTextCentered(UIFontPreset fontPreset, const std::string& text,
+                      const SDL_Rect& bounds, SDL_Color color) const;
 
         // Draws a texture centered inside bounds.
         void DrawTextureCentered(SDL_Texture* texture, const SDL_Rect& bounds) const;
@@ -122,6 +139,13 @@ namespace Game
         void DrawTexture(SDL_Texture* texture,
                          const SDL_Rect* src,
                          const SDL_Rect& dst) const;
+
+        // Screen-level UI orchestration methods (implemented via Render* helpers).
+        void RenderMainMenuScreen(const MainMenuScreenRenderData& data) const;
+        void RenderPauseMenuScreen(const PauseMenuScreenRenderData& data) const;
+        void RenderDeathPopupScreen(const DeathPopupScreenRenderData& data) const;
+        void RenderSaveLoadScreen(const SaveLoadScreenRenderData& data) const;
+        void RenderConfirmationDialogScreen(const ConfirmationDialogScreenRenderData& data) const;
 
         /**
          * @brief Main render entry point.

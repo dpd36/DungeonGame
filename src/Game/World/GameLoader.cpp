@@ -38,11 +38,15 @@
 
 #include <algorithm>
 #include <random>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace Game
 {
     namespace
     {
+        constexpr int kPlayerEntityId = 1001000;
+
         static int GetGlobalBackdropIdForBiome(int biomeId)
         {
             switch (biomeId)
@@ -57,9 +61,12 @@ namespace Game
 
         static bool HasPlayerSpawn(const ChunkTemplate& chunk)
         {
+            if (!chunk.playerSpawnPoints.empty())
+                return true;
+
             for (const auto& s : chunk.directSpawns)
             {
-                if (s.entityId == 1001000)
+                if (s.entityId == kPlayerEntityId)
                     return true;
             }
 
@@ -116,6 +123,54 @@ namespace Game
                 return false;
 
             return true;
+        }
+
+        static int PickWeightedBiomeId(
+            const std::unordered_map<int, std::vector<const ChunkTemplate*>>& chunksByBiome,
+            const std::unordered_map<int, int>& biomeWeights,
+            std::mt19937& rng)
+        {
+            int totalWeight = 0;
+            std::vector<std::pair<int, int>> weightedBiomes;
+            weightedBiomes.reserve(chunksByBiome.size());
+
+            for (const auto& [biomeId, chunks] : chunksByBiome)
+            {
+                if (chunks.empty())
+                    continue;
+
+                const auto it = biomeWeights.find(biomeId);
+                const int weight = (it != biomeWeights.end()) ? std::max(0, it->second) : 1;
+                if (weight <= 0)
+                    continue;
+
+                weightedBiomes.push_back({ biomeId, weight });
+                totalWeight += weight;
+            }
+
+            if (weightedBiomes.empty())
+            {
+                for (const auto& [biomeId, chunks] : chunksByBiome)
+                {
+                    if (!chunks.empty())
+                        weightedBiomes.push_back({ biomeId, 1 });
+                }
+                totalWeight = static_cast<int>(weightedBiomes.size());
+            }
+
+            if (weightedBiomes.empty() || totalWeight <= 0)
+                return 0;
+
+            std::uniform_int_distribution<int> dist(1, totalWeight);
+            int roll = dist(rng);
+            for (const auto& [biomeId, weight] : weightedBiomes)
+            {
+                roll -= weight;
+                if (roll <= 0)
+                    return biomeId;
+            }
+
+            return weightedBiomes.back().first;
         }
 
         struct BranchPlacement
@@ -351,6 +406,74 @@ namespace Game
         
             return true;
         }
+
+        static bool TryGetPlayerSpawnTile(const ChunkTemplate& chunk,
+                                          int& outTileX,
+                                          int& outTileY)
+        {
+            if (!chunk.playerSpawnPoints.empty())
+            {
+                outTileX = chunk.playerSpawnPoints.front().x;
+                outTileY = chunk.playerSpawnPoints.front().y;
+                return true;
+            }
+
+            for (const auto& s : chunk.directSpawns)
+            {
+                if (s.entityId != kPlayerEntityId)
+                    continue;
+
+                outTileX = s.x;
+                outTileY = s.y;
+                return true;
+            }
+
+            return false;
+        }
+
+        static void AppendMonsterDirectSpawns(const ChunkTemplate& chunk,
+                                              int tileOffsetX,
+                                              int tileOffsetY,
+                                              std::vector<SpawnRequest>& outSpawns)
+        {
+            for (const auto& s : chunk.directSpawns)
+            {
+                if (s.entityId == kPlayerEntityId)
+                    continue;
+
+                SpawnRequest req;
+                req.entityId = s.entityId;
+                req.level = s.entityId % 100;
+                req.source = SpawnSource::Direct;
+                req.gridX = s.x + tileOffsetX;
+                req.gridY = s.y + tileOffsetY;
+                outSpawns.push_back(req);
+            }
+        }
+
+        static void AppendPlayerStartSpawn(const ChunkTemplate& chunk,
+                                           int tileOffsetX,
+                                           int tileOffsetY,
+                                           std::vector<SpawnRequest>& outSpawns)
+        {
+            int localSpawnX = 0;
+            int localSpawnY = 0;
+            if (!TryGetPlayerSpawnTile(chunk, localSpawnX, localSpawnY))
+            {
+                Log::Error("GameLoader",
+                           "Missing player start in chunk %d. Add playerSpawnPoints or a direct player spawn.",
+                           chunk.id);
+                return;
+            }
+
+            SpawnRequest req;
+            req.entityId = kPlayerEntityId;
+            req.level = kPlayerEntityId % 100;
+            req.source = SpawnSource::Direct;
+            req.gridX = localSpawnX + tileOffsetX;
+            req.gridY = localSpawnY + tileOffsetY;
+            outSpawns.push_back(req);
+        }
     }
 
     // ============================================================================
@@ -421,17 +544,8 @@ namespace Game
         // ----------------------------------------------------------------------
         // 6. Direct spawns (explicit PMMMXX)
         // ----------------------------------------------------------------------
-        for (const auto& s : chunk.directSpawns)
-        {
-            SpawnRequest req;
-            req.entityId = s.entityId;        // PMMMXX
-            req.level    = s.entityId % 100;  // XX
-            req.source   = SpawnSource::Direct;
-            req.gridX    = s.x;
-            req.gridY    = s.y;
-
-            result.pendingSpawns.push_back(req);
-        }
+        AppendMonsterDirectSpawns(chunk, 0, 0, result.pendingSpawns);
+        AppendPlayerStartSpawn(chunk, 0, 0, result.pendingSpawns);
 
         // ----------------------------------------------------------------------
         // 7. Biome-based random spawns (PMMMXX)
@@ -518,16 +632,8 @@ namespace Game
         LoadedGame result(std::move(leftMap), std::move(grid));
         result.globalBackdropId = GetGlobalBackdropIdForBiome(biomeId);
 
-        for (const auto& s : chunk.directSpawns)
-        {
-            SpawnRequest req;
-            req.entityId = s.entityId;
-            req.level    = s.entityId % 100;
-            req.source   = SpawnSource::Direct;
-            req.gridX    = s.x;
-            req.gridY    = s.y;
-            result.pendingSpawns.push_back(req);
-        }
+        AppendMonsterDirectSpawns(chunk, 0, 0, result.pendingSpawns);
+        AppendPlayerStartSpawn(chunk, 0, 0, result.pendingSpawns);
 
         return result;
     }
@@ -644,21 +750,16 @@ namespace Game
         {
             const ChunkTemplate& sourceChunk = *chunks[chunkIndex];
 
-            for (const auto& s : sourceChunk.directSpawns)
-            {
-                const bool isPlayerEntity = (s.entityId == 1001000);
-                if (isPlayerEntity && chunkIndex != spawnChunkIndex)
-                    continue;
-
-                SpawnRequest req;
-                req.entityId = s.entityId;
-                req.level = s.entityId % 100;
-                req.source = SpawnSource::Direct;
-                req.gridX = s.x + (chunkIndex * chunkTileWidth);
-                req.gridY = s.y;
-                result.pendingSpawns.push_back(req);
-            }
+            AppendMonsterDirectSpawns(sourceChunk,
+                                      chunkIndex * chunkTileWidth,
+                                      0,
+                                      result.pendingSpawns);
         }
+
+        AppendPlayerStartSpawn(*chunks[spawnChunkIndex],
+                               spawnChunkIndex * chunkTileWidth,
+                               0,
+                               result.pendingSpawns);
 
         return result;
     }
@@ -865,22 +966,17 @@ namespace Game
             const int spawnOffsetX = placement.worldTileX;
             const int spawnOffsetY = placement.worldTileY;
     
-            for (const auto& s : sourceChunk.directSpawns)
-            {
-                const bool isPlayerEntity = (s.entityId == 1001000);
-                if (isPlayerEntity && chunkIndex != spawnChunkIndex)
-                    continue;
-    
-                SpawnRequest req;
-                req.entityId = s.entityId;
-                req.level = s.entityId % 100;
-                req.source = SpawnSource::Direct;
-                req.gridX = s.x + spawnOffsetX;
-                req.gridY = s.y + spawnOffsetY;
-    
-                result.pendingSpawns.push_back(req);
-            }
+            AppendMonsterDirectSpawns(sourceChunk,
+                                      spawnOffsetX,
+                                      spawnOffsetY,
+                                      result.pendingSpawns);
         }
+
+        const BranchPlacement spawnPlacement = logicalPlacements[spawnChunkIndex];
+        AppendPlayerStartSpawn(*chunks[spawnChunkIndex],
+                               spawnPlacement.worldTileX,
+                               spawnPlacement.worldTileY,
+                               result.pendingSpawns);
     
         return result;
     }
@@ -890,12 +986,63 @@ namespace Game
                                                             unsigned int seed,
                                                             int spawnChunkIndex)
     {
+        return BuildProceduralWorldFromRegistry(
+            std::vector<int>{ biomeId },
+            roomCount,
+            seed,
+            spawnChunkIndex,
+            {}
+        );
+    }
+
+    LoadedGame GameLoader::BuildProceduralWorldFromRegistry(const std::vector<int>& biomeIds,
+                                                            int roomCount,
+                                                            unsigned int seed,
+                                                            int spawnChunkIndex)
+    {
+        return BuildProceduralWorldFromRegistry(
+            biomeIds,
+            roomCount,
+            seed,
+            spawnChunkIndex,
+            {}
+        );
+    }
+
+    LoadedGame GameLoader::BuildProceduralWorldFromRegistry(
+                                                            const std::vector<int>& biomeIds,
+                                                            int roomCount,
+                                                            unsigned int seed,
+                                                            int spawnChunkIndex,
+                                                            const std::unordered_map<int, int>& biomeWeights)
+    {
         if (roomCount <= 0)
         {
             Log::Error("GameLoader",
                        "BuildProceduralWorldFromRegistry: roomCount must be greater than 0.");
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
         }
+
+        std::vector<int> effectiveBiomeIds = biomeIds;
+        effectiveBiomeIds.erase(
+            std::remove_if(
+                effectiveBiomeIds.begin(),
+                effectiveBiomeIds.end(),
+                [](int biomeId) { return biomeId <= 0; }
+            ),
+            effectiveBiomeIds.end()
+        );
+
+        if (effectiveBiomeIds.empty())
+            effectiveBiomeIds.push_back(1);
+
+        if (std::find(effectiveBiomeIds.begin(), effectiveBiomeIds.end(), 1) == effectiveBiomeIds.end())
+            effectiveBiomeIds.push_back(1);
+
+        std::unordered_set<int> allowedBiomes(
+            effectiveBiomeIds.begin(),
+            effectiveBiomeIds.end()
+        );
 
         std::vector<const ChunkTemplate*> candidates;
 
@@ -921,8 +1068,8 @@ namespace Game
                              chunk->id);
                 continue;
             }
-        
-            if (chunk->biomeId != biomeId)
+
+            if (allowedBiomes.find(chunk->biomeId) == allowedBiomes.end())
                 continue;
         
             if (!HasAnyConnector(*chunk))
@@ -939,30 +1086,31 @@ namespace Game
         if (candidates.empty())
         {
             Log::Error("GameLoader",
-                       "BuildProceduralWorldFromRegistry: No valid procedural chunks found for biomeId %d.",
-                       biomeId);
+                       "BuildProceduralWorldFromRegistry: No valid procedural chunks found for selected biome set.");
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
         }
 
         std::mt19937 rng(seed);
 
         std::vector<const ChunkTemplate*> startCandidates;
-        std::vector<const ChunkTemplate*> normalCandidates;
+        std::unordered_map<int, std::vector<const ChunkTemplate*>> normalCandidatesByBiome;
+        constexpr int kRequiredStartBiomeId = 1; // Dungeon start is mandatory.
         
         for (const ChunkTemplate* chunk : candidates)
         {
             if (!chunk)
                 continue;
-        
-            if (IsValidProceduralStartChunk(*chunk, biomeId))
+
+            if (chunk->biomeId == kRequiredStartBiomeId &&
+                IsValidProceduralStartChunk(*chunk, kRequiredStartBiomeId))
             {
                 startCandidates.push_back(chunk);
                 continue;
             }
-        
-            if (IsValidProceduralNormalChunk(*chunk, biomeId))
+
+            if (IsValidProceduralNormalChunk(*chunk, chunk->biomeId))
             {
-                normalCandidates.push_back(chunk);
+                normalCandidatesByBiome[chunk->biomeId].push_back(chunk);
                 continue;
             }
         
@@ -974,11 +1122,11 @@ namespace Game
         if (startCandidates.empty())
         {
             Log::Error("GameLoader",
-                       "BuildProceduralWorldFromRegistry: No player-start chunk found for biomeId %d.",
-                       biomeId);
+                       "BuildProceduralWorldFromRegistry: No Dungeon player-start chunk found.");
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
         }
 
+<<<<<<< Updated upstream
         std::shuffle(startCandidates.begin(), startCandidates.end(), rng);
         std::shuffle(normalCandidates.begin(), normalCandidates.end(), rng);
         
@@ -994,17 +1142,48 @@ namespace Game
         }
         
         if (roomCount > 1 && normalCandidates.empty())
+=======
+        std::size_t normalCandidateCount = 0;
+        for (const auto& [_, pool] : normalCandidatesByBiome)
+            normalCandidateCount += pool.size();
+
+        if (roomCount > 1 && normalCandidateCount == 0)
+>>>>>>> Stashed changes
         {
             Log::Error("GameLoader",
-                    "BuildProceduralWorldFromRegistry: No valid normal connector chunks found for biomeId %d.",
-                    biomeId);
+                    "BuildProceduralWorldFromRegistry: No valid normal connector chunks found for selected biome set.");
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
         }
+<<<<<<< Updated upstream
+=======
+        
+        std::shuffle(startCandidates.begin(), startCandidates.end(), rng);
+        for (auto& [_, pool] : normalCandidatesByBiome)
+            std::shuffle(pool.begin(), pool.end(), rng);
+        
+        // -------------------------------------------------------------------------
+        // Use the selected start chunk as the root. The root defines the tile size
+        // and chunk dimensions required for placement validation.
+        // -------------------------------------------------------------------------
+        const ChunkTemplate* startChunk = startCandidates.front();
+
+        // Start-capable chunks that were not chosen as the root can still be used as
+        // normal rooms. BuildBranchingLayoutFromChunks only spawns from spawnChunkIndex,
+        // so extra player spawns in non-root chunk templates will not create duplicates.
+        for (const ChunkTemplate* startCandidate : startCandidates)
+        {
+            if (!startCandidate || startCandidate == startChunk)
+                continue;
+
+            if (HasEntranceAndExit(*startCandidate))
+                normalCandidatesByBiome[startCandidate->biomeId].push_back(startCandidate);
+        }
+>>>>>>> Stashed changes
 
         Log::Info("GameLoader",
                   "BuildProceduralWorldFromRegistry: startCandidates=%d normalCandidates=%d.",
                   static_cast<int>(startCandidates.size()),
-                  static_cast<int>(normalCandidates.size()));
+                  static_cast<int>(normalCandidateCount));
   
         for (const ChunkTemplate* c : startCandidates)
         {
@@ -1012,10 +1191,13 @@ namespace Game
                 Log::Info("GameLoader", "  start candidate: %d", c->id);
         }
         
-        for (const ChunkTemplate* c : normalCandidates)
+        for (const auto& [biomeId, candidatesForBiome] : normalCandidatesByBiome)
         {
-            if (c)
-                Log::Info("GameLoader", "  normal candidate: %d", c->id);
+            for (const ChunkTemplate* c : candidatesForBiome)
+            {
+                if (c)
+                    Log::Info("GameLoader", "  normal candidate: chunk=%d biome=%d", c->id, biomeId);
+            }
         }
         
         if (!TilesetRegistry::Has(startChunk->tilesetId))
@@ -1043,47 +1225,84 @@ namespace Game
         std::vector<const ChunkTemplate*> selectedChunks;
         selectedChunks.reserve(roomCount);
         selectedChunks.push_back(startChunk);
+
+        std::unordered_set<int> usedChunkIds;
+        usedChunkIds.insert(startChunk->id);
         
         Log::Info("GameLoader",
                   "BuildProceduralWorldFromRegistry: Selected start chunk %d.",
                   startChunk->id);
         
         // -------------------------------------------------------------------------
-        // Try candidates until we either reach roomCount or run out.
-        // A candidate is accepted only if the current selected layout can place it.
+        // Weighted biome draw per next room:
+        //   P(biome) = biomeScore / totalScore
+        // For the drawn biome, try candidate chunks from that biome pool.
         // -------------------------------------------------------------------------
-        for (const ChunkTemplate* candidate : normalCandidates)
+        int stalledIterations = 0;
+        const int stallLimit = std::max(32, roomCount * 12);
+
+        while (static_cast<int>(selectedChunks.size()) < roomCount)
         {
-            if (static_cast<int>(selectedChunks.size()) >= roomCount)
+            const int chosenBiome = PickWeightedBiomeId(normalCandidatesByBiome, biomeWeights, rng);
+            if (chosenBiome <= 0)
                 break;
-        
-            if (!candidate)
-                continue;
-        
-            Log::Info("GameLoader",
-                      "BuildProceduralWorldFromRegistry: Trying candidate chunk %d.",
-                      candidate->id);
-        
-            selectedChunks.push_back(candidate);
-        
-            const int candidateIndex =
-                static_cast<int>(selectedChunks.size()) - 1;
-        
-            if (!CanPlaceChunkIntoLayout(selectedChunks,
-                                         candidateIndex))
+
+            auto poolIt = normalCandidatesByBiome.find(chosenBiome);
+            if (poolIt == normalCandidatesByBiome.end() || poolIt->second.empty())
             {
-                Log::Warning("GameLoader",
-                             "BuildProceduralWorldFromRegistry: Rejected chunk %d because it could not be placed by connectors.",
-                             candidate->id);
-        
-                selectedChunks.pop_back();
+                ++stalledIterations;
+                if (stalledIterations > stallLimit)
+                    break;
                 continue;
             }
-        
-            Log::Info("GameLoader",
-                      "BuildProceduralWorldFromRegistry: Accepted chunk %d as room %d.",
-                      candidate->id,
-                      static_cast<int>(selectedChunks.size()));
+
+            bool accepted = false;
+            auto& pool = poolIt->second;
+            while (!pool.empty())
+            {
+                const ChunkTemplate* candidate = pool.back();
+                pool.pop_back();
+
+                if (!candidate)
+                    continue;
+
+                if (usedChunkIds.find(candidate->id) != usedChunkIds.end())
+                    continue;
+
+                Log::Info("GameLoader",
+                          "BuildProceduralWorldFromRegistry: Trying candidate chunk %d from biome %d.",
+                          candidate->id,
+                          chosenBiome);
+
+                selectedChunks.push_back(candidate);
+
+                const int candidateIndex = static_cast<int>(selectedChunks.size()) - 1;
+                if (!CanPlaceChunkIntoLayout(selectedChunks, candidateIndex))
+                {
+                    Log::Warning("GameLoader",
+                                 "BuildProceduralWorldFromRegistry: Rejected chunk %d because it could not be placed by connectors.",
+                                 candidate->id);
+                    selectedChunks.pop_back();
+                    continue;
+                }
+
+                usedChunkIds.insert(candidate->id);
+                accepted = true;
+                stalledIterations = 0;
+
+                Log::Info("GameLoader",
+                          "BuildProceduralWorldFromRegistry: Accepted chunk %d as room %d.",
+                          candidate->id,
+                          static_cast<int>(selectedChunks.size()));
+                break;
+            }
+
+            if (!accepted)
+            {
+                ++stalledIterations;
+                if (stalledIterations > stallLimit)
+                    break;
+            }
         }
         
         if (static_cast<int>(selectedChunks.size()) < roomCount)

@@ -73,6 +73,8 @@ namespace SystemOrder
     static constexpr int AnimationSelect  = 540;
     static constexpr int Animation        = 550;
     static constexpr int Corpse           = 560;
+    static constexpr int Checkpoint       = 570;
+    static constexpr int Respawn          = 580;
 
     // Room transitions happen after player/world logic has updated positions,
     // but before CameraSystem clamps/follows the active room.

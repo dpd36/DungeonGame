@@ -52,6 +52,12 @@ namespace Game
     class Tilemap;
     class Lightmap;
 
+    enum class WorldProjection
+    {
+        XY,
+        ZY
+    };
+
     class TileRenderer
     {
     public:
@@ -93,7 +99,9 @@ namespace Game
                              int cameraX,
                              int cameraY,
                              float parallaxX,
-                             float parallaxY);
+                             float parallaxY,
+                             WorldProjection projection = WorldProjection::XY,
+                             int activeNodeWorldTileZ = 0);
 
         /**
          * @brief Render a single tile layer inside a specific Tilemap chunk.
@@ -112,7 +120,9 @@ namespace Game
                              int cameraX,
                              int cameraY,
                              float parallaxX,
-                             float parallaxY);
+                             float parallaxY,
+                             WorldProjection projection = WorldProjection::XY,
+                             int activeNodeWorldTileZ = 0);
 
     private:
         SDL_Renderer*    mRenderer = nullptr;     ///< Borrowed, not owned

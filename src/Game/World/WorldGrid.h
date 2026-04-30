@@ -81,6 +81,9 @@ public:
     // Bulk load (strict alignment)
     void LoadFromTilemaps(std::vector<Tilemap>&& maps);
 
+    // Export a copy of all chunks for save serialization.
+    std::vector<Tilemap> ExportChunks() const;
+
     // Dimensions
     int GetWorldWidthPx()  const noexcept { return m_worldWidthPx; }
     int GetWorldHeightPx() const noexcept { return m_worldHeightPx; }

@@ -33,6 +33,7 @@
  */
 
 #include <cstdint>
+#include <string>
 
 namespace Game
 {
@@ -64,5 +65,19 @@ namespace Game
         // Optional projectile launch metadata
         float velocityX = 0.0f;
         float velocityY = 0.0f;
+
+        // Optional runtime state overrides used by save/load restoration.
+        bool overrideHealth = false;
+        int healthCurrent = 0;
+        int healthMax = 0;
+
+        bool overrideInventory = false;
+        int inventoryGold = 0;
+        int inventoryLesserHealingPotions = 0;
+        int inventoryHealingPotions = 0;
+        int inventoryGreaterHealingPotions = 0;
+
+        bool overrideFacing = false;
+        std::string facingDirection;
     };
 } // namespace Game

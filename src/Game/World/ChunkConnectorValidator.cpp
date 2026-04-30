@@ -13,7 +13,8 @@ namespace Game
         return type == "left" ||
                type == "right" ||
                type == "up" ||
-               type == "down";
+             type == "down" ||
+             type == "backwall";
     }
 
     bool ChunkConnectorValidator::IsSolidTile(const ChunkTemplate& chunk,
@@ -62,7 +63,7 @@ namespace Game
         if (!IsValidType(type))
         {
             err << kind << " has invalid type '" << type
-                << "'. Expected left/right/up/down.";
+                << "'. Expected left/right/up/down/backwall.";
             return err.str();
         }
 

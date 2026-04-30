@@ -1,198 +1,22 @@
 /**
- * ============================================================================
  * @file GameControlLoop.cpp
- * @brief Central runtime loop for the DungeonGame engine.
+ * @brief Core ownership unit for GameControlLoop globals and constructor.
  *
- * RESPONSIBILITIES
- * ----------------
- * GameControlLoop owns and orchestrates ALL runtime systems:
+ * Responsibilities in this unit:
+ * - Define shared runtime globals used across split GameControlLoop modules.
+ * - Construct the GameControlLoop runtime object and initialize timing fields.
  *
- *   • ECS registry + component manager
- *   • Fixed-step physics loop
- *   • Variable-step logic loop
- *   • Rendering pipeline
- *   • Runtime entity spawning (SpawnConductor)
- *   • UI runtime system (UIManager + UIScreens)
- *   • Menu flow (Main Menu, Pause Menu, confirmation dialogs)
- *   • Future: event-driven systems (triggers, timers, scripts)
- *   • Future: audio system
- *
- * GameLoader performs static world construction and produces a LoadedGame.
- * GameControlLoop consumes that LoadedGame and becomes the authoritative
- * runtime owner of the world.
- *
- * ============================================================================
- *
- * ============================================================================
- * RUNTIME SYSTEM ARCHITECTURE — FUTURE EXPANSION MAP
- * ============================================================================
- *
- * This section documents not only the systems that exist today, but also
- * the systems that WILL exist as the engine evolves. This ensures that
- * future contributors understand the intended architecture and avoid
- * introducing drift or ad-hoc subsystems.
- *
- * ---------------------------------------------------------------------------
- * 1. LIGHTING SYSTEM (FUTURE — RENDERING PHASE)
- * ---------------------------------------------------------------------------
- * Dynamic lighting belongs in the rendering pipeline. It will:
- *   • Read LightComponent + TransformComponent
- *   • Generate a lightmap (tile-based or pixel-based)
- *   • Apply flicker, attenuation, occlusion
- *   • Support torches, lava, fire, spells, emissive tiles
- *   • Run AFTER animation, BEFORE final render composite
- *
- * SystemOrder::Lighting will be added between Animation and Renderer.
- *
- * ---------------------------------------------------------------------------
- * 2. AUDIO SYSTEM (FUTURE — LOGIC PHASE)
- * ---------------------------------------------------------------------------
- * Audio is a runtime system that:
- *   • Plays footsteps, ambient loops, UI sounds
- *   • Supports positional audio (listener = camera)
- *   • Reacts to ECS events (attacks, hits, pickups)
- *
- * AudioSystem will run in Update() before rendering.
- *
- * ---------------------------------------------------------------------------
- * 3. UI SYSTEM (CURRENT + FUTURE — RENDERING PHASE)
- * ---------------------------------------------------------------------------
- * UI is a runtime overlay system:
- *   • CURRENT:
- *       - UIManager + UIScreen stack
- *       - UIScreen navigation (keyboard-driven selection + activation)
- *       - UIButton-based widgets (MenuUIButton)
- *       - UITextCache-based text rendering (pre-rendered, cached textures)
- *       - MainMenuScreen, PauseMenuScreen, ConfirmationDialogScreen
- *       - UI mode that freezes gameplay logic/physics
- *       - UI overlay rendering after world, before DebugOverlay
- *   • FUTURE:
- *       - HUD (health, mana, stamina)
- *       - Inventory UI
- *       - Dialogue boxes
- *       - Quest log
- *       - More reusable dialog types (text input, multi-option, etc.)
- *
- * Runs AFTER world rendering, BEFORE DebugOverlay.
- *
- * ---------------------------------------------------------------------------
- * 4. MENU / GAME STATE SYSTEM (CURRENT + FUTURE — LOGIC + RENDER)
- * ---------------------------------------------------------------------------
- * Handles:
- *   • Main menu (entry point)
- *   • Pause menu (ESC from gameplay)
- *   • Confirmation dialogs (Quit to Main Menu, Exit Game, etc.)
- *   • Settings menu (future)
- *   • Save/load screens (future)
- *   • Game state transitions (loading, paused, running)
- *
- * Integrates with input + rendering via:
- *   • GameMode (Gameplay vs UI)
- *   • UIManager screen stack
- *   • UIScreen callbacks (std::function-based)
- *
- * ---------------------------------------------------------------------------
- * 5. EVENT SYSTEM (FUTURE — LOGIC PHASE)
- * ---------------------------------------------------------------------------
- * Central dispatcher for:
- *   • Room triggers
- *   • Timers
- *   • Scripted events
- *   • Area entry/exit
- *   • Quest triggers
- *
- * EventSystem will enqueue SpawnRequests into g_Spawner.
- *
- * ---------------------------------------------------------------------------
- * 6. SCRIPTING SYSTEM (FUTURE — LOGIC PHASE)
- * ---------------------------------------------------------------------------
- * Provides high-level control:
- *   • Lua/Python/custom DSL
- *   • Cutscenes
- *   • Quest logic
- *   • AI behaviors
- *
- * Runs early in Update() to enqueue actions/spawns.
- *
- * ---------------------------------------------------------------------------
- * 7. PARTICLE SYSTEM (FUTURE — RENDERING PHASE)
- * ---------------------------------------------------------------------------
- * Handles:
- *   • Fire embers
- *   • Smoke
- *   • Sparks
- *   • Magic effects
- *   • Weather particles
- *
- * Runs AFTER lighting, BEFORE UI.
- *
- * ---------------------------------------------------------------------------
- * 8. WEATHER SYSTEM (FUTURE — LOGIC + RENDER)
- * ---------------------------------------------------------------------------
- * Controls:
- *   • Rain, snow, fog, wind
- *   • Ambient light color shifts
- *   • Weather-based particle emitters
- *
- * Logic updates in Update(), rendering in Render().
- *
- * ---------------------------------------------------------------------------
- * 9. POST-PROCESSING SYSTEM (FUTURE — FINAL RENDER PASS)
- * ---------------------------------------------------------------------------
- * Applies screen-space effects:
- *   • Bloom
- *   • Vignette
- *   • CRT filters
- *   • Color grading
- *
- * Runs AFTER RendererSystem, BEFORE UI.
- *
- * ---------------------------------------------------------------------------
- * 10. SAVE/LOAD SYSTEM (FUTURE — LOGIC PHASE)
- * ---------------------------------------------------------------------------
- * Serializes:
- *   • ECS registry
- *   • Components
- *   • World state
- *   • Player state
- *
- * Triggered by menu or script events.
- *
- * ---------------------------------------------------------------------------
- * 11. SPAWN SYSTEM (CURRENT + FUTURE)
- * ---------------------------------------------------------------------------
- * SpawnConductor is called:
- *   • In Init() for static spawns
- *   • In Update() for dynamic spawns
- *
- * Future event systems will enqueue SpawnRequests into g_Spawner.
- *
- * ---------------------------------------------------------------------------
- * SUMMARY
- * ---------------------------------------------------------------------------
- * GameControlLoop is the central conductor of the runtime engine.
- * ALL runtime systems — logic, physics, rendering, audio, UI, events,
- * scripting, particles, lighting, post-processing — belong here.
- *
- * The UI and menu systems are integrated as first-class runtime systems:
- *   • GameMode controls whether gameplay or UI logic runs.
- *   • UIManager owns a stack of UIScreens (MainMenu, Pause, dialogs, etc.).
- *   • UIScreens expose callbacks (std::function) for game-level actions.
- *   • World rendering continues behind UI to support overlays.
- *
- * This documentation ensures that future contributors understand not only
- * the current architecture, but the intended long-term structure.
- *
- * ============================================================================
+ * Non-responsibilities:
+ * - Input, loop, world management, save/load, or lifecycle logic.
  */
 
-#include "GameControlLoop.h"
+#include "Engine/Core/GameControlLoop.h"
 
 #include "ECS/EntityRegistry.h"
 #include "ECS/SystemManager.h"
-#include "ECS/SystemOrder.h"
 #include "ECS/ComponentManager.h"
 
+<<<<<<< Updated upstream
 #include "ECS/Systems/AI/AISenseSystem.h"
 #include "ECS/Systems/AI/AIStateSystem.h"
 #include "ECS/Systems/AI/AICombatSystem.h"
@@ -260,14 +84,16 @@ namespace
     constexpr float PHYSICS_STEP = 1.0f / 60.0f;
 }
 
+=======
+>>>>>>> Stashed changes
 namespace Game
 {
     ECS::EntityRegistry   g_EntityRegistry;
     ECS::ComponentManager g_ComponentManager;
     ECS::SystemManager    systemManager;
 
-    static SystemLoader*  g_SystemLoader = nullptr;
-    static Spawner        g_Spawner;
+    SystemLoader* g_SystemLoader = nullptr;
+    Spawner       g_Spawner;
 
     GameControlLoop::GameControlLoop(Engine::Renderer* renderer)
         : renderer(renderer)
@@ -277,6 +103,7 @@ namespace Game
         , accumulator(0.0f)
     {
         prevCounter = SDL_GetPerformanceCounter();
+<<<<<<< Updated upstream
         freq        = static_cast<double>(SDL_GetPerformanceFrequency());
     }
 
@@ -1303,5 +1130,8 @@ namespace Game
     {
         if (seconds > hitstopTimer)
             hitstopTimer = seconds;
+=======
+        freq = static_cast<double>(SDL_GetPerformanceFrequency());
+>>>>>>> Stashed changes
     }
 }

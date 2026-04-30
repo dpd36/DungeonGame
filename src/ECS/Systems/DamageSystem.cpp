@@ -262,12 +262,14 @@ if (DebugContext::debugEnabled && DebugContext::noDamage)
                             }
                         }
 
-                        if (components.Has<HurtboxComponent>(e))
+                        const bool isPlayer = components.Has<PlayerTag>(e);
+
+                        if (!isPlayer && components.Has<HurtboxComponent>(e))
                         {
                             components.Remove<HurtboxComponent>(e);
                         }
 
-                        if (components.Has<HitboxComponent>(e))
+                        if (!isPlayer && components.Has<HitboxComponent>(e))
                         {
                             components.Remove<HitboxComponent>(e);
                         }

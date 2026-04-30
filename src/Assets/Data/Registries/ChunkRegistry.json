@@ -167,6 +167,80 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
       "description": "Desert room with staggered platforms"
     },
+    "903006": {
+      "name": "desert_room_dunes",
+      "biome": "Desert",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/desert_room_dunes.json",
+      "tilesetPath": "src/Assets/Tilesets/Desert/desert_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
+      "description": "Desert room with rolling dunes"
+    },
+    "903007": {
+      "name": "desert_room_oasis",
+      "biome": "Desert",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/desert_room_oasis.json",
+      "tilesetPath": "src/Assets/Tilesets/Desert/desert_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
+      "description": "Desert connector with oasis basin"
+    },
+    "903008": {
+      "name": "desert_room_start_camp",
+      "biome": "Desert",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/desert_room_start_camp.json",
+      "tilesetPath": "src/Assets/Tilesets/Desert/desert_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
+      "description": "Desert start-anchor camp room"
+    },
+    "903009": {
+      "name": "desert_room_windpass",
+      "biome": "Desert",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/desert_room_windpass.json",
+      "tilesetPath": "src/Assets/Tilesets/Desert/desert_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
+      "description": "Desert windpass combat room"
+    },
+    "903010": {
+      "name": "desert_room_broken_arch",
+      "biome": "Desert",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/desert_room_broken_arch.json",
+      "tilesetPath": "src/Assets/Tilesets/Desert/desert_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
+      "description": "Desert broken-arch room"
+    },
+
+    "903011": {
+      "name": "desert_room_bridge_gauntlet",
+      "biome": "Desert",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/desert_room_bridge_gauntlet.json",
+      "tilesetPath": "src/Assets/Tilesets/Desert/desert_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
+      "description": "Desert bridge gauntlet room"
+    },
+    "903013": {
+      "name": "desert_room_canyon",
+      "biome": "Desert",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/desert_room_canyon.json",
+      "tilesetPath": "src/Assets/Tilesets/Desert/desert_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
+      "description": "Desert canyon corridor with split pits and staggered dune jumps"
+    },
+
+    "903012": {
+      "name": "desert_room_hill",
+      "biome": "Desert",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/desert_room_hill.json",
+      "tilesetPath": "src/Assets/Tilesets/Desert/desert_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/desert_tilesheet_01.json",
+      "description": "Desert hill room"
+    },
 
     "904001": {
       "name": "cave_room_basic",
@@ -177,7 +251,52 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
       "description": "Basic cave test room chunk"
     },
+    "904002": {
+      "name": "cave_room_boss",
+      "biome": "Cave",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/cave_room_boss.json",
+      "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
+      "description": "Boss encounter cave room"
+    },
+    "904003": {
+      "name": "cave_room_collapsed",
+      "biome": "Cave",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/cave_room_collapsed_tunnel.json",
+      "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
+      "description": "Collapsed cave tunnel room"
+    },
     "904004": {
+      "name": "cave_room_intersection",
+      "biome": "Cave",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/cave_room_four_way_hub.json",
+      "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
+      "description": "Four-way cave connector room"
+    },
+    "904005": {
+      "name": "cave_room_long",
+      "biome": "Cave",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/cave_room_long_corridor.json",
+      "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
+      "description": "Long corridor cave room"
+    },
+    "904006": {
+      "name": "cave_room_narrow_passageway",
+      "biome": "Cave",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/cave_room_narrow_passageway.json",
+      "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
+      "description": "Narrow cave passage room"
+    },
+    "904007": {
       "name": "cave_room_platform",
       "biome": "Cave",
       "difficulty": 1,
@@ -186,14 +305,50 @@
       "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
       "description": "Cave room with elevated platforms"
     },
-    "904005": {
-      "name": "cave_room_staggered",
+    "904008": {
+      "name": "cave_room_vertical_shaft",
+      "biome": "Cave",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/cave_room_shaft.json",
+      "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
+      "description": "Vertical shaft cave room"
+    },
+    "904009": {
+      "name": "cave_room_staggered_tall",
       "biome": "Cave",
       "difficulty": 1,
       "chunkPath": "src/Assets/Data/Chunks/cave_room_staggered.json",
       "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
       "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
       "description": "Cave room with staggered platforms"
+    },
+    "904010": {
+      "name": "cave_room_standard",
+      "biome": "Cave",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/cave_room_standard_medium.json",
+      "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
+      "description": "Standard medium cave room"
+    },
+    "904011": {
+      "name": "cave_room_treasure",
+      "biome": "Cave",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/cave_room_treasure.json",
+      "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
+      "description": "Treasure cave room"
+    },
+    "904012": {
+      "name": "cave_room_medium_start",
+      "biome": "Cave",
+      "difficulty": 1,
+      "chunkPath": "src/Assets/Data/Chunks/cave_room_medium_start.json",
+      "tilesetPath": "src/Assets/Tilesets/Cave/cave_tilesheet_01.png",
+      "tilesetMetadata": "src/Assets/Data/Tilesets/cave_tilesheet_01.json",
+      "description": "Cave start room"
     }
   }
 }
