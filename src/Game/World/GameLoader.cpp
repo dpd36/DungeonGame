@@ -66,6 +66,58 @@ namespace Game
             return false;
         }
 
+        static bool HasAnyConnector(const ChunkTemplate& chunk)
+        {
+            return !chunk.entrances.empty() || !chunk.exits.empty();
+        }
+
+        static bool HasEntranceAndExit(const ChunkTemplate& chunk)
+        {
+            return !chunk.entrances.empty() && !chunk.exits.empty();
+        }
+
+        static bool IsRuntimeChunkId(int chunkId)
+        {
+            // Runtime chunks use PBBDDD numeric IDs.
+            // 900000+ is the chunk namespace.
+            return chunkId >= 900000;
+        }
+
+        static bool IsValidProceduralStartChunk(const ChunkTemplate& chunk,
+                                                int biomeId)
+        {
+            if (!IsRuntimeChunkId(chunk.id))
+                return false;
+
+            if (chunk.biomeId != biomeId)
+                return false;
+
+            if (!HasPlayerSpawn(chunk))
+                return false;
+
+            // Start room needs a way out.
+            if (chunk.exits.empty())
+                return false;
+
+            return true;
+        }
+
+        static bool IsValidProceduralNormalChunk(const ChunkTemplate& chunk,
+                                                int biomeId)
+        {
+            if (!IsRuntimeChunkId(chunk.id))
+                return false;
+
+            if (chunk.biomeId != biomeId)
+                return false;
+
+            // Normal rooms need both sides of graph participation.
+            if (!HasEntranceAndExit(chunk))
+                return false;
+
+            return true;
+        }
+
         struct BranchPlacement
         {
             int worldTileX = 0;
@@ -848,23 +900,39 @@ namespace Game
         std::vector<const ChunkTemplate*> candidates;
 
         const auto allChunks = ChunkRegistry::GetAll();
-
+        
         for (const ChunkTemplate* chunk : allChunks)
         {
             if (!chunk)
                 continue;
-
+        
+            if (!IsRuntimeChunkId(chunk->id))
+            {
+                Log::Warning("GameLoader",
+                             "BuildProceduralWorldFromRegistry: Skipping non-runtime chunk id %d.",
+                             chunk->id);
+                continue;
+            }
+        
             if (chunk->biomeId != biomeId)
                 continue;
-
+        
+            if (!HasAnyConnector(*chunk))
+            {
+                Log::Warning("GameLoader",
+                             "BuildProceduralWorldFromRegistry: Skipping chunk %d because it has no entrances or exits.",
+                             chunk->id);
+                continue;
+            }
+        
             candidates.push_back(chunk);
         }
-
+        
         if (candidates.empty())
         {
             Log::Error("GameLoader",
-                    "BuildProceduralWorldFromRegistry: No chunks found for biomeId %d.",
-                    biomeId);
+                       "BuildProceduralWorldFromRegistry: No valid procedural chunks found for biomeId %d.",
+                       biomeId);
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
         }
 
@@ -878,10 +946,21 @@ namespace Game
             if (!chunk)
                 continue;
         
-            if (HasPlayerSpawn(*chunk))
+            if (IsValidProceduralStartChunk(*chunk, biomeId))
+            {
                 startCandidates.push_back(chunk);
-            else
+                continue;
+            }
+        
+            if (IsValidProceduralNormalChunk(*chunk, biomeId))
+            {
                 normalCandidates.push_back(chunk);
+                continue;
+            }
+        
+            Log::Warning("GameLoader",
+                         "BuildProceduralWorldFromRegistry: Rejected chunk %d because it does not meet procedural connector requirements.",
+                         chunk->id);
         }
         
         if (startCandidates.empty())
@@ -889,6 +968,14 @@ namespace Game
             Log::Error("GameLoader",
                        "BuildProceduralWorldFromRegistry: No player-start chunk found for biomeId %d.",
                        biomeId);
+            return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
+        }
+
+        if (roomCount > 1 && normalCandidates.empty())
+        {
+            Log::Error("GameLoader",
+                    "BuildProceduralWorldFromRegistry: No valid normal connector chunks found for biomeId %d.",
+                    biomeId);
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
         }
         
