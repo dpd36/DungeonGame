@@ -239,6 +239,7 @@
 #include "Game/World/SpawnConductor.h"
 #include "Game/World/Spawner.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
+#include "Game/World/GameLoader.h"   
 #include "Game/World/EntityLoader.h"
 #include "ECS/Components/PlayerTag.h"
 #include "ECS/Components/InventoryComponent.h"
@@ -464,8 +465,7 @@ namespace Game
     // This helps the UI remember the last settings loaded by SystemLoader.
     if (g_SystemLoader)
     {
-        newGameScreen->m_options = g_SystemLoader->GetCachedNewGameOptions();
-    }
+    newGameScreen->ApplyOptionsToUI(g_SystemLoader->GetCachedNewGameOptions());    }
 
     newGameScreen->m_onBack = [this]
     {
@@ -914,7 +914,7 @@ namespace Game
     // Load saved/default options again after returning to main menu.
     if (g_SystemLoader)
     {
-        newGameScreen->m_options = g_SystemLoader->GetCachedNewGameOptions();
+        newGameScreen->ApplyOptionsToUI(g_SystemLoader->GetCachedNewGameOptions());
     }
 
     newGameScreen->m_onBack = [this]
