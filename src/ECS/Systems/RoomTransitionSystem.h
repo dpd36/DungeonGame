@@ -28,6 +28,8 @@ namespace Game
                            ECS::ComponentManager& components);
 
         bool FindTransitionEdge(const Game::WorldNode& activeNode,
+                                int previousTileX,
+                                int previousTileY,
                                 int playerTileX,
                                 int playerTileY,
                                 Game::RoomGraphEdge& outEdge) const;
@@ -42,5 +44,9 @@ namespace Game
         Game::RoomGraph* m_roomGraph = nullptr;
         Game::Tilemap*   m_tilemap   = nullptr;
         const Game::TilemapCollision* m_collision = nullptr;
+
+        int m_lastPlayerTileX = 0;
+        int m_lastPlayerTileY = 0;
+        bool m_hasLastPlayerTile = false;
     };
 }

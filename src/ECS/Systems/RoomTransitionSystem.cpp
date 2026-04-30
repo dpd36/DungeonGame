@@ -67,6 +67,14 @@ namespace Game
 
         const int playerTileX = static_cast<int>(transform.x) / tileW;
         const int playerTileY = static_cast<int>(transform.y) / tileH;
+
+        if (!m_hasLastPlayerTile)
+        {
+            m_lastPlayerTileX = playerTileX;
+            m_lastPlayerTileY = playerTileY;
+            m_hasLastPlayerTile = true;
+            return false;
+        }
         
         // Keep RoomGraph active node aligned with the room the player is actually in.
         // This fixes cases where the graph defaults to node 1 but the player spawns
@@ -85,17 +93,33 @@ namespace Game
             return false;
 
         Game::RoomGraphEdge edge{};
-        if (!FindTransitionEdge(*activeNode, playerTileX, playerTileY, edge))
-            return false;
+        if (!FindTransitionEdge(*activeNode,
+                                m_lastPlayerTileX,
+                                m_lastPlayerTileY,
+                                playerTileX,
+                                playerTileY,
+                                edge))
+        {
+            m_lastPlayerTileX = playerTileX;
+            m_lastPlayerTileY = playerTileY;
+                return false;
+        }
 
         MovePlayerToEntrance(player, components, edge);
+
+        const auto& updatedTransform = components.Get<ECS::TransformComponent>(player);
+        m_lastPlayerTileX = static_cast<int>(updatedTransform.x) / tileW;
+        m_lastPlayerTileY = static_cast<int>(updatedTransform.y) / tileH;
+        
         return true;
     }
 
     bool RoomTransitionSystem::FindTransitionEdge(const Game::WorldNode& activeNode,
-                                                  int playerTileX,
-                                                  int playerTileY,
-                                                  Game::RoomGraphEdge& outEdge) const
+                                                    int previousTileX,
+                                                    int previousTileY,
+                                                    int playerTileX,
+                                                    int playerTileY,
+                                                    Game::RoomGraphEdge& outEdge) const
     {
         const auto edges = m_roomGraph->GetConnectionsFrom(activeNode.nodeId);
 
@@ -109,8 +133,43 @@ namespace Game
 
             const auto& exit = activeNode.exits[edge.fromExitIndex];
 
-            if (playerTileX == exit.worldTileX &&
-                playerTileY == exit.worldTileY)
+            bool crossedIntoExit = false;
+
+            switch (exit.direction)
+            {
+                case Game::WorldDirection::Left:
+                    crossedIntoExit =
+                        previousTileX > exit.worldTileX &&
+                        playerTileX <= exit.worldTileX &&
+                        playerTileY == exit.worldTileY;
+                    break;
+            
+                case Game::WorldDirection::Right:
+                    crossedIntoExit =
+                        previousTileX < exit.worldTileX &&
+                        playerTileX >= exit.worldTileX &&
+                        playerTileY == exit.worldTileY;
+                    break;
+            
+                case Game::WorldDirection::Up:
+                    crossedIntoExit =
+                        previousTileY > exit.worldTileY &&
+                        playerTileY <= exit.worldTileY &&
+                        playerTileX == exit.worldTileX;
+                    break;
+            
+                case Game::WorldDirection::Down:
+                    crossedIntoExit =
+                        previousTileY < exit.worldTileY &&
+                        playerTileY >= exit.worldTileY &&
+                        playerTileX == exit.worldTileX;
+                    break;
+            
+                default:
+                    break;
+            }
+            
+            if (crossedIntoExit)
             {
                 outEdge = edge;
                 return true;
