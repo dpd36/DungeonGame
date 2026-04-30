@@ -79,10 +79,10 @@ private:
     int      m_diffSelIndex     = 1;    // 0=Easy 1=Normal 2=Hard 3=Nightmare
 
     // ---- Biome multi-select toggles ----
-    bool     m_dungeonSelected     = true;
-    bool     m_forestSelected      = true;
-    bool     m_desertSelected      = true;
-    bool     m_caveSelected        = true;
+    bool     m_dungeonSelected     = false;
+    bool     m_forestSelected      = false;
+    bool     m_desertSelected      = false;
+    bool     m_caveSelected        = false;
     SDL_Rect m_biomeToggleRects[4] = {};
 
     // ---- Player Class toggles ----
