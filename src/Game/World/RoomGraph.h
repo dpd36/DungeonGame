@@ -63,6 +63,14 @@ namespace Game
         bool IsEmpty() const { return m_nodes.empty(); }
 
     private:
+        static WorldDirection GetOppositeDirection(WorldDirection dir);
+    
+        static bool AreConnectorsCompatible(const WorldConnector& from,
+                                            const WorldConnector& to,
+                                            WorldDirection expectedDirection,
+                                            std::string& outError);
+    
+    private:
         std::vector<WorldNode> m_nodes;
         std::vector<RoomGraphEdge> m_edges;
 

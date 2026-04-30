@@ -2,6 +2,8 @@
 
 #include "Engine/Core/Logging/Log.h"
 
+#include <cmath>
+
 namespace Game
 {
     void RoomGraph::Clear()
@@ -11,6 +13,60 @@ namespace Game
         m_nodeLookup.clear();
         m_activeNodeId = 0;
     }
+
+    WorldDirection RoomGraph::GetOppositeDirection(WorldDirection dir)
+{
+    switch (dir)
+    {
+        case WorldDirection::Left:  return WorldDirection::Right;
+        case WorldDirection::Right: return WorldDirection::Left;
+        case WorldDirection::Up:    return WorldDirection::Down;
+        case WorldDirection::Down:  return WorldDirection::Up;
+        default:                    return WorldDirection::None;
+    }
+}
+
+bool RoomGraph::AreConnectorsCompatible(const WorldConnector& from,
+                                        const WorldConnector& to,
+                                        WorldDirection expectedDirection,
+                                        std::string& outError)
+{
+    if (from.direction != expectedDirection)
+    {
+        outError = "Source connector direction does not match requested edge direction.";
+        return false;
+    }
+
+    if (to.direction != GetOppositeDirection(expectedDirection))
+    {
+        outError = "Target connector direction is not opposite of source connector.";
+        return false;
+    }
+
+    constexpr int allowedTileDelta = 0;
+
+    if (expectedDirection == WorldDirection::Left ||
+        expectedDirection == WorldDirection::Right)
+    {
+        if (std::abs(from.worldTileY - to.worldTileY) > allowedTileDelta)
+        {
+            outError = "Horizontal connector Y values do not align.";
+            return false;
+        }
+    }
+
+    if (expectedDirection == WorldDirection::Up ||
+        expectedDirection == WorldDirection::Down)
+    {
+        if (std::abs(from.worldTileX - to.worldTileX) > allowedTileDelta)
+        {
+            outError = "Vertical connector X values do not align.";
+            return false;
+        }
+    }
+
+    return true;
+}
 
     bool RoomGraph::AddNode(const WorldNode& node)
     {
@@ -45,19 +101,55 @@ namespace Game
                                   int fromExitIndex,
                                   int toEntranceIndex)
     {
-        if (!GetNode(fromNodeId))
+        const WorldNode* fromNode = GetNode(fromNodeId);
+        if (!fromNode)
         {
             Log::Error("RoomGraph",
-                       "Cannot connect from missing nodeId %d.",
-                       fromNodeId);
+                        "Cannot connect from missing nodeId %d.",
+                        fromNodeId);
             return false;
         }
 
-        if (!GetNode(toNodeId))
+        const WorldNode* toNode = GetNode(toNodeId);
+        if (!toNode)
         {
             Log::Error("RoomGraph",
-                       "Cannot connect to missing nodeId %d.",
-                       toNodeId);
+                        "Cannot connect to missing nodeId %d.",
+                        toNodeId);
+            return false;
+        }
+
+        if (fromExitIndex < 0 ||
+            fromExitIndex >= static_cast<int>(fromNode->exits.size()))
+        {
+            Log::Error("RoomGraph",
+                        "Invalid fromExitIndex %d for nodeId %d.",
+                        fromExitIndex,
+                        fromNodeId);
+            return false;
+        }
+
+        if (toEntranceIndex < 0 ||
+            toEntranceIndex >= static_cast<int>(toNode->entrances.size()))
+        {
+            Log::Error("RoomGraph",
+                        "Invalid toEntranceIndex %d for nodeId %d.",
+                        toEntranceIndex,
+                        toNodeId);
+            return false;
+        }
+
+        std::string connectorError;
+        if (!AreConnectorsCompatible(fromNode->exits[fromExitIndex],
+                toNode->entrances[toEntranceIndex],
+                direction,
+                connectorError))
+        {
+            Log::Error("RoomGraph",
+                        "Cannot connect node %d to node %d: %s",
+                        fromNodeId,
+                        toNodeId,
+                        connectorError.c_str());
             return false;
         }
 
