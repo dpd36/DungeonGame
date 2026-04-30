@@ -47,6 +47,7 @@
 #include "Game/World/WorldGrid.h"
 #include "Engine/Physics/TilemapCollision.h"
 #include "Game/World/SpawnRequest.h"
+#include "Game/System/NewGameOptions.h"
 
 namespace Game
 {
@@ -111,6 +112,12 @@ public:
      */
     LoadedGame BuildHorizontalChainFromChunks(const std::vector<const ChunkTemplate*>& chunks,
                                               int spawnChunkIndex = 0);
+
+       /**
+     * Builds a new game world using validated Create New World options.
+     * No JSON I/O happens here; SystemLoader owns loading/saving.
+     */
+    LoadedGame LoadNewGame(const NewGameOptions& opts);                                           
 };
 
 } // namespace Game

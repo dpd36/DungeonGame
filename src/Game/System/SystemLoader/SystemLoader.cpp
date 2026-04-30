@@ -67,6 +67,9 @@
 #include "Engine/Paths.h"
 
 #include <filesystem>
+#include <fstream>
+#include <set>
+
 
 using json = nlohmann::json;
 
@@ -80,6 +83,37 @@ namespace Game
         }
     }
 
+
+        namespace
+    {
+        NewGameOptions MakeDefaultNewGameOptions()
+        {
+            NewGameOptions opts;
+            opts.biomes = { "Forest" };
+            opts.playerType = "Knight";
+            opts.difficulty = "Normal";
+            opts.worldSize = "Medium";
+            opts.seed = 0;
+            return opts;
+        }
+
+        bool IsAllowedValue(const std::string& value,
+                            const std::set<std::string>& allowed)
+        {
+            return allowed.find(value) != allowed.end();
+        }
+
+        json NewGameOptionsToJson(const NewGameOptions& opts)
+        {
+            return json{
+                { "biomes", opts.biomes },
+                { "playerType", opts.playerType },
+                { "difficulty", opts.difficulty },
+                { "worldSize", opts.worldSize },
+                { "seed", opts.seed }
+            };
+        }
+    }
     // -------------------------------------------------------------------------
     // Static registry instances
     // -------------------------------------------------------------------------
@@ -127,6 +161,12 @@ namespace Game
         registryRoot    = JoinPath(metadataRoot, "Data/Registries");
         layerSchemaRoot = JoinPath(dataRoot, "SceneLayerSchema.json");
         backdropRegistryRoot = JoinPath(dataRoot, "BackdropRegistry.json");
+         // ---------------------------------------------------------------------
+        // 0. New game options
+        // ---------------------------------------------------------------------
+        // Loads saved Create New World selections at startup.
+        // If the file is missing or invalid, LoadNewGameOptions() returns defaults.
+        cachedNewGameOptions = LoadNewGameOptions();
 
         // ---------------------------------------------------------------------
         // 1. Tile metadata
@@ -314,6 +354,192 @@ namespace Game
     //
     // Must be called AFTER Initialize(), from a place that owns FontSystem
     // (typically the renderer bootstrap).
+
+        // -------------------------------------------------------------------------
+    // LoadNewGameOptions
+    // -------------------------------------------------------------------------
+    NewGameOptions SystemLoader::LoadNewGameOptions()
+    {
+        const NewGameOptions defaults = MakeDefaultNewGameOptions();
+        NewGameOptions opts = defaults;
+
+        const std::string path = JoinPath(dataRoot, "NewGameOptions.json");
+
+        if (!std::filesystem::exists(path))
+        {
+            Log::Error("SystemLoader",
+                       "NewGameOptions.json missing at '%s'. Using defaults.",
+                       path.c_str());
+
+            SaveNewGameOptions(defaults);
+            return defaults;
+        }
+
+        try
+        {
+            std::ifstream file(path);
+            if (!file.is_open())
+            {
+                Log::Error("SystemLoader",
+                           "Could not open NewGameOptions.json at '%s'. Using defaults.",
+                           path.c_str());
+                return defaults;
+            }
+
+            json data;
+            file >> data;
+
+            if (!data.is_object())
+            {
+                Log::Error("SystemLoader",
+                           "NewGameOptions.json root must be an object. Using defaults.");
+                return defaults;
+            }
+
+            const std::set<std::string> allowedBiomes =
+            {
+                "Forest", "Dungeon", "Desert", "Cave"
+            };
+
+            const std::set<std::string> allowedPlayerTypes =
+            {
+                "Knight", "Rogue"
+            };
+
+            const std::set<std::string> allowedDifficulties =
+            {
+                "Easy", "Normal", "Hard", "Nightmare"
+            };
+
+            const std::set<std::string> allowedWorldSizes =
+            {
+                "Small", "Medium", "Large"
+            };
+
+            // Validate biomes.
+            // Keeps at least one safe biome so world generation never receives an empty list.
+            if (data.contains("biomes") && data["biomes"].is_array())
+            {
+                opts.biomes.clear();
+
+                for (const auto& biomeValue : data["biomes"])
+                {
+                    if (!biomeValue.is_string())
+                        continue;
+
+                    const std::string biome = biomeValue.get<std::string>();
+                    if (IsAllowedValue(biome, allowedBiomes))
+                    {
+                        opts.biomes.push_back(biome);
+                    }
+                    else
+                    {
+                        Log::Error("SystemLoader",
+                                   "Invalid biome '%s' in NewGameOptions.json. Ignoring.",
+                                   biome.c_str());
+                    }
+                }
+
+                if (opts.biomes.empty())
+                {
+                    opts.biomes = defaults.biomes;
+                }
+            }
+
+            // Validate player type.
+            if (data.contains("playerType") && data["playerType"].is_string())
+            {
+                const std::string value = data["playerType"].get<std::string>();
+                if (IsAllowedValue(value, allowedPlayerTypes))
+                    opts.playerType = value;
+                else
+                    Log::Error("SystemLoader", "Invalid playerType '%s'. Using default.", value.c_str());
+            }
+
+            // Validate difficulty.
+            if (data.contains("difficulty") && data["difficulty"].is_string())
+            {
+                const std::string value = data["difficulty"].get<std::string>();
+                if (IsAllowedValue(value, allowedDifficulties))
+                    opts.difficulty = value;
+                else
+                    Log::Error("SystemLoader", "Invalid difficulty '%s'. Using default.", value.c_str());
+            }
+
+            // Validate world size.
+            if (data.contains("worldSize") && data["worldSize"].is_string())
+            {
+                const std::string value = data["worldSize"].get<std::string>();
+                if (IsAllowedValue(value, allowedWorldSizes))
+                    opts.worldSize = value;
+                else
+                    Log::Error("SystemLoader", "Invalid worldSize '%s'. Using default.", value.c_str());
+            }
+
+            // Validate seed.
+            // seed = 0 is valid and means auto-generate.
+            if (data.contains("seed") && data["seed"].is_number_integer())
+            {
+                opts.seed = data["seed"].get<int>();
+                if (opts.seed < 0)
+                {
+                    Log::Error("SystemLoader",
+                               "Invalid negative seed '%d'. Using default seed 0.",
+                               opts.seed);
+                    opts.seed = defaults.seed;
+                }
+            }
+
+            return opts;
+        }
+        catch (const std::exception& e)
+        {
+            Log::Error("SystemLoader",
+                       "Malformed NewGameOptions.json at '%s': %s. Using defaults.",
+                       path.c_str(),
+                       e.what());
+
+            return defaults;
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // SaveNewGameOptions
+    // -------------------------------------------------------------------------
+    void SystemLoader::SaveNewGameOptions(const NewGameOptions& opts)
+    {
+        const std::string path = JoinPath(dataRoot, "NewGameOptions.json");
+
+        try
+        {
+            std::filesystem::create_directories(GetDirectory(path));
+
+            std::ofstream file(path, std::ios::trunc);
+            if (!file.is_open())
+            {
+                Log::Error("SystemLoader",
+                           "Could not write NewGameOptions.json at '%s'.",
+                           path.c_str());
+                return;
+            }
+
+            file << NewGameOptionsToJson(opts).dump(4);
+            file << '\n';
+
+            cachedNewGameOptions = opts;
+
+            Log::Info("SystemLoader",
+                      "Saved NewGameOptions.json to '%s'.",
+                      path.c_str());
+        }
+        catch (const std::exception& e)
+        {
+            Log::Error("SystemLoader",
+                       "Failed to save NewGameOptions.json at '%s': %s",
+                       path.c_str(),
+                       e.what());
+        }
+    }
     // -------------------------------------------------------------------------
     bool SystemLoader::LoadFonts(Engine::FontSystem& fontSystem)
     {

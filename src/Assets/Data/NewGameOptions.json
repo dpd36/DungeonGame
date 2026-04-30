@@ -1,0 +1,9 @@
+{
+    "biomes": [
+        "Forest"
+    ],
+    "difficulty": "Normal",
+    "playerType": "Knight",
+    "seed": 0,
+    "worldSize": "Medium"
+}
