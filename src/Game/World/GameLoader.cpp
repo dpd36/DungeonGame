@@ -979,33 +979,26 @@ namespace Game
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
         }
 
+        std::shuffle(startCandidates.begin(), startCandidates.end(), rng);
+        std::shuffle(normalCandidates.begin(), normalCandidates.end(), rng);
+        
+        const ChunkTemplate* startChunk = startCandidates.front();
+        
+        for (const ChunkTemplate* startCandidate : startCandidates)
+        {
+            if (!startCandidate || startCandidate == startChunk)
+                continue;
+        
+            if (HasEntranceAndExit(*startCandidate))
+                normalCandidates.push_back(startCandidate);
+        }
+        
         if (roomCount > 1 && normalCandidates.empty())
         {
             Log::Error("GameLoader",
                     "BuildProceduralWorldFromRegistry: No valid normal connector chunks found for biomeId %d.",
                     biomeId);
             return LoadedGame(Tilemap(1, 1, 1, 1), WorldGrid{});
-        }
-        
-        std::shuffle(startCandidates.begin(), startCandidates.end(), rng);
-        std::shuffle(normalCandidates.begin(), normalCandidates.end(), rng);
-        
-        // -------------------------------------------------------------------------
-        // Use the selected start chunk as the root. The root defines the tile size
-        // and chunk dimensions required for placement validation.
-        // -------------------------------------------------------------------------
-        const ChunkTemplate* startChunk = startCandidates.front();
-
-        // Start-capable chunks that were not chosen as the root can still be used as
-        // normal rooms. BuildBranchingLayoutFromChunks only spawns from spawnChunkIndex,
-        // so extra player spawns in non-root chunk templates will not create duplicates.
-        for (const ChunkTemplate* startCandidate : startCandidates)
-        {
-            if (!startCandidate || startCandidate == startChunk)
-                continue;
-
-            if (HasEntranceAndExit(*startCandidate))
-                normalCandidates.push_back(startCandidate);
         }
 
         Log::Info("GameLoader",
