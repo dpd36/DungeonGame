@@ -30,6 +30,39 @@ namespace Game
             return -1;
     }
 
+    static bool AreNodesAdjacentForDirection(const WorldNode& from,
+                                             const WorldNode& to,
+                                             WorldDirection direction)
+    {
+        const int fromLeft   = from.worldTileX;
+        const int fromRight  = from.worldTileX + from.widthTiles;
+        const int fromTop    = from.worldTileY;
+        const int fromBottom = from.worldTileY + from.heightTiles;
+
+        const int toLeft   = to.worldTileX;
+        const int toRight  = to.worldTileX + to.widthTiles;
+        const int toTop    = to.worldTileY;
+        const int toBottom = to.worldTileY + to.heightTiles;
+
+        switch (direction)
+        {
+            case WorldDirection::Right:
+                return fromRight == toLeft;
+
+            case WorldDirection::Left:
+                return fromLeft == toRight;
+
+            case WorldDirection::Down:
+                return fromBottom == toTop;
+
+            case WorldDirection::Up:
+                return fromTop == toBottom;
+
+            default:
+                return false;
+        }
+    }
+
     void RoomGraph::Clear()
     {
         m_nodes.clear();
@@ -203,7 +236,9 @@ bool RoomGraph::AreConnectorsCompatible(const WorldConnector& from,
         int currentWorldTileX = 0;
         int currentWorldTileY = 0;
         int previousChunkWidth = 0;
-    
+        
+        std::vector<WorldNode> placedNodes;
+        
         for (int i = 0; i < static_cast<int>(chunks.size()); ++i)
         {
             const ChunkTemplate* chunk = chunks[i];
@@ -239,78 +274,91 @@ bool RoomGraph::AreConnectorsCompatible(const WorldConnector& from,
     
             if (!AddNode(node))
                 return false;
-    
-                if (i > 0)
-                {
-                    const WorldNode* previousNode = GetNode(nodeId - 1);
-                    const WorldNode* currentNode  = GetNode(nodeId);
-                
-                    if (!previousNode || !currentNode)
-                    {
-                        Log::Error("RoomGraph",
-                                   "Cannot build chain connection between node %d and node %d.",
-                                   nodeId - 1,
-                                   nodeId);
-                        return false;
-                    }
-                
-                    const int previousRightExit =
-                        FindExitIndexByDirection(*previousNode, WorldDirection::Right);
-                
-                    const int currentLeftEntrance =
-                        FindEntranceIndexByDirection(*currentNode, WorldDirection::Left);
-                
-                    const int currentLeftExit =
-                        FindExitIndexByDirection(*currentNode, WorldDirection::Left);
-                
-                    const int previousRightEntrance =
-                        FindEntranceIndexByDirection(*previousNode, WorldDirection::Right);
-                
-                    if (previousRightExit < 0 || currentLeftEntrance < 0)
-                    {
-                        Log::Error("RoomGraph",
-                                   "Missing Right exit or Left entrance for node %d -> node %d.",
-                                   nodeId - 1,
-                                   nodeId);
-                        return false;
-                    }
-                
-                    if (currentLeftExit < 0 || previousRightEntrance < 0)
-                    {
-                        Log::Error("RoomGraph",
-                                   "Missing Left exit or Right entrance for node %d -> node %d.",
-                                   nodeId,
-                                   nodeId - 1);
-                        return false;
-                    }
-                
-                    // Previous room -> current room
-                    if (!AddConnection(
-                            nodeId - 1,
-                            nodeId,
-                            WorldDirection::Right,
-                            previousRightExit,
-                            currentLeftEntrance))
-                    {
-                        return false;
-                    }
-                
-                    // Current room -> previous room
-                    if (!AddConnection(
-                            nodeId,
-                            nodeId - 1,
-                            WorldDirection::Left,
-                            currentLeftExit,
-                            previousRightEntrance))
-                    {
-                        return false;
-                    }
-                }
+            
+            placedNodes.push_back(node);
     
             previousChunkWidth = chunk->width;
         }
     
-        SetActiveNode(1);
+        return BuildGraphFromPlacedNodes(placedNodes);
+    }
+
+    bool RoomGraph::BuildGraphFromPlacedNodes(const std::vector<WorldNode>& nodes)
+    {
+        Clear();
+
+        if (nodes.empty())
+        {
+            Log::Error("RoomGraph",
+                    "BuildGraphFromPlacedNodes received empty node list.");
+            return false;
+        }
+
+        for (const auto& node : nodes)
+        {
+            if (!AddNode(node))
+                return false;
+        }
+
+        for (const auto& fromNode : m_nodes)
+        {
+            for (const auto& toNode : m_nodes)
+            {
+                if (fromNode.nodeId == toNode.nodeId)
+                    continue;
+
+                for (int exitIndex = 0;
+                    exitIndex < static_cast<int>(fromNode.exits.size());
+                    ++exitIndex)
+                {
+                    const auto& exit = fromNode.exits[exitIndex];
+
+                    if (exit.direction == WorldDirection::None)
+                        continue;
+
+                    if (!AreNodesAdjacentForDirection(fromNode,
+                                                    toNode,
+                                                    exit.direction))
+                    {
+                        continue;
+                    }
+
+                    for (int entranceIndex = 0;
+                        entranceIndex < static_cast<int>(toNode.entrances.size());
+                        ++entranceIndex)
+                    {
+                        const auto& entrance = toNode.entrances[entranceIndex];
+
+                        std::string connectorError;
+                        if (!AreConnectorsCompatible(exit,
+                                                    entrance,
+                                                    exit.direction,
+                                                    connectorError))
+                        {
+                            continue;
+                        }
+
+                        if (!AddConnection(fromNode.nodeId,
+                                        toNode.nodeId,
+                                        exit.direction,
+                                        exitIndex,
+                                        entranceIndex))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (m_edges.empty())
+        {
+            Log::Error("RoomGraph",
+                    "BuildGraphFromPlacedNodes created no room connections.");
+            return false;
+        }
+
+        SetActiveNode(nodes.front().nodeId);
         return true;
     }
 

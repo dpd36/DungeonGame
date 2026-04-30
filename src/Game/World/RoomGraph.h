@@ -42,6 +42,8 @@ namespace Game
         bool BuildHorizontalChainFromChunks(
                             const std::vector<const ChunkTemplate*>& chunks);
 
+        bool BuildGraphFromPlacedNodes(const std::vector<WorldNode>& nodes);
+
         WorldNode* GetNode(int nodeId);
         const WorldNode* GetNode(int nodeId) const;
 
