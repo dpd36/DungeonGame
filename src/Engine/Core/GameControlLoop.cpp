@@ -383,6 +383,8 @@ namespace Game
                 &tilemap
             );
 
+        roomTransitionSystem.SetCollisionOracle(collisionOracle.get());
+
         auto& cameraSystem =
             systemManager.AddSystem<CameraSystem>(
                 SystemOrder::Camera,
@@ -1122,6 +1124,12 @@ namespace Game
         if (auto* aiMove = systemManager.GetSystem<ECS::AIMovementSystem>())
             aiMove->SetCollisionOracle(collisionOracle.get());
 
+        if (auto* roomTransitionSystem =
+                systemManager.GetSystem<Game::RoomTransitionSystem>())
+        {
+            roomTransitionSystem->SetCollisionOracle(collisionOracle.get());
+        }
+
         // Update the camera system with the new world dimensions.
         // ClearWorld() resets these to (0,0); without this, the camera clamps
         // to the single-tilemap footprint instead of the full multi-chunk world.
@@ -1224,6 +1232,12 @@ namespace Game
         if (auto* collisionSystem = systemManager.GetSystem<ECS::CollisionSystem>())
         {
             collisionSystem->SetCollisionOracle(collisionOracle.get());
+        }
+
+        if (auto* roomTransitionSystem =
+                systemManager.GetSystem<Game::RoomTransitionSystem>())
+        {
+            roomTransitionSystem->SetCollisionOracle(collisionOracle.get());
         }
 
         if (auto* cameraSystem = systemManager.GetSystem<Game::CameraSystem>())

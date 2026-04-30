@@ -7,6 +7,7 @@
 
 #include "Game/World/RoomGraph.h"
 #include "Game/World/Tilemap.h"
+#include "Engine/Physics/TilemapCollision.h"
 
 namespace Game
 {
@@ -15,6 +16,8 @@ namespace Game
     public:
         RoomTransitionSystem(Game::RoomGraph* roomGraph,
                              Game::Tilemap* tilemap);
+
+        void SetCollisionOracle(const Game::TilemapCollision* collision);
 
         void Update(ECS::EntityRegistry& registry,
                     ECS::ComponentManager& components,
@@ -33,8 +36,11 @@ namespace Game
                                   ECS::ComponentManager& components,
                                   const Game::RoomGraphEdge& edge);
 
+        bool IsSpawnTileWalkable(int spawnTileX, int spawnTileY) const;
+
     private:
         Game::RoomGraph* m_roomGraph = nullptr;
         Game::Tilemap*   m_tilemap   = nullptr;
+        const Game::TilemapCollision* m_collision = nullptr;
     };
 }

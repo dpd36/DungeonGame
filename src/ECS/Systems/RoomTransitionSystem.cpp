@@ -16,6 +16,11 @@ namespace Game
     {
     }
 
+    void RoomTransitionSystem::SetCollisionOracle(const Game::TilemapCollision* collision)
+    {
+        m_collision = collision;
+    }
+
     void RoomTransitionSystem::Update(ECS::EntityRegistry& registry,
                                       ECS::ComponentManager& components,
                                       float /*deltaTime*/)
@@ -115,6 +120,33 @@ namespace Game
         return false;
     }
 
+    bool RoomTransitionSystem::IsSpawnTileWalkable(int spawnTileX,
+                                                   int spawnTileY) const
+    {
+        if (!m_collision || !m_tilemap)
+            return true;
+
+        const int tileW = m_tilemap->GetTileWidth();
+        const int tileH = m_tilemap->GetTileHeight();
+
+        if (tileW <= 0 || tileH <= 0)
+            return false;
+
+        const int centerX = spawnTileX * tileW + tileW / 2;
+        const int centerY = spawnTileY * tileH + tileH / 2;
+
+        const int floorX = centerX;
+        const int floorY = (spawnTileY + 1) * tileH + tileH / 2;
+
+        const bool spawnBlocked =
+        m_collision->IsSolidAtWorld(1, centerX, centerY);
+
+        const bool hasFloorBelow =
+        m_collision->IsSolidAtWorld(1, floorX, floorY);
+
+        return !spawnBlocked && hasFloorBelow;
+    }
+
     void RoomTransitionSystem::MovePlayerToEntrance(ECS::Entity player,
                                                     ECS::ComponentManager& components,
                                                     const Game::RoomGraphEdge& edge)
@@ -165,6 +197,17 @@ namespace Game
         
             default:
                 break;
+        }
+
+        if (!IsSpawnTileWalkable(spawnTileX, spawnTileY))
+        {
+            Log::Error("RoomTransitionSystem",
+                    "Rejected transition from room %d to room %d: spawn tile (%d, %d) is not walkable.",
+                    edge.fromNodeId,
+                    edge.toNodeId,
+                    spawnTileX,
+                    spawnTileY);
+            return;
         }
         
         transform.x = static_cast<float>(spawnTileX * tileW + tileW / 2);
