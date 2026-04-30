@@ -111,20 +111,32 @@ namespace Game
 
                     if (activeNode && tileW > 0 && tileH > 0)
                     {
-                        const float roomMinX = static_cast<float>(activeNode->worldTileX * tileW);
-                        const float roomMinY = static_cast<float>(activeNode->worldTileY * tileH);
-
+                        const float roomMinX =
+                            static_cast<float>(activeNode->worldTileX * tileW);
+                    
+                        const float roomMinY =
+                            static_cast<float>(activeNode->worldTileY * tileH);
+                    
                         const float roomMaxX =
-                            roomMinX + static_cast<float>(activeNode->widthTiles * tileW);
-
+                            roomMinX +
+                            static_cast<float>(activeNode->widthTiles * tileW);
+                    
                         const float roomMaxY =
-                            roomMinY + static_cast<float>(activeNode->heightTiles * tileH);
-
-                        if (transform.x < roomMinX || transform.x >= roomMaxX ||
-                            transform.y < roomMinY || transform.y >= roomMaxY)
-                        {
+                            roomMinY +
+                            static_cast<float>(activeNode->heightTiles * tileH);
+                    
+                        // Use entity feet anchor as authoritative room ownership.
+                        const float entityX = transform.x;
+                        const float entityY = transform.y;
+                    
+                        const bool insideRoom =
+                            entityX >= roomMinX &&
+                            entityX <  roomMaxX &&
+                            entityY >= roomMinY &&
+                            entityY <  roomMaxY;
+                    
+                        if (!insideRoom)
                             return;
-                        }
                     }
 
                     const SpriteSheet* sheet = sprite.sheet;
@@ -437,21 +449,26 @@ namespace Game
                     (m_roomGraph && !m_roomGraph->IsEmpty())
                         ? m_roomGraph->GetActiveNode()
                         : nullptr;
-                
-                        int tileW = 32;
-                        int tileH = 32;
-                        
-                        if (m_world && activeNode)
-                        {
-                            const Tilemap* activeMap = m_world->GetTilemapForNode(*activeNode);
-                        
-                            if (activeMap)
-                            {
-                                tileW = activeMap->GetTileWidth();
-                                tileH = activeMap->GetTileHeight();
-                            }
-                        }
-                
+            
+                if (m_roomGraph && !m_roomGraph->IsEmpty() && !activeNode)
+                {
+                    continue;
+                }
+            
+                int tileW = 32;
+                int tileH = 32;
+            
+                if (m_world && activeNode)
+                {
+                    const Tilemap* activeMap = m_world->GetTilemapForNode(*activeNode);
+            
+                    if (activeMap)
+                    {
+                        tileW = activeMap->GetTileWidth();
+                        tileH = activeMap->GetTileHeight();
+                    }
+                }
+            
                 RenderEntitiesForLayer(
                     registry,
                     components,
@@ -465,7 +482,8 @@ namespace Game
                     activeNode,
                     tileW,
                     tileH
-            );
+                );
+            
                 continue;
             }
 
