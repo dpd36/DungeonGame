@@ -1,5 +1,6 @@
 #include "Engine/Audio/AudioManager.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
+#include "Engine/Core/Logging/Log.h"
 #include <SDL_mixer.h>
 
 namespace Game
@@ -98,21 +99,25 @@ namespace Game
     }
 
     void AudioManager::PlayMusic(int musicId, int loops)
-{
-    if (!m_initialized)
-        return;
+    {
+        if (!m_initialized)
+            return;
 
-    auto it = m_music.find(musicId);
-    if (it == m_music.end() || !it->second)
-        return;
+        auto it = m_music.find(musicId);
+        if (it == m_music.end() || !it->second)
+        {
+            Log::Info("AudioManager", "PlayMusic: ID %d not found in m_music", musicId);
+            return;
+        }
 
-    Mix_Music* music = static_cast<Mix_Music*>(it->second);
-    Mix_PlayMusic(music, loops);
-}
+        Log::Info("AudioManager", "PlayMusic: playing ID %d", musicId);
+        Mix_Music* music = static_cast<Mix_Music*>(it->second);
+        Mix_PlayMusic(music, loops);
+    }
 
-void AudioManager::StopMusic()
-{
-    Mix_HaltMusic();
-}
+    void AudioManager::StopMusic()
+    {
+        Mix_HaltMusic();
+    }
 
 } // namespace Game
