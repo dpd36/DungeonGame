@@ -73,12 +73,19 @@ private:
     int      m_diffHoverIndex   = -1;
     int      m_diffSelIndex     = 1;    // 0=Easy 1=Normal 2=Hard 3=Nightmare
 
-    // ---- Biome multi-select toggles ----
-    bool     m_dungeonSelected     = true;
-    bool     m_forestSelected      = true;
-    bool     m_desertSelected      = true;
-    bool     m_caveSelected        = true;
-    SDL_Rect m_biomeToggleRects[4] = {};
+    // ---- Chest chance cycle button ----
+    SDL_Rect m_chestChanceRect = {};
+    int      m_chestChanceIndex = 2;    // default 15%
+
+    // ---- Biome score sliders (0-5); dungeon stays fixed at 5 ----
+    int      m_biomeScores[4] = { 5, 3, 3, 3 }; // Dungeon, Forest, Desert, Cave
+    SDL_Rect m_biomeSliderRects[4] = {};
+
+    // ---- Biome toggle state (derived from biome scores / loaded options) ----
+    bool m_dungeonSelected = false;
+    bool m_forestSelected  = true;
+    bool m_desertSelected  = false;
+    bool m_caveSelected    = false;
 
     // ---- Player Class toggles ----
     int      m_classSelIndex       = 0;    // 0=Knight  1=Rogue

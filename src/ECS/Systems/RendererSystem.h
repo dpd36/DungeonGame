@@ -13,10 +13,26 @@ namespace Engine
 
 namespace Game
 {
+    enum class UIFontPreset
+    {
+        Default,
+        Compact,
+        Numeric,
+        Title
+    };
+
+    const char* ToFontId(UIFontPreset preset);
+
     class WorldGrid;
     class TileRenderer;
     class BackdropRenderer;
     class Lightmap;
+    class RoomGraph;
+    struct DeathPopupScreenRenderData;
+    struct MainMenuScreenRenderData;
+    struct PauseMenuScreenRenderData;
+    struct SaveLoadScreenRenderData;
+    struct ConfirmationDialogScreenRenderData;
 
     /**
      * ============================================================================
@@ -91,6 +107,7 @@ namespace Game
         void SetRenderer(Engine::Renderer* r)      { m_renderer = r; }
         void SetCamera(Engine::Camera* c)          { m_camera = c; }
         void SetWorld(WorldGrid* w)                { m_world = w; }
+        void SetRoomGraph(RoomGraph* graph)        { m_roomGraph = graph; }
         void SetTileRenderer(TileRenderer* tr);
         void SetLightmap(const Lightmap* lightmap);
         void SetBackdropRenderer(BackdropRenderer* br) { m_backdropRenderer = br; }
@@ -113,6 +130,8 @@ namespace Game
         // Draws text centered inside bounds via FontSystem.
         void DrawTextCentered(const std::string& fontId, const std::string& text,
                               const SDL_Rect& bounds, SDL_Color color) const;
+        void DrawTextCentered(UIFontPreset fontPreset, const std::string& text,
+                      const SDL_Rect& bounds, SDL_Color color) const;
 
         // Draws a texture centered inside bounds.
         void DrawTextureCentered(SDL_Texture* texture, const SDL_Rect& bounds) const;
@@ -120,6 +139,13 @@ namespace Game
         void DrawTexture(SDL_Texture* texture,
                          const SDL_Rect* src,
                          const SDL_Rect& dst) const;
+
+        // Screen-level UI orchestration methods (implemented via Render* helpers).
+        void RenderMainMenuScreen(const MainMenuScreenRenderData& data) const;
+        void RenderPauseMenuScreen(const PauseMenuScreenRenderData& data) const;
+        void RenderDeathPopupScreen(const DeathPopupScreenRenderData& data) const;
+        void RenderSaveLoadScreen(const SaveLoadScreenRenderData& data) const;
+        void RenderConfirmationDialogScreen(const ConfirmationDialogScreenRenderData& data) const;
 
         /**
          * @brief Main render entry point.
@@ -138,6 +164,7 @@ namespace Game
         Engine::Renderer* m_renderer     = nullptr;
         Engine::Camera*   m_camera       = nullptr;
         WorldGrid*        m_world        = nullptr;
+        RoomGraph*        m_roomGraph   = nullptr;
         TileRenderer*     m_tileRenderer = nullptr;
         BackdropRenderer* m_backdropRenderer = nullptr;
         const Lightmap*   m_lightmap = nullptr;

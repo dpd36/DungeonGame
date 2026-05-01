@@ -19,6 +19,10 @@ public:
 
     // Callbacks
     std::function<void()> m_onResume;
+
+    // Unified Save/Load manager
+    std::function<void()> m_onOpenSaveLoad;
+
     std::function<void()> m_onSettings;
     std::function<void()> m_onQuitToMain;
 

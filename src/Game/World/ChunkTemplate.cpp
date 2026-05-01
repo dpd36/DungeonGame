@@ -116,6 +116,17 @@ ChunkTemplate ChunkTemplate::FromJson(const json& j)
         }
     }
 
+    if (j.contains("playerSpawnPoints") && j["playerSpawnPoints"].is_array())
+    {
+        for (const auto& s : j["playerSpawnPoints"])
+        {
+            PlayerSpawnPoint point{};
+            point.x = s.value("x", 0);
+            point.y = s.value("y", 0);
+            ct.playerSpawnPoints.push_back(point);
+        }
+    }
+
     auto loadMarkers = [](const json& arr, std::vector<TransitionMarker>& out)
     {
         for (const auto& marker : arr)
@@ -237,6 +248,16 @@ std::string ChunkTemplate::Validate() const
         }
     }
 
+    for (const auto& p : playerSpawnPoints)
+    {
+        if (p.x < 0 || p.x >= width || p.y < 0 || p.y >= height)
+        {
+            return "Player spawn point out of bounds: (" +
+                   std::to_string(p.x) + ", " +
+                   std::to_string(p.y) + ")";
+        }
+    }
+
     auto markersInBounds = [&](const std::vector<TransitionMarker>& markers,
                                const char* label) -> std::string
     {
@@ -352,6 +373,7 @@ Tilemap ChunkTemplate::BuildTilemap(int tileWidth, int tileHeight) const
     map.LoadLayersFromTemplate(layers);
     map.exits = exits;
     map.entrances = entrances;
+    map.playerSpawnPoints = playerSpawnPoints;
     return map;
 }
 

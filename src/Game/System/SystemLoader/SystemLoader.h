@@ -12,57 +12,55 @@
  * file I/O. Loader modules perform all JSON parsing and data construction.
  *
  * SystemLoader resolves ONLY root directories to absolute paths and then
- * delegates all loading to subsystem loader modules.
+ * delegates all loading and saving to subsystem helper modules.
  *
  * RESPONSIBILITIES
  * ----------------
  *   • Resolve root asset directories to absolute paths
- *   • Load tile metadata
- *   • Load biome spawn rules
- *   • Load chunk system (registry + templates) via LoadChunkRegistry
- *   • Load SceneLayerSchema.json (unified layer registry)
- *   • Load EntityDataIndex.json
- *   • Load entityConfig JSON templates
- *   • Load sprite metadata + textures
- *   • Load audio registry + audio files (SFX + Music)
- *   • Load debug configuration
- *   • Load engine/game fonts (NEW)
- *   • Save entity templates and metadata
+ *   • Orchestrate initialization: tiles → biomes → chunks → entities → audio
+ *   • Load engine/game fonts via LoadSystemFonts
+ *   • Expose loaded data to callers (entity index, templates, layer registry)
+ *   • Delegate world snapshot save/load to SaveWorldSnapshot / LoadWorldSnapshot
  *
  * NON‑RESPONSIBILITIES
  * --------------------
- *   • JSON parsing for subsystems
- *   • Chunk registry parsing
- *   • Chunk template loading
+ *   • JSON parsing (subsystem helpers do this)
+ *   • Chunk registry parsing (LoadChunkRegistry)
  *   • Entity instantiation
- *   • Runtime file access
+ *   • Runtime file access outside initialization
  *   • SpriteSheet construction
- *   • SDL_mixer backend loading (handled by LoadAudioResources)
+ *   • SDL_mixer backend loading (LoadAudioResources)
  *
- * FONT LOADING (NEW)
- * ------------------
- * Fonts are engine assets and must be loaded by SystemLoader.
+ * HELPER MODULES
+ * --------------
+ * Each responsibility below is owned by a dedicated Load* or Save* helper:
  *
- *   - SystemLoader resolves the absolute <assetsRoot>/Fonts/ directory.
- *   - LoadSystemFonts performs all file I/O and loads fonts into FontSystem.
- *   - RendererSystem owns FontSystem.
- *   - UIManager auto‑initializes UITextCache once RendererSystem is injected.
- *
- * This ensures:
- *   • No UI subsystem performs file I/O
- *   • GameControlLoop does NOT load fonts
- *   • FontSystem is fully populated before any UIScreen renders text
+ *   LoadTileMetadata          — tile metadata
+ *   LoadBiomeSpawnRules       — biome spawn probabilities
+ *   LoadChunkRegistry         — chunk registry + templates
+ *   LoadBackdrops             — backdrop stack definitions
+ *   LoadSceneLayers           — SceneLayerSchema.json → LayerRegistry
+ *   LoadEntityDataIndex       — EntityDataIndex.json → EntityDataIndex
+ *   LoadEntityTemplates       — entityConfig JSON → id → json map
+ *   LoadSpriteData            — sprite metadata + textures
+ *   LoadAudioResources        — AudioRegistry.json + SDL_mixer handles
+ *   LoadDebugConfig           — debug.json
+ *   LoadSystemFonts           — engine/game fonts → FontSystem
+ *   LoadTreasureRegistry      — treasure drop tables
+ *   LoadInventoryItemDisplayRegistry — inventory display metadata
+ *   SaveWorldSnapshot         — runtime save file writes
+ *   LoadWorldSnapshot         — runtime save file reads
+ *   SaveEntityData            — entity template / EntityDataIndex writes
  *
  * ============================================================================
  */
 
 #include <string>
 #include <unordered_map>
+#include <vector>
 #include <nlohmann/json.hpp>
 
-#include "Game/System/SystemLoader/LoadBackdrops.h"
 #include "Game/System/SystemLoader/LoadEntityDataIndex.h"
-#include "Game/System/SystemLoader/LoadEntityTemplates.h"
 #include "Game/System/SystemLoader/LoadSceneLayers.h"
 #include "Game/System/EntityDataEntry.h"
 #include "Game/System/NewGameOptions.h"
@@ -78,7 +76,6 @@ namespace Game
 
     class TextureManager;
     class AudioManager;
-    struct ChunkTemplate;
 
     class SystemLoader
     {
@@ -132,20 +129,42 @@ namespace Game
         const NewGameOptions& GetCachedNewGameOptions() const { return cachedNewGameOptions; }
 
         // ---------------------------------------------------------------------
-        // Saving operations (SystemLoader is the only subsystem allowed to write)
+        // World snapshot save/load (runtime save files)
+        // SystemLoader is the ONLY subsystem permitted to perform save file I/O.
         // ---------------------------------------------------------------------
-        bool SaveSettings(const std::string& path, const json& settings);
-        bool SaveChunk(const std::string& path, const ChunkTemplate& chunk);
-        bool SaveBiomeRules(const std::string& path, const json& biomeRules);
 
-        bool SaveEntityTemplate(int id, const json& data);
-        bool SaveEntityDataEntry(const EntityDataEntry& entry);
+        /**
+         * @brief Serialize and write a world snapshot to the saves directory.
+         * @param filename Target file name (with or without .json extension).
+         * @param root     Fully-built JSON snapshot to write.
+         * @return true on success.
+         */
+        bool SaveWorldSnapshot(const std::string& filename, const json& root);
+
+        /**
+         * @brief Read and parse a world snapshot from the saves directory.
+         * @param filename Source file name (basename, e.g. "slot1.json").
+         * @param outRoot  Populated with the raw JSON root on success.
+         * @return true on success.
+         */
+        bool LoadWorldSnapshot(const std::string& filename, json& outRoot);
+
+        /**
+         * @brief List all .json save files in the saves directory.
+         * @return Sorted list of basenames (e.g. {"slot1.json", "slot2.json"}).
+         */
+        std::vector<std::string> ListSaveFiles();
+
+        /**
+         * @brief Delete a named save file from the saves directory.
+         * @param filename Basename to delete (e.g. "slot1.json").
+         * @return true if removed successfully.
+         */
+        bool DeleteSaveFile(const std::string& filename);
 
         // ---------------------------------------------------------------------
-        // Runtime entity definition loading
+        // Entity data access
         // ---------------------------------------------------------------------
-        void LoadEntityDefinition(int fullId);
-        void SetPlayerEntityId(int fullId);
 
         // Unified entity registry
         EntityDataIndex entityIndex;

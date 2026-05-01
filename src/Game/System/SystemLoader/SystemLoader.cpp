@@ -59,6 +59,8 @@
 #include "Game/System/SystemLoader/LoadAudioResources.h"
 #include "Game/System/SystemLoader/LoadTreasureRegistry.h"
 #include "Game/System/SystemLoader/LoadInventoryItemDisplayRegistry.h"
+#include "Game/System/SystemLoader/SaveWorldSnapshot.h"
+#include "Game/System/SystemLoader/LoadWorldSnapshot.h"
 
 #include "Engine/Audio/AudioManager.h"
 #include "Engine/Rendering/TextureManager.h"
@@ -555,6 +557,49 @@ namespace Game
     const LayerRegistry& SystemLoader::GetLayerRegistry()
     {
         return layerRegistry;
+    }
+
+    // -------------------------------------------------------------------------
+    // SaveWorldSnapshot
+    // -------------------------------------------------------------------------
+    // Writes a fully-built JSON world snapshot to the saves directory.
+    // SystemLoader resolves the absolute saves path; SaveWorldSnapshot helper
+    // performs the actual I/O.
+    // -------------------------------------------------------------------------
+    bool SystemLoader::SaveWorldSnapshot(const std::string& filename, const json& root)
+    {
+        const std::string savesDir = GetProjectPath("src/Assets/Saves");
+        return Game::SaveWorldSnapshot(savesDir, filename, root);
+    }
+
+    // -------------------------------------------------------------------------
+    // LoadWorldSnapshot
+    // -------------------------------------------------------------------------
+    // Reads and parses a save file from the saves directory.
+    // JSON deserialization into game types is performed by the caller.
+    // -------------------------------------------------------------------------
+    bool SystemLoader::LoadWorldSnapshot(const std::string& filename, json& outRoot)
+    {
+        const std::string savesDir = GetProjectPath("src/Assets/Saves");
+        return Game::LoadWorldSnapshot(savesDir, filename, outRoot);
+    }
+
+    // -------------------------------------------------------------------------
+    // ListSaveFiles
+    // -------------------------------------------------------------------------
+    std::vector<std::string> SystemLoader::ListSaveFiles()
+    {
+        const std::string savesDir = GetProjectPath("src/Assets/Saves");
+        return Game::ListSaveFiles(savesDir);
+    }
+
+    // -------------------------------------------------------------------------
+    // DeleteSaveFile
+    // -------------------------------------------------------------------------
+    bool SystemLoader::DeleteSaveFile(const std::string& filename)
+    {
+        const std::string savesDir = GetProjectPath("src/Assets/Saves");
+        return Game::DeleteSaveFile(savesDir, filename);
     }
 
 } // namespace Game

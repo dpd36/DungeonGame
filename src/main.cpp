@@ -69,23 +69,18 @@ int main(int argc, char* argv[])
     // ---------------------------------------------------------
     Game::GameLoader loader;
 
-    const std::array<int, 5> chainChunkIds = {901031, 901032, 901033, 901034, 901035};
-    std::vector<const Game::ChunkTemplate*> chainChunks;
-    chainChunks.reserve(chainChunkIds.size());
-
-    for (int chunkId : chainChunkIds)
-    {
-        const Game::ChunkTemplate* chunk = Game::ChunkRegistry::GetById(chunkId);
-        if (!chunk)
-        {
-            Log::Error("Main", "Chunk ID %d not found in registry", chunkId);
-            return -1;
-        }
-        chainChunks.push_back(chunk);
-    }
-
-    constexpr int spawnChunkIndex = 1; // Spawn in second chunk (0-based index)
-    Game::LoadedGame loaded = loader.BuildHorizontalChainFromChunks(chainChunks, spawnChunkIndex);
+    constexpr int biomeId = 1;          // Dungeon
+    constexpr int roomCount = 5;
+    constexpr unsigned int worldSeed = 1337;
+    constexpr int spawnChunkIndex = 0;
+    
+    Game::LoadedGame loaded =
+        loader.BuildProceduralWorldFromRegistry(
+            biomeId,
+            roomCount,
+            worldSeed,
+            spawnChunkIndex
+        );
 
     // ---------------------------------------------------------
     // GAME CONTROL LOOP
@@ -102,7 +97,12 @@ int main(int argc, char* argv[])
     // player starts a new game after returning to the main menu.
     game.SetWorldFactory([&]() -> Game::LoadedGame
     {
-        return loader.BuildHorizontalChainFromChunks(chainChunks, spawnChunkIndex);
+        return loader.BuildProceduralWorldFromRegistry(
+            biomeId,
+            roomCount,
+            worldSeed,
+            spawnChunkIndex
+        );
     });
 
     // ---------------------------------------------------------

@@ -8,6 +8,8 @@
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/PlayerTag.h"
 #include "Game/World/Tilemap.h"
+#include "Game/World/RoomGraph.h"
+#include "Game/World/WorldGrid.h"
 #include "Engine/Rendering/Renderer.h"
 
 class Camera;
@@ -57,6 +59,10 @@ namespace Game
 
         void SetViewportSource(Engine::Renderer* r) { m_renderer = r; }
 
+        void SetRoomGraph(Game::RoomGraph* g) { m_roomGraph = g; }
+
+        void SetWorldGrid(Game::WorldGrid* grid) { m_worldGrid = grid; }
+
         void SetWorldSizePx(int w, int h) { m_worldWidthPx = w; m_worldHeightPx = h; }
 
         /**
@@ -69,14 +75,30 @@ namespace Game
         void Update(ECS::EntityRegistry& registry,
                     ECS::ComponentManager& components,
                     float deltaTime) override;
+
     private:
         Engine::Camera* m_camera = nullptr; ///< Camera to be positioned each frame.
         Game::Tilemap* m_tilemap;
         Engine::Renderer* m_renderer = nullptr;
+        Game::RoomGraph* m_roomGraph = nullptr;
+        Game::WorldGrid* m_worldGrid = nullptr;
         float    m_screenWidth;
         float    m_screenHeight;
         int      m_worldWidthPx  = 0;
         int      m_worldHeightPx = 0;
+    
+        // Smooth camera room transition state.
+        // CameraSystem owns this because camera smoothing is view behavior,
+        // not RoomGraph state and not player movement state.
+        int   m_lastActiveRoomId = 0;
+        bool  m_roomTransitionActive = false;
+        float m_roomTransitionTimer = 0.0f;
+        float m_roomTransitionDuration = 0.22f;
+    
+        float m_transitionStartX = 0.0f;
+        float m_transitionStartY = 0.0f;
+        float m_transitionTargetX = 0.0f;
+        float m_transitionTargetY = 0.0f;
 
     };
 } // namespace Game

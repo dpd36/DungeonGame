@@ -41,20 +41,43 @@
 #include "Engine/Rendering/BackdropRenderer.h"
 
 #include "Game/World/WorldGrid.h"
+#include "Game/World/RoomGraph.h"
+#include "Game/World/WorldNode.h"
 #include "Game/World/Lightmap.h"
 #include "Game/System/SystemLoader/SystemLoader.h"
+#include "Game/System/RendererSystem/RenderConfirmationDialogScreen.h"
+#include "Game/System/RendererSystem/RenderDeathPopupScreen.h"
+#include "Game/System/RendererSystem/RenderMainMenuScreen.h"
+#include "Game/System/RendererSystem/RenderPauseMenuScreen.h"
+#include "Game/System/RendererSystem/RenderSaveLoadScreen.h"
 
 #include "ECS/Components/SpriteComponent.h"
 #include "ECS/Components/TransformComponent.h"
 
 #include "Engine/DebugSystem/DebugOverlay.h"
 
+#include <algorithm>
+
 #include <SDL2/SDL.h>
 
 namespace Game
 {
+    const char* ToFontId(UIFontPreset preset)
+    {
+        switch (preset)
+        {
+            case UIFontPreset::Default: return "default";
+            case UIFontPreset::Compact: return "ui_compact";
+            case UIFontPreset::Numeric: return "ui_numeric";
+            case UIFontPreset::Title:   return "title";
+            default: return "default";
+        }
+    }
+
     namespace
     {
+        constexpr int kZLayerStrideTiles = 200;
+
         /**
          * @brief Render all sprite entities assigned to a specific layer.
          *
@@ -81,7 +104,11 @@ namespace Game
                                     float camLeft,
                                     float camTop,
                                     float parallaxX,
-                                    float parallaxY)
+                                    float parallaxY,
+                                    const WorldNode* activeNode,
+                                    int tileW,
+                                    int tileH,
+                                    WorldProjection projection)
         {
             const auto& logCfg = overlay.GetConfig().logging;
             components.ForEach<ECS::SpriteComponent>(
@@ -101,6 +128,37 @@ namespace Game
                     }
 
                     auto& transform = components.Get<ECS::TransformComponent>(e);
+
+                    if (activeNode && tileW > 0 && tileH > 0)
+                    {
+                        const float roomMinX =
+                            static_cast<float>(activeNode->worldTileX * tileW);
+                    
+                        const float roomMinY =
+                            static_cast<float>(activeNode->worldTileY * tileH);
+                    
+                        const float roomMaxX =
+                            roomMinX +
+                            static_cast<float>(activeNode->widthTiles * tileW);
+                    
+                        const float roomMaxY =
+                            roomMinY +
+                            static_cast<float>(activeNode->heightTiles * tileH);
+                    
+                        // Use entity feet anchor as authoritative room ownership.
+                        const float entityX = transform.x;
+                        const float entityY = transform.y;
+                    
+                        const bool insideRoom =
+                            entityX >= roomMinX &&
+                            entityX <  roomMaxX &&
+                            entityY >= roomMinY &&
+                            entityY <  roomMaxY;
+                    
+                        if (!insideRoom)
+                            return;
+                    }
+
                     const SpriteSheet* sheet = sprite.sheet;
 
                     if (!sheet || !sheet->texture || sheet->frames.empty())
@@ -115,7 +173,20 @@ namespace Game
                     const float parallaxCamLeft = camLeft * parallaxX;
                     const float parallaxCamTop  = camTop  * parallaxY;
 
-                    const float screenFeetX = transform.x - parallaxCamLeft;
+                    float projectedFeetX = transform.x;
+                    if (projection == WorldProjection::ZY && activeNode && tileW > 0)
+                    {
+                        const float roomMinX =
+                            static_cast<float>(activeNode->worldTileX * tileW);
+
+                        const float localX = transform.x - roomMinX;
+                        const float layerX =
+                            static_cast<float>(activeNode->worldTileZ * kZLayerStrideTiles * tileW);
+
+                        projectedFeetX = layerX + localX;
+                    }
+
+                    const float screenFeetX = projectedFeetX - parallaxCamLeft;
                     const float screenFeetY = transform.y - parallaxCamTop;
 
                     if (sprite.currentFrame < 0 ||
@@ -256,6 +327,14 @@ namespace Game
             fonts->DrawTextCentered(fontId, text, bounds, color);
     }
 
+    void RendererSystem::DrawTextCentered(UIFontPreset fontPreset,
+                                          const std::string& text,
+                                          const SDL_Rect& bounds,
+                                          SDL_Color color) const
+    {
+        DrawTextCentered(ToFontId(fontPreset), text, bounds, color);
+    }
+
     void RendererSystem::DrawTextureCentered(SDL_Texture* texture, const SDL_Rect& bounds) const
     {
         if (!texture)
@@ -291,6 +370,31 @@ namespace Game
             return;
 
         SDL_RenderCopy(sdl, texture, src, &dst);
+    }
+
+    void RendererSystem::RenderMainMenuScreen(const MainMenuScreenRenderData& data) const
+    {
+        RenderMainMenuScreenHelper(*this, data);
+    }
+
+    void RendererSystem::RenderPauseMenuScreen(const PauseMenuScreenRenderData& data) const
+    {
+        RenderPauseMenuScreenHelper(*this, data);
+    }
+
+    void RendererSystem::RenderDeathPopupScreen(const DeathPopupScreenRenderData& data) const
+    {
+        RenderDeathPopupScreenHelper(*this, data);
+    }
+
+    void RendererSystem::RenderSaveLoadScreen(const SaveLoadScreenRenderData& data) const
+    {
+        RenderSaveLoadScreenHelper(*this, data);
+    }
+
+    void RendererSystem::RenderConfirmationDialogScreen(const ConfirmationDialogScreenRenderData& data) const
+    {
+        RenderConfirmationDialogScreenHelper(*this, data);
     }
 
     void RendererSystem::SetTileRenderer(TileRenderer* tr)
@@ -335,6 +439,16 @@ namespace Game
         const float camLeft = m_camera->GetX();  // already top-left
         const float camTop  = m_camera->GetY();  // already top-left
 
+        const WorldNode* activeNode =
+            (m_roomGraph && !m_roomGraph->IsEmpty())
+                ? m_roomGraph->GetActiveNode()
+                : nullptr;
+
+        const WorldProjection projection =
+            (activeNode && activeNode->worldTileZ != 0)
+                ? WorldProjection::ZY
+                : WorldProjection::XY;
+
         // ---------------------------------------------------------------------
         // GLOBAL BACKDROP PASS
         // ---------------------------------------------------------------------
@@ -364,14 +478,38 @@ namespace Game
             // -------------------------------------------------------------
             if (layerInfo.type == "Tile")
             {
-                m_tileRenderer->RenderTileLayer(
-                    *m_world,
-                    layerInfo.id,
-                    static_cast<int>(camLeft),
-                    static_cast<int>(camTop),
-                    parallaxX,
-                    parallaxY
-                );
+                const Tilemap* activeMap = nullptr;
+
+                if (activeNode)
+                    activeMap = m_world->GetTilemapForNode(*activeNode);
+            
+                if (activeMap)
+                {
+                    m_tileRenderer->RenderTileLayer(
+                        *activeMap,
+                        layerInfo.id,
+                        static_cast<int>(camLeft),
+                        static_cast<int>(camTop),
+                        parallaxX,
+                        parallaxY,
+                        projection,
+                        activeNode ? activeNode->worldTileZ : 0
+                    );
+                }
+                else
+                {
+                    m_tileRenderer->RenderTileLayer(
+                        *m_world,
+                        layerInfo.id,
+                        static_cast<int>(camLeft),
+                        static_cast<int>(camTop),
+                        parallaxX,
+                        parallaxY,
+                        WorldProjection::XY,
+                        0
+                    );
+                }
+            
                 continue;
             }
 
@@ -380,6 +518,25 @@ namespace Game
             // -------------------------------------------------------------
             if (layerInfo.type == "Entity")
             {
+                if (m_roomGraph && !m_roomGraph->IsEmpty() && !activeNode)
+                {
+                    continue;
+                }
+            
+                int tileW = 32;
+                int tileH = 32;
+            
+                if (m_world && activeNode)
+                {
+                    const Tilemap* activeMap = m_world->GetTilemapForNode(*activeNode);
+            
+                    if (activeMap)
+                    {
+                        tileW = activeMap->GetTileWidth();
+                        tileH = activeMap->GetTileHeight();
+                    }
+                }
+            
                 RenderEntitiesForLayer(
                     registry,
                     components,
@@ -389,8 +546,13 @@ namespace Game
                     camLeft,
                     camTop,
                     parallaxX,
-                    parallaxY
+                    parallaxY,
+                    activeNode,
+                    tileW,
+                    tileH,
+                    projection
                 );
+            
                 continue;
             }
 

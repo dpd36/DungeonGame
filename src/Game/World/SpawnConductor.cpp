@@ -28,6 +28,9 @@
 #include "ECS/ComponentManager.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/PickupComponent.h"
+#include "ECS/Components/HealthComponent.h"
+#include "ECS/Components/InventoryComponent.h"
+#include "ECS/Components/FacingComponent.h"
 
 #include "Game/Factories/MonsterFactory.h"
 #include "Game/Factories/PlayerFactory.h"
@@ -37,10 +40,28 @@
 #include "Game/System/SystemLoader/SystemLoader.h"
 
 #include "Engine/Core/Logging/Log.h"
+#include "Engine/Rendering/Direction.h"
 #include "Game/System/EntityDataEntry.h"
+
+#include <algorithm>
 
 namespace Game
 {
+namespace
+{
+    Game::Direction::Type DirectionFromString(const std::string& value)
+    {
+        if (value == "North") return Game::Direction::North;
+        if (value == "South") return Game::Direction::South;
+        if (value == "East") return Game::Direction::East;
+        if (value == "West") return Game::Direction::West;
+        if (value == "NorthEast") return Game::Direction::NorthEast;
+        if (value == "NorthWest") return Game::Direction::NorthWest;
+        if (value == "SouthEast") return Game::Direction::SouthEast;
+        if (value == "SouthWest") return Game::Direction::SouthWest;
+        return Game::Direction::None;
+    }
+}
 
 void SpawnConductor::Execute(const SpawnRequest&    request,
                              ECS::EntityRegistry&   registry,
@@ -172,6 +193,35 @@ void SpawnConductor::Execute(const SpawnRequest&    request,
     {
         auto& pickup = components.Get<ECS::PickupComponent>(entity);
         pickup.quantity = request.pickupQuantityOverride;
+    }
+
+    if (request.overrideHealth && components.Has<ECS::HealthComponent>(entity))
+    {
+        auto& hp = components.Get<ECS::HealthComponent>(entity);
+        hp.maxHP = std::max(1, request.healthMax);
+        hp.current = std::clamp(request.healthCurrent, 0, hp.maxHP);
+        hp.alive = hp.current > 0;
+        hp.justDied = false;
+    }
+
+    if (request.overrideInventory && components.Has<ECS::InventoryComponent>(entity))
+    {
+        auto& inv = components.Get<ECS::InventoryComponent>(entity);
+        inv.gold = std::max(0, request.inventoryGold);
+        inv.lesserHealingPotions = std::max(0, request.inventoryLesserHealingPotions);
+        inv.healingPotions = std::max(0, request.inventoryHealingPotions);
+        inv.greaterHealingPotions = std::max(0, request.inventoryGreaterHealingPotions);
+    }
+
+    if (request.overrideFacing && components.Has<ECS::FacingComponent>(entity))
+    {
+        auto& facing = components.Get<ECS::FacingComponent>(entity);
+        const auto dir = DirectionFromString(request.facingDirection);
+        if (dir != Game::Direction::None)
+        {
+            facing.dir = dir;
+            facing.previousDir = dir;
+        }
     }
 
     Log::Info("spawn",

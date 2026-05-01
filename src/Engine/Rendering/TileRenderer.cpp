@@ -50,6 +50,7 @@
 
 namespace Game
 {
+constexpr int kZLayerStrideTiles = 200;
 
 // ============================================================================
 // Internal helper: find tilemap layer index by name
@@ -101,7 +102,9 @@ void TileRenderer::RenderTileLayer(const WorldGrid& world,
                                    int cameraX,
                                    int cameraY,
                                    float parallaxX,
-                                   float parallaxY)
+                                   float parallaxY,
+                                   WorldProjection projection,
+                                   int activeNodeWorldTileZ)
 {
     auto& overlay = DebugOverlay::Get();
 
@@ -122,7 +125,14 @@ void TileRenderer::RenderTileLayer(const WorldGrid& world,
             if (!map)
                 continue;
 
-            RenderTileLayer(*map, layerId, cameraX, cameraY, parallaxX, parallaxY);
+            RenderTileLayer(*map,
+                            layerId,
+                            cameraX,
+                            cameraY,
+                            parallaxX,
+                            parallaxY,
+                            projection,
+                            activeNodeWorldTileZ);
         }
     }
 }
@@ -135,7 +145,9 @@ void TileRenderer::RenderTileLayer(const Tilemap& map,
                                    int cameraX,
                                    int cameraY,
                                    float parallaxX,
-                                   float parallaxY)
+                                   float parallaxY,
+                                   WorldProjection projection,
+                                   int activeNodeWorldTileZ)
 {
     auto& overlay = DebugOverlay::Get();
 
@@ -186,6 +198,7 @@ void TileRenderer::RenderTileLayer(const Tilemap& map,
 
     const int baseWorldX = map.worldX;
     const int baseWorldY = map.worldY;
+    const int projectedZBaseX = activeNodeWorldTileZ * kZLayerStrideTiles * tileW;
 
     // -------------------------------------------------------------------------
     // Find the specific layer inside this Tilemap
@@ -258,12 +271,21 @@ void TileRenderer::RenderTileLayer(const Tilemap& map,
             // -------------------------------------------------------------
             // Destination rect (world → screen)
             // -------------------------------------------------------------
-            SDL_Rect dst{
-                baseWorldX + x * tileW - parallaxCamX,
-                baseWorldY + y * tileH - parallaxCamY,
-                tileW,
-                tileH
-            };
+            SDL_Rect dst{};
+            if (projection == WorldProjection::ZY)
+            {
+                dst.x = projectedZBaseX + x * tileW - parallaxCamX;
+                dst.y = baseWorldY + y * tileH - parallaxCamY;
+                dst.w = tileW;
+                dst.h = tileH;
+            }
+            else
+            {
+                dst.x = baseWorldX + x * tileW - parallaxCamX;
+                dst.y = baseWorldY + y * tileH - parallaxCamY;
+                dst.w = tileW;
+                dst.h = tileH;
+            }
 
             // -------------------------------------------------------------
             // Lighting tint
