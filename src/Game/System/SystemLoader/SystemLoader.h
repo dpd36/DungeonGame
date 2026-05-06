@@ -60,6 +60,7 @@
 #include <vector>
 #include <nlohmann/json.hpp>
 
+#include "Engine/Resources/ModelAsset.h"
 #include "Game/System/SystemLoader/LoadEntityDataIndex.h"
 #include "Game/System/SystemLoader/LoadSceneLayers.h"
 #include "Game/System/EntityDataEntry.h"
@@ -161,6 +162,14 @@ namespace Game
          * @return true if removed successfully.
          */
         bool DeleteSaveFile(const std::string& filename);
+
+        /**
+         * @brief Load a GLB model into CPU-side runtime structures.
+         * @param modelPath Project-relative or absolute path to a .glb file.
+         * @param outModel  Populated on success.
+         * @return true on success.
+         */
+        bool LoadModelAsset(const std::string& modelPath, ModelAsset& outModel) const;
 
         // ---------------------------------------------------------------------
         // Entity data access

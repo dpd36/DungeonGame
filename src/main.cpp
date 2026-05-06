@@ -9,6 +9,7 @@
 #include "Game/World/EntityLoader.h"
 #include "Engine/Paths.h"
 #include "Engine/Audio/AudioManager.h"
+#include "Engine/Resources/ModelAsset.h"
 
 #include "Game/World/Generation/LevelGenerator.h"
 
@@ -49,6 +50,25 @@ int main(int argc, char* argv[])
     {
         Log::Error("Main", "SystemLoader initialization failed");
         return 1;
+    }
+
+    {
+        Game::ModelAsset modelAsset;
+        const std::string barbarianModelPath =
+            "src/Assets/Data/3d_assets/players/Barbarian_rigged.glb";
+
+        if (!systemLoader.LoadModelAsset(barbarianModelPath, modelAsset))
+        {
+            Log::Error("Main",
+                       "GLB smoke load failed for '%s'",
+                       barbarianModelPath.c_str());
+            return 1;
+        }
+
+        Log::Info("Main",
+                  "GLB smoke load succeeded: %zu nodes, %zu meshes.",
+                  modelAsset.nodes.size(),
+                  modelAsset.meshes.size());
     }
 
     // ------------------------------------------------------------

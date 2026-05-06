@@ -181,6 +181,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSceneLayers.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSystemFonts.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadSpriteData.cpp
+    ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadModelAsset.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadInventoryItemDisplayRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/LoadTreasureRegistry.cpp
     ${PROJECT_SOURCE_DIR}/src/Game/System/SystemLoader/SaveWorldSnapshot.cpp
@@ -224,6 +225,9 @@ find_package(SDL2 CONFIG REQUIRED)
 find_package(SDL2_image CONFIG REQUIRED)
 find_package(SDL2_mixer CONFIG REQUIRED)
 find_package(SDL2_ttf CONFIG REQUIRED)
+find_path(TINYGLTF_INCLUDE_DIR NAMES tiny_gltf.h REQUIRED)
+
+target_include_directories(dungeon_game PRIVATE ${TINYGLTF_INCLUDE_DIR})
 
 target_link_libraries(dungeon_game PRIVATE
     SDL2::SDL2

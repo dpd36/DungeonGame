@@ -57,6 +57,7 @@
 #include "Game/System/SystemLoader/LoadSystemFonts.h"
 #include "Game/System/SystemLoader/LoadBackdrops.h"
 #include "Game/System/SystemLoader/LoadAudioResources.h"
+#include "Game/System/SystemLoader/LoadModelAsset.h"
 #include "Game/System/SystemLoader/LoadTreasureRegistry.h"
 #include "Game/System/SystemLoader/LoadInventoryItemDisplayRegistry.h"
 #include "Game/System/SystemLoader/SaveWorldSnapshot.h"
@@ -600,6 +601,12 @@ namespace Game
     {
         const std::string savesDir = GetProjectPath("src/Assets/Saves");
         return Game::DeleteSaveFile(savesDir, filename);
+    }
+
+    bool SystemLoader::LoadModelAsset(const std::string& modelPath, ModelAsset& outModel) const
+    {
+        const std::string resolvedPath = GetProjectPath(modelPath);
+        return Game::LoadModelAsset(resolvedPath, outModel);
     }
 
 } // namespace Game
