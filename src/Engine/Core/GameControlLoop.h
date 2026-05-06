@@ -186,6 +186,7 @@
 
 #include "Engine/Rendering/Renderer.h"
 #include "Engine/Rendering/Camera.h"
+#include "Engine/Rendering/Camera3D.h"
 #include "Engine/Audio/AudioManager.h"
 #include "Game/UI/UIManager.h"
 #include "Game/UI/MainMenuScreen.h"
@@ -281,6 +282,7 @@ namespace Game
         ECS::UIMouseInput  uiMouseInput;
 
         Engine::Camera camera;
+        Engine::Camera3D camera3D;
 
         // Prevent random systems from changing runtime state directly.
         GameMode m_mode = GameMode::Gameplay;

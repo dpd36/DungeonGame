@@ -27,6 +27,7 @@
 #include "ECS/Systems/AI/AISeparationSystem.h"
 #include "ECS/Systems/SoftSeparationSystem.h"
 #include "ECS/Systems/AnimationSystem.h"
+#include "ECS/Systems/Render3DSystem.h"
 #include "ECS/Systems/RendererSystem.h"
 #include "ECS/Systems/InputSystem.h"
 #include "ECS/Systems/NetworkSystem.h"
@@ -184,6 +185,12 @@ namespace Game
         cameraSystem.SetRoomGraph(&roomGraph);
         cameraSystem.SetWorldGrid(&worldGrid);
 
+        camera3D.SetPosition(Engine::Vec3(0.0f, 2.0f, 8.0f));
+        camera3D.SetPerspective(60.0f * 3.1415926535f / 180.0f,
+                                static_cast<float>(screenW) / static_cast<float>(screenH),
+                                0.1f,
+                                100.0f);
+
         auto& lightingSystem =
             systemManager.AddSystem<ECS::LightingSystem>(SystemOrder::Lighting);
         lightingSystem.SetLightmap(&runtimeLightmap);
@@ -197,6 +204,13 @@ namespace Game
 
         auto& rendererSystem =
             systemManager.AddSystem<Game::RendererSystem>(SystemOrder::Renderer);
+
+        auto& render3DSystem =
+            systemManager.AddSystem<ECS::Render3DSystem>(SystemOrder::Render3D);
+        render3DSystem.SetBackend(renderer->GetRender3DBackend());
+        render3DSystem.SetCamera3D(&camera3D);
+        render3DSystem.SetSystemLoader(g_SystemLoader);
+
         rendererSystem.SetCamera(&camera);
         rendererSystem.SetRenderer(renderer);
         rendererSystem.SetWorld(&worldGrid);

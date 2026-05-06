@@ -23,6 +23,7 @@
 #include "ECS/Systems/AI/AISeparationSystem.h"
 #include "ECS/Systems/SoftSeparationSystem.h"
 #include "ECS/Systems/AnimationSystem.h"
+#include "ECS/Systems/Render3DSystem.h"
 #include "ECS/Systems/RendererSystem.h"
 #include "ECS/Systems/InputSystem.h"
 #include "ECS/Systems/NetworkSystem.h"

@@ -85,6 +85,7 @@ namespace SystemOrder
     // ---------------------------------------------------------------------
     static constexpr int Camera           = 600;
     static constexpr int Lighting         = 650;
+    static constexpr int Render3D         = 675;
     static constexpr int Renderer         = 700;
     static constexpr int HUD              = 710;
 }

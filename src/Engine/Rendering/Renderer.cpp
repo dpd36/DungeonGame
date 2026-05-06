@@ -1,6 +1,7 @@
 #include "Renderer.h"
 #include "Engine/Rendering/TileRenderer.h"
 #include "Engine/Rendering/TextureManager.h"
+#include "Engine/Rendering/Render3DBackend.h"
 #include "Engine/DebugSystem/DebugOverlay.h"
 #include "Engine/Rendering/BackdropRenderer.h"
 
@@ -80,6 +81,9 @@ namespace Engine
         // ------------------------------------------------------------------------
         delete mTileRenderer;
         mTileRenderer = nullptr;
+
+        delete mRender3DBackend;
+        mRender3DBackend = nullptr;
 
         // ------------------------------------------------------------------------
         // FontSystem shutdown
@@ -218,6 +222,25 @@ namespace Engine
             return false;
         }
 
+        mRender3DBackend = new Engine::Render3DBackend();
+        if (!mRender3DBackend)
+        {
+            Game::DebugOverlay::Get().LogError(
+                "renderer",
+                "Failed to allocate Render3DBackend"
+            );
+            return false;
+        }
+
+        if (!mRender3DBackend->Initialize())
+        {
+            Game::DebugOverlay::Get().LogError(
+                "renderer",
+                "Render3DBackend initialization failed"
+            );
+            return false;
+        }
+
         Game::DebugOverlay::Get().LogInfo("renderer", "Renderer initialization complete");
         return true;
     }
@@ -257,5 +280,10 @@ namespace Engine
     Engine::FontSystem& Renderer::GetFontSystem()
     {
         return mFontSystem;
+    }
+
+    Engine::Render3DBackend* Renderer::GetRender3DBackend() const
+    {
+        return mRender3DBackend;
     }
 } // namespace Engine

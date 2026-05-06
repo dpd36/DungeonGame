@@ -44,8 +44,11 @@ set(GAME_SOURCES
 
     # Engine/Rendering
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Camera.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Camera3D.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/FontSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Renderer.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/OpenGLFunctions.cpp
+    ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/Render3DBackend.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TextureManager.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/TileRenderer.cpp
     ${PROJECT_SOURCE_DIR}/src/Engine/Rendering/SpriteSheet.cpp
@@ -103,6 +106,7 @@ set(GAME_SOURCES
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/AudioSystem.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/UIMouseInput.cpp
     ${PROJECT_SOURCE_DIR}/src/ECS/Systems/RoomTransitionSystem.cpp
+    ${PROJECT_SOURCE_DIR}/src/ECS/Systems/Render3DSystem.cpp
     
 
     #Debug 
@@ -235,6 +239,7 @@ target_link_libraries(dungeon_game PRIVATE
     $<IF:$<TARGET_EXISTS:SDL2_image::SDL2_image>,SDL2_image::SDL2_image,SDL2_image::SDL2_image-static>
     $<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer::SDL2_mixer-static>
     $<IF:$<TARGET_EXISTS:SDL2_ttf::SDL2_ttf>,SDL2_ttf::SDL2_ttf,SDL2_ttf::SDL2_ttf-static>
+    opengl32
 )
 
 # ------------------------------------------------------------

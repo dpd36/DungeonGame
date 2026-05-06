@@ -56,6 +56,7 @@ namespace Engine
 {
     class Renderer;
     class Camera;
+    class Render3DBackend;
 
     // Forward declare Game types
 }
@@ -95,6 +96,9 @@ namespace Engine
         // Accessor for FontSystem
         Engine::FontSystem& GetFontSystem();
 
+        // Accessor for the hidden OpenGL backend used by upcoming 3D systems.
+        Engine::Render3DBackend* GetRender3DBackend() const;
+
         // Window dimensions
         SDL_Window* GetWindow() const { return mWindow; }
         int GetWindowWidth() const { return mWindowWidth; }
@@ -117,5 +121,6 @@ namespace Engine
         Engine::FontSystem         mFontSystem;
         Game::TileRenderer*  mTileRenderer = nullptr;
         Game::BackdropRenderer* mBackdropRenderer = nullptr;
+        Engine::Render3DBackend* mRender3DBackend = nullptr;
     };
 } // namespace Engine
